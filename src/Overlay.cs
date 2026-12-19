@@ -23,7 +23,7 @@ namespace Khub
     /// One reading of the hardware. Values this PC does not report stay NaN.
     internal class HwSample
     {
-        public double T, CpuLoad = double.NaN, CpuTop = double.NaN, CpuMhz = double.NaN, CpuTemp = double.NaN, CoreTemp = double.NaN, CpuWatts = double.NaN, GpuLoad = double.NaN, GpuMhz = double.NaN, GpuTemp = double.NaN, GpuHot = double.NaN, GpuWatts = double.NaN, GpuFan = double.NaN, Vram = double.NaN, VramMhz = double.NaN, VramTemp = double.NaN, RamLoad = double.NaN, RamUsed = double.NaN, Down = double.NaN, Up = double.NaN; public bool FanPercent;
+        public double T, CpuLoad = double.NaN, CpuTop = double.NaN, CpuMhz = double.NaN, CpuTemp = double.NaN, CoreTemp = double.NaN, CpuWatts = double.NaN, GpuLoad = double.NaN, GpuMhz = double.NaN, GpuTemp = double.NaN, GpuHot = double.NaN, GpuWatts = double.NaN, GpuFan = double.NaN, Vram = double.NaN, VramLoad = double.NaN, VramMhz = double.NaN, VramTemp = double.NaN, RamLoad = double.NaN, RamUsed = double.NaN, Down = double.NaN, Up = double.NaN; public bool FanPercent;
         public HwSample Copy() { return (HwSample)MemberwiseClone(); }
     }
 
@@ -39,7 +39,7 @@ namespace Khub
             Random r = new Random(5); List<double> at = new List<double>(), rate = new List<double>(), rateAt = new List<double>(); double t = 0;
             while (t < 20) { t += 1 / (144 + 10 * Math.Sin(t * 0.9) + 14 * (r.NextDouble() - 0.5)) + (r.Next(420) == 0 ? 0.009 : 0); at.Add(t); }
             for (double x = 0.2; x < 20; x += 0.2) { rateAt.Add(x); rate.Add(144 + 10 * Math.Sin(x * 0.9) + 5 * (r.NextDouble() - 0.5)); }
-            HwSample[] h = Enumerable.Range(0, 80).Select(i => new HwSample { T = i * 0.25, CpuLoad = 38 + 9 * Math.Sin(i / 7.0) + 5 * r.NextDouble(), CpuTop = 74, CpuMhz = 4850, CpuTemp = 64, CoreTemp = 71, CpuWatts = 78, GpuLoad = Math.Min(99, 93 + 5 * Math.Sin(i / 9.0) + 3 * r.NextDouble()), GpuMhz = 2480 + 60 * Math.Sin(i / 5.0) + 25 * r.NextDouble(), GpuTemp = 62 + 3 * Math.Sin(i / 25.0), GpuHot = 76, GpuWatts = 214, GpuFan = 1380, Vram = 8.4 * (1L << 30), VramMhz = 2500, VramTemp = 72, RamLoad = 54, RamUsed = 17.3 * (1L << 30), Down = 1.4e6, Up = 1.2e5 }).ToArray();
+            HwSample[] h = Enumerable.Range(0, 80).Select(i => new HwSample { T = i * 0.25, CpuLoad = 38 + 9 * Math.Sin(i / 7.0) + 5 * r.NextDouble(), CpuTop = 74, CpuMhz = 4850, CpuTemp = 64, CoreTemp = 71, CpuWatts = 78, GpuLoad = Math.Min(99, 93 + 5 * Math.Sin(i / 9.0) + 3 * r.NextDouble()), GpuMhz = 2480 + 60 * Math.Sin(i / 5.0) + 25 * r.NextDouble(), GpuTemp = 62 + 3 * Math.Sin(i / 25.0), GpuHot = 76, GpuWatts = 214, GpuFan = 1380, Vram = 8.4 * (1L << 30), VramLoad = 70, VramMhz = 2500, VramTemp = 72, RamLoad = 54, RamUsed = 17.3 * (1L << 30), Down = 1.4e6, Up = 1.2e5 }).ToArray();
             return new OverlayData { Frames = new FrameView { Fps = 144, Low = 112, Low01 = 87, Avg = 141, Ms = 6.9, Times = at.ToArray(), RateAt = rateAt.ToArray(), Rate = rate.ToArray(), Api = "DirectX" }, Hardware = h, Game = L.T("og_game"), Now = 20, Still = true, Clock = new DateTime(2026, 1, 1, 21, 45, 0) };
         }
     }
@@ -113,7 +113,7 @@ namespace Khub
             };
             Action<double, double, double> gb = (bytes, x, yy) => val(bytes / (1L << 30), "0.0", "GB", x, yy, White);
             if (s.Has("gpu") || s.Has("temp")) { row("om_gpu", Teal, s.Has("gpu") ? m.GpuLoad : double.NaN, y); if (s.Has("gpu")) val(m.GpuLoad, "0", "%", c1, y, White); if (clk) val(m.GpuMhz, "0", "MHz", c2, y, White); if (s.Has("temp")) val(m.GpuTemp, "0", "°C", c3, y, Heat(m.GpuTemp, 85)); if (watt) val(m.GpuWatts, "0", "W", c4, y, White); y += 27; }
-            if (s.Has("vram") && (Ok(m.Vram) || Ok(m.VramMhz))) { row("om_vram", Teal, double.NaN, y); gb(m.Vram, c1, y); if (clk) val(m.VramMhz, "0", "MHz", c2, y, White); val(m.VramTemp, "0", "°C", c3, y, Heat(m.VramTemp, 95)); y += 21; }
+            if (s.Has("vram") && (Ok(m.Vram) || Ok(m.VramMhz))) { row("om_vram", Teal, m.VramLoad, y); val(m.VramLoad, "0", "%", c1, y, White); gb(m.Vram, c4, y); if (clk) val(m.VramMhz, "0", "MHz", c2, y, White); val(m.VramTemp, "0", "°C", c3, y, Heat(m.VramTemp, 95)); y += Ok(m.VramLoad) ? 27 : 21; }
             if (s.Has("fan") && (Ok(m.GpuHot) || Ok(m.GpuFan))) { row("om_fan", Teal, double.NaN, y); val(m.GpuHot, "0", "°C", c3, y, Heat(m.GpuHot, 100)); val(m.GpuFan, "0", m.FanPercent ? "%" : "RPM", c4, y, White); y += 21; }
             if (s.Has("cpu") || s.Has("ctemp") && Ok(m.CpuTemp)) { row("om_cpu", Blue, s.Has("cpu") ? m.CpuLoad : double.NaN, y); if (s.Has("cpu")) val(m.CpuLoad, "0", "%", c1, y, White); if (clk) val(m.CpuMhz, "0", "MHz", c2, y, White); if (s.Has("ctemp")) val(m.CpuTemp, "0", "°C", c3, y, Heat(m.CpuTemp, 90)); if (watt) val(m.CpuWatts, "0", "W", c4, y, White); y += 27; }
             if (s.Has("core") && Ok(m.CpuTop)) { row("om_core", Blue, double.NaN, y); val(m.CpuTop, "0", "%", c1, y, m.CpuTop >= 97 ? Amber : White); if (s.Has("ctemp")) val(m.CoreTemp, "0", "°C", c3, y, Heat(m.CoreTemp, 90)); y += 21; }

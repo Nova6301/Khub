@@ -13,7 +13,10 @@ namespace Khub
     {
         public string Group { get; set; }
         public string Name { get; set; }
-        public string Unit;
+        public string Unit; public bool IsThread;
+        /// What the value means, in plain words
+        public string Note { get; set; }
+        public string NoteVis { get { return string.IsNullOrEmpty(Note) ? "Collapsed" : "Visible"; } }
         public List<double> History = new List<double>();
         double value, min = double.MaxValue, max = double.MinValue, sum; long n;
         public double Value { get { return value; } }
@@ -35,6 +38,29 @@ namespace Khub
         public string Avg { get { return F(n == 0 ? 0 : sum / n); } }
     }
 
+    /// One processor thread in the compact grid on the Sensors page
+    public class ThreadTile : Notify
+    {
+        internal Sensor Load, Clock, Temp; public string Name { get; set; }
+        public string Short { get { return Name.Substring(Name.LastIndexOf(' ') + 1); } }
+        public string Percent { get { return Load == null ? "—" : Load.Now; } }
+        public double Value { get { return Load == null ? 0 : Load.Value; } }
+        public string Detail { get { return string.Join(" · ", new string[] { Clock == null ? "" : (Clock.Value / 1000).ToString("0.0") + " GHz", Temp == null ? "" : Temp.Value.ToString("0") + " °C" }.Where(x => x != "")); } }
+        internal void Refresh() { Raise("Percent"); Raise("Value"); Raise("Detail"); }
+    }
+    /// One of the large values above the sensors and the stress tests
+    public class LiveValue : Notify
+    {
+        public string Title { get; set; }
+        string main = "—", sub = ""; bool action; System.Windows.Media.Brush color;
+        public string Main { get { return main; } }
+        public string Sub { get { return sub; } }
+        public string SubVis { get { return action ? "Collapsed" : "Visible"; } }
+        public string ActVis { get { return action ? "Visible" : "Collapsed"; } }
+        public System.Windows.Media.Brush Color { get { return color; } }
+        internal void Set(string m, string s, System.Windows.Media.Brush c, bool act = false) { main = m; sub = s; color = c; action = act; foreach (string n in new string[] { "Main", "Sub", "SubVis", "ActVis", "Color" }) Raise(n); }
+    }
+
     /// Reads everything that is available without a kernel driver. CPU temperature is optional, see CpuTemp.
     internal static class SensorHub
     {
@@ -42,7 +68,20 @@ namespace Khub
         static readonly Dictionary<string, PerformanceCounter> counters = new Dictionary<string, PerformanceCounter>();
         static readonly HashSet<string> dead = new HashSet<string>(); static string[] cores, nets, rapl; static double baseMhz; static string cpuName, gpuName;
         static List<KeyValuePair<string, double>> diskTemps = new List<KeyValuePair<string, double>>(); static DateTime diskAt; static readonly object gate = new object();
-        public static double CpuTempC, CpuLoad, CpuWatts, CpuMhz, GpuTemp, GpuHot, GpuLoad, GpuWatts, RamLoad, GpuMhz, GpuMemMhz, GpuMemTemp, GpuFan; public static bool GpuFanPercent;
+        public static double CpuTempC, CpuLoad, CpuWatts, CpuMhz, GpuTemp, GpuHot, GpuLoad, GpuWatts, RamLoad, GpuMhz, GpuMemMhz, GpuMemTemp, GpuFan, CpuCoreC, VramUsed, VramTotal = -1; public static bool GpuFanPercent;
+        /// Group name to its kind: c processor, g graphics, m memory, d disk, n network
+        internal static readonly Dictionary<string, string> Kinds = new Dictionary<string, string>(); static readonly HashSet<string> netSeen = new HashSet<string>();
+        static readonly string[] noted = { "c_load", "c_clock", "c_pkg", "c_corew", "c_temp", "c_hotcore", "c_limit", "g_load", "g_temp", "g_hot", "g_memtemp", "g_clock", "g_memclock", "g_power", "g_volt", "g_fan", "g_vram", "g_vrampct", "m_load", "m_used", "m_free", "m_commit", "d_active", "d_read", "d_write", "d_temp", "n_down", "n_up" };
+        public static string Note(string group, string name)
+        {
+            string kind; lock (Kinds) if (!Kinds.TryGetValue(group, out kind)) return null;
+            string id = noted.FirstOrDefault(x => x[0] == kind[0] && L.T(x == kind + "_temp" ? "r_temp" : "sn_" + x.Substring(2)) == name); return id == null ? null : L.T("nx_" + id);
+        }
+        internal static void Kind(string group, string kind) { lock (Kinds) Kinds[group] = kind; }
+        static void ReadVram(string gpu)
+        {
+            if (VramTotal < 0) VramTotal = SysInfo.VramOf(gpu); VramUsed = Instances("GPU Adapter Memory").Select(x => Counter("GPU Adapter Memory", "Dedicated Usage", x)).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Max();
+        }
 
         /// Rates are measured between two reads, so every reader with its own rhythm passes its own name
         static double Counter(string cat, string name, string inst, string reader = "")
@@ -58,7 +97,7 @@ namespace Khub
         {
             foreach (object[] r in data)
             {
-                Sensor s = target.FirstOrDefault(x => x.Group == (string)r[0] && x.Name == (string)r[1]); if (s == null) target.Add(s = new Sensor { Group = (string)r[0], Name = (string)r[1], Unit = (string)r[2] });
+                Sensor s = target.FirstOrDefault(x => x.Group == (string)r[0] && x.Name == (string)r[1]); if (s == null) target.Add(s = new Sensor { Group = (string)r[0], Name = (string)r[1], Unit = (string)r[2], IsThread = ((string)r[1]).StartsWith(L.T("sn_thread")), Note = Note((string)r[0], (string)r[1]) });
                 s.Add((double)r[3]);
             }
         }
@@ -96,7 +135,7 @@ namespace Khub
                     if (baseMhz <= 0) baseMhz = SysInfo.BaseMhz(out cpuName); s.CpuMhz = real(Counter("Processor Information", "% Processor Performance", "_Total", "overlay") / 100 * baseMhz);
                     if (rapl == null) rapl = Instances("Energy Meter"); s.CpuWatts = real(rapl.Where(x => x.Contains("PKG")).Select(x => Counter("Energy Meter", "Power", x, "overlay") / 1000).Where(x => x > 0).Sum());
                     List<double> temps = CpuTemp.Read(); s.CpuTemp = temps.Count > 0 ? temps[0] : double.NaN; s.CoreTemp = temps.Skip(1).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Max();
-                    s.Vram = real(Instances("GPU Adapter Memory").Select(x => Counter("GPU Adapter Memory", "Dedicated Usage", x)).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Max()); NetRate(s);
+                    ReadVram(GpuName()); s.Vram = real(VramUsed); s.VramLoad = VramTotal > 0 && VramUsed > 0 ? Math.Min(100, 100 * VramUsed / VramTotal) : double.NaN; NetRate(s);
                 }
                 s.T = OverlayData.Time; return s;
             }
@@ -113,29 +152,34 @@ namespace Khub
                     cores = Instances("Processor Information").Where(x => Regex.IsMatch(x, @"^\d+,\d+$")).OrderBy(x => int.Parse(x.Split(',')[0]) * 1000 + int.Parse(x.Split(',')[1])).ToArray(); nets = Instances("Network Interface"); rapl = Instances("Energy Meter");
                     baseMhz = SysInfo.BaseMhz(out cpuName); gpuName = null;
                 }
-                string cpu = cpuName ?? L.T("cpu"); double perf = Counter("Processor Information", "% Processor Performance", "_Total");
+                string cpu = cpuName ?? L.T("cpu"); Kind(cpu, "c"); Kind(L.T("ram"), "m"); double perf = Counter("Processor Information", "% Processor Performance", "_Total");
                 CpuLoad = Counter("Processor Information", "% Processor Time", "_Total"); CpuMhz = perf / 100 * baseMhz; CpuWatts = 0;
                 add(cpu, L.T("sn_load"), "%", CpuLoad); if (baseMhz > 0) add(cpu, L.T("sn_clock"), "MHz", CpuMhz);
                 foreach (string i in rapl.Where(x => x.Contains("PKG"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) { CpuWatts += w; add(cpu, L.T("sn_pkg"), "W", w); } }
                 foreach (string i in rapl.Where(x => x.Contains("PP0"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) add(cpu, L.T("sn_corew"), "W", w); }
-                List<double> temps = CpuTemp.Read(); CpuTempC = temps.Count > 0 ? temps[0] : 0; if (temps.Count > 0) { add(cpu, L.T("r_temp"), "°C", temps[0]); List<double> each = temps.Skip(1).Where(x => !double.IsNaN(x)).ToList(); if (each.Count > 0) add(cpu, L.T("sn_hotcore"), "°C", each.Max()); for (int i = 1; i < temps.Count; i++) if (!double.IsNaN(temps[i])) add(cpu, L.T("sn_thread") + " " + (i - 1) + " °C", "°C", temps[i]); }
+                List<double> temps = CpuTemp.Read(); CpuTempC = temps.Count > 0 ? temps[0] : 0; CpuCoreC = temps.Skip(1).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Max(); if (temps.Count > 0) { add(cpu, L.T("r_temp"), "°C", temps[0]); List<double> each = temps.Skip(1).Where(x => !double.IsNaN(x)).ToList(); if (each.Count > 0) add(cpu, L.T("sn_hotcore"), "°C", each.Max()); for (int i = 1; i < temps.Count; i++) if (!double.IsNaN(temps[i])) add(cpu, L.T("sn_thread") + " " + (i - 1) + " °C", "°C", temps[i]); }
                 add(cpu, L.T("sn_limit"), "%", Counter("Processor Information", "% Performance Limit", "_Total"));
                 foreach (string c in cores) { string t = L.T("sn_thread") + " " + c.Split(',')[1]; add(cpu, t, "%", Counter("Processor Information", "% Processor Time", c)); if (baseMhz > 0) add(cpu, t + " " + L.T("sn_clock").ToLower(), "MHz", Counter("Processor Information", "% Processor Performance", c) / 100 * baseMhz); }
 
                 string ram; RamLoad = SysInfo.Ram(out ram); Native.MemStatus m = new Native.MemStatus(); m.len = (uint)Marshal.SizeOf(m); Native.GlobalMemoryStatusEx(ref m);
                 add(L.T("ram"), L.T("sn_load"), "%", RamLoad); add(L.T("ram"), L.T("sn_used"), "B", m.total - m.avail); add(L.T("ram"), L.T("sn_free"), "B", m.avail); add(L.T("ram"), L.T("sn_commit"), "B", m.totalPage - m.availPage);
 
-                GpuTemp = GpuHot = GpuWatts = 0; GpuLoad = double.NaN; string g0 = GpuName();
+                GpuTemp = GpuHot = GpuWatts = GpuMemTemp = GpuMhz = 0; GpuLoad = double.NaN; string g0 = GpuName(); Kind(g0, "g");
                 if (!Adl.Read(g0, add) && !Nvml.Read(g0, add)) GpuLoad = double.NaN;
                 if (double.IsNaN(GpuLoad)) { GpuLoad = Speed.GpuLoad(); add(g0, L.T("sn_load"), "%", GpuLoad); }
-                double vram = Instances("GPU Adapter Memory").Select(x => Counter("GPU Adapter Memory", "Dedicated Usage", x)).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Max(); if (vram > 0) add(g0, L.T("sn_vram"), "B", vram);
+                ReadVram(g0); if (VramUsed > 0) { if (VramTotal > 0) add(g0, L.T("sn_vrampct"), "%", Math.Min(100, 100 * VramUsed / VramTotal)); add(g0, L.T("sn_vram"), "B", VramUsed); }
 
                 foreach (string d in Instances("PhysicalDisk").Where(x => x != "_Total"))
                 {
-                    string g = L.T("disk") + " " + d; add(g, L.T("sn_active"), "%", Math.Min(100, Math.Max(0, 100 - Counter("PhysicalDisk", "% Idle Time", d)))); add(g, L.T("sn_read"), "B/s", Counter("PhysicalDisk", "Disk Read Bytes/sec", d)); add(g, L.T("sn_write"), "B/s", Counter("PhysicalDisk", "Disk Write Bytes/sec", d));
+                    string g = L.T("disk") + " " + d; Kind(g, "d"); add(g, L.T("sn_active"), "%", Math.Min(100, Math.Max(0, 100 - Counter("PhysicalDisk", "% Idle Time", d)))); add(g, L.T("sn_read"), "B/s", Counter("PhysicalDisk", "Disk Read Bytes/sec", d)); add(g, L.T("sn_write"), "B/s", Counter("PhysicalDisk", "Disk Write Bytes/sec", d));
                     double t = DiskTemp(d); if (t > 0) add(g, L.T("r_temp"), "°C", t);
                 }
-                foreach (string n in nets) { add(n, L.T("sn_down"), "B/s", Counter("Network Interface", "Bytes Received/sec", n)); add(n, L.T("sn_up"), "B/s", Counter("Network Interface", "Bytes Sent/sec", n)); }
+                foreach (string n in nets)
+                {
+                    // Virtual and unplugged adapters stay hidden until they carry traffic
+                    double down = Counter("Network Interface", "Bytes Received/sec", n), up = Counter("Network Interface", "Bytes Sent/sec", n); if (down > 0 || up > 0) netSeen.Add(n); if (!netSeen.Contains(n)) continue;
+                    Kind(n, "n"); add(n, L.T("sn_down"), "B/s", down); add(n, L.T("sn_up"), "B/s", up);
+                }
                 return r;
             }
         }

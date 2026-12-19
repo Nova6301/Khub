@@ -74,15 +74,31 @@ namespace Khub
         }
     }
 
+    /// One press in the key history
+    public class KeyPress : Notify
+    {
+        internal int Code; internal long At; internal double Gap = -1, Hold = -1;
+        public string Name { get; set; }
+        public bool Twice { get; set; }
+        public string Sub { get { return Twice ? L.T("it_twice") + " " + Gap + " ms" : Gap >= 0 && Gap < 1000 ? Gap + " ms" : " "; } }
+        public string Tip { get { return (Gap >= 0 ? string.Format(L.T("it_gap"), Gap) + "\n" : "") + (Hold >= 0 ? string.Format(L.T("it_hold"), Hold) : L.T("it_held")); } }
+        internal void Released(long ms) { Hold = ms - At; Raise("Tip"); }
+    }
     /// State of the keyboard test, fed by scan codes.
     internal class KeyboardState
     {
         public readonly HashSet<int> Down = new HashSet<int>(), Seen = new HashSet<int>(); readonly Dictionary<int, long> up = new Dictionary<int, long>(); public int MaxDown, Bounces; public string Last = "";
-        public void Key(int code, bool down, long ms)
+        public const int TwiceMs = 50; // a hand hardly ever lets go of a key and presses it again this fast
+        public readonly System.Collections.ObjectModel.ObservableCollection<KeyPress> Log = new System.Collections.ObjectModel.ObservableCollection<KeyPress>(); public readonly Dictionary<string, int> Faulty = new Dictionary<string, int>();
+        public void Key(int code, bool down, long ms, string name = "?")
         {
-            if (down) { long t; if (!Down.Contains(code)) { if (up.TryGetValue(code, out t) && ms - t < 30) Bounces++; Down.Add(code); Seen.Add(code); MaxDown = Math.Max(MaxDown, Down.Count); } } else { Down.Remove(code); up[code] = ms; }
+            if (!down) { KeyPress last = Log.LastOrDefault(x => x.Code == code); if (last != null && last.Hold < 0) last.Released(ms); Down.Remove(code); up[code] = ms; return; }
+            if (Down.Contains(code)) return; // repeats of a held key
+            long t; KeyPress p = new KeyPress { Code = code, Name = name, At = ms }; if (up.TryGetValue(code, out t)) p.Gap = ms - t;
+            if (p.Gap >= 0 && p.Gap < TwiceMs) { p.Twice = true; Bounces++; int n; Faulty.TryGetValue(name, out n); Faulty[name] = n + 1; }
+            Log.Add(p); if (Log.Count > 300) Log.RemoveAt(0); Down.Add(code); Seen.Add(code); MaxDown = Math.Max(MaxDown, Down.Count);
         }
-        public void Reset() { Down.Clear(); Seen.Clear(); up.Clear(); MaxDown = Bounces = 0; Last = ""; }
+        public void Reset() { Down.Clear(); Seen.Clear(); up.Clear(); Log.Clear(); Faulty.Clear(); MaxDown = Bounces = 0; Last = ""; }
     }
 
     internal partial class MainWindow
@@ -121,6 +137,7 @@ namespace Khub
             }
             cv.Width = w; cv.Height = KeyRows.Length * U + 8; PaintKeys();
             Btn("IKeyBtn").Click += delegate { if (keyHook == IntPtr.Zero) StartKeys(); else StopKeys(); };
+            F<ItemsControl>("IKeyLog").ItemsSource = keys.Log; Btn("IKeyClear").Click += delegate { keys.Reset(); PaintKeys(); };
             Window.Deactivated += delegate { keys.Down.Clear(); PaintKeys(); }; keyProc = KeyHook;
             Border m = F<Border>("IMouse"); m.PreviewMouseDown += (s, e) => MouseButtonTest(e); m.PreviewMouseWheel += (s, e) => { wheel += e.Delta / 120; e.Handled = true; };
             Btn("IMouseReset").Click += delegate { Array.Clear(buttonCount, 0, 5); clicks.Clear(); maxHz = maxCps = fastDoubles = wheel = 0; shortest = double.MaxValue; lastClick = -1; };
@@ -136,7 +153,7 @@ namespace Khub
             if (code >= 0 && Window.IsActive)
             {
                 Native.KbHook k = (Native.KbHook)Marshal.PtrToStructure(l, typeof(Native.KbHook));
-                if ((k.scan & 0x200) == 0) { int c = (int)(k.scan & 0xFF) | ((k.flags & 1) != 0 ? 0x100 : 0); if (!keyCaps.ContainsKey(c) && keyCaps.ContainsKey(c ^ 0x100)) c ^= 0x100; keys.Last = Native.KeyName((int)k.vk, (int)k.scan, (k.flags & 1) != 0) + "  (VK " + k.vk + ", SC " + (k.scan & 0xFF).ToString("X2") + ")"; keys.Key(c, (k.flags & 0x80) == 0, mouseClock.ElapsedMilliseconds); Window.Dispatcher.BeginInvoke((Action)PaintKeys); }
+                if ((k.scan & 0x200) == 0) { int c = (int)(k.scan & 0xFF) | ((k.flags & 1) != 0 ? 0x100 : 0); if (!keyCaps.ContainsKey(c) && keyCaps.ContainsKey(c ^ 0x100)) c ^= 0x100; string name = Native.KeyName((int)k.vk, (int)k.scan, (k.flags & 1) != 0); keys.Last = name + "  (VK " + k.vk + ", SC " + (k.scan & 0xFF).ToString("X2") + ")"; keys.Key(c, (k.flags & 0x80) == 0, mouseClock.ElapsedMilliseconds, name); Window.Dispatcher.BeginInvoke((Action)PaintKeys); }
                 return new IntPtr(1);
             }
             return Native.CallNextHookEx(IntPtr.Zero, code, w, l);
@@ -146,6 +163,7 @@ namespace Khub
         {
             foreach (KeyValuePair<int, Border> k in keyCaps) k.Value.Background = keys.Down.Contains(k.Key) ? KeyDown_ : keys.Seen.Contains(k.Key) ? KeySeen : KeyIdle;
             bool on = keyHook != IntPtr.Zero; Btn("IKeyBtn").Content = L.T(on ? "it_kstop" : "it_kstart"); Txt("IKeyT").Text = !on && keys.Seen.Count == 0 ? L.T("it_khint") : Fmt("it_kinfo", keys.Seen.Count(keyCaps.ContainsKey), keyCaps.Count, keys.MaxDown, keys.Bounces) + (keys.Last == "" ? "" : "\n" + keys.Last);
+            Show_("IKeyHist", on || keys.Log.Count > 0); bool bad = keys.Faulty.Count > 0; TextBlock f = Txt("IKeyBad"); f.Text = bad ? Fmt("it_bad", string.Join(", ", keys.Faulty.OrderByDescending(x => x.Value).Select(x => x.Key + " ×" + x.Value))) : L.T(keys.Log.Count == 0 ? "it_wait" : "it_good"); f.Foreground = (Brush)Window.FindResource(bad ? "Danger" : "Muted"); F<ScrollViewer>("IKeyScroll").ScrollToEnd();
         }
         void MouseButtonTest(MouseButtonEventArgs e)
         {

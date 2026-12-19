@@ -44,13 +44,13 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **Drivers:** search and install driver updates from the official Windows Update catalog
 
 ### 🧪 Tests
-- **Sensors:** CPU load, clock and power, GPU temperature, hot spot, clocks, fan and power, memory, disks and network, with minimum, maximum and average, graphs and CSV logging
+- **Sensors:** CPU load, clock, power and temperature, GPU temperature, hot spot, video memory usage and temperature, clocks, fan and power, memory, disks and network. Every value is explained, with minimum, maximum and average, graphs and CSV logging
 - **Stress tests:** CPU, RAM, GPU, video memory and disks, each started on its own or together, with error checking
 - **Benchmark:** CPU and GPU scores, average FPS and 1% low, compared with your earlier results
 - **Internet test:** download and upload speed, delay, jitter and packet loss, also under load
 - **Disk speed and surface scan:** sequential and random speed, data verification, and a read-only search for bad spots
 - **Display tests:** dead pixels, UFO-style motion, ghosting, gradients, uniformity, black and white level, sharpness, and a stuck pixel fixer
-- **Keyboard, mouse and sound:** every key and simultaneous presses, double-click faults, polling rate, CPS, left and right speaker, frequency sweep and microphone
+- **Keyboard, mouse and sound:** every key and simultaneous presses, a key history that marks keys pressing twice on their own, double-click faults, polling rate, CPS, left and right speaker, frequency sweep and microphone
 
 ### 🎧 Tools
 - **Game overlay:** a live panel with FPS, frame time, 1% and 0.1% lows, GPU, CPU, memory and network values and six moving graphs, without adding anything to the game. Choose what it shows, its corner, size, darkness and refresh rate, or switch to a short list
@@ -111,7 +111,7 @@ The F-key hotkeys can be changed in the app.
 - The overlay needs administrator rights to read FPS and works in windowed and borderless games. It may not be visible in exclusive full screen.
 - Stress tests heat up the PC and can crash an unstable or overclocked one. Save your work first. The load is somewhat lighter than tools that use AVX.
 - CPU temperature is optional. It needs [PawnIO](https://pawnio.eu/), a signed open source driver you install yourself, and administrator rights. Khub only reads with it. Reading on AMD processors is not tested yet.
-- AMD sensors are tested on a Radeon RX 6000 card. NVIDIA sensors are supported but not tested yet.
+- AMD sensors are tested on a Radeon RX 6000 card. Its driver does not give the video memory temperature; Khub shows it only on cards whose driver does. NVIDIA sensors are supported but not tested yet.
 - Boosting needs a spare audio output, such as a monitor with audio or a virtual device.
 - To use the macro or auto clicker in a window that runs as administrator, run Khub as administrator too.
 - Many online games forbid macros and auto clickers.

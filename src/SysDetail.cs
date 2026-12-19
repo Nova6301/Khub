@@ -92,12 +92,20 @@ namespace Khub
                 if (N(o, "ConfigManagerErrorCode") != 45)
                     Raw(l, S(o, "Name") == "" ? S(o, "DeviceID") : S(o, "Name"), N(o, "ConfigManagerErrorCode") == 22 ? L.T("dev_off") : string.Format(L.T("dev_err"), S(o, "ConfigManagerErrorCode")));
         }
+        static string BootType() { int t; return !GetFirmwareType(out t) || t < 1 || t > 2 ? "" : t == 2 ? "UEFI" : "Legacy BIOS"; }
+        /// How this Windows starts: firmware mode and partition table of its disk
+        static string BootMode()
+        {
+            long p = Q(@"root\Microsoft\Windows\Storage", "SELECT PartitionStyle FROM MSFT_Disk WHERE IsBoot=TRUE").Select(o => N(o, "PartitionStyle")).FirstOrDefault();
+            return Join(BootType(), p == 2 ? "GPT" : p == 1 ? "MBR" : "");
+        }
+        static string SecureBoot() { string s = Reg(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled"); return s == "" ? "" : L.T(s == "1" ? "sb_on" : "sb_off"); }
         static void Windows(List<Row> l)
         {
             foreach (ManagementObject o in Q("SELECT * FROM Win32_OperatingSystem"))
             {
                 Add(l, "r_os", S(o, "Caption") + " " + Reg(Nt, "DisplayVersion"));
-                Add(l, "r_build", Join(S(o, "BuildNumber") + "." + Reg(Nt, "UBR"), S(o, "OSArchitecture")));
+                Add(l, "r_build", Join(S(o, "BuildNumber") + "." + Reg(Nt, "UBR"), S(o, "OSArchitecture"))); Add(l, "r_bootmode", Join(BootMode(), SecureBoot()));
                 Add(l, "r_installed", Date(S(o, "InstallDate"))); Add(l, "r_boot", DateTimeOf(S(o, "LastBootUpTime")));
                 Add(l, "r_windir", S(o, "WindowsDirectory")); Add(l, "r_procs", S(o, "NumberOfProcesses"));
             }
@@ -151,7 +159,7 @@ namespace Khub
             { Add(l, "r_model", S(o, "Manufacturer") + " " + S(o, "Product")); Add(l, "r_rev", S(o, "Version")); Add(l, "r_serial", S(o, "SerialNumber")); }
             foreach (ManagementObject o in Q("SELECT Manufacturer,SMBIOSBIOSVersion,ReleaseDate FROM Win32_BIOS"))
                 Add(l, "r_bios", Join(S(o, "Manufacturer"), S(o, "SMBIOSBIOSVersion"), Date(S(o, "ReleaseDate"))));
-            int t; if (GetFirmwareType(out t)) Add(l, "r_fwtype", t == 2 ? "UEFI" : "Legacy BIOS");
+            Add(l, "r_fwtype", BootType());
             string sb = Reg(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled"); if (sb != "") Add(l, "r_secure", YesNo(sb == "1"));
         }
         static void DiskRows(List<Row> l)
@@ -211,13 +219,14 @@ namespace Khub
             List<ManagementObject> m = Q("SELECT Capacity,ConfiguredClockSpeed,SMBIOSMemoryType FROM Win32_PhysicalMemory").ToList();
             if (m.Count > 0) r.Add(T("\uE9D9", "ram", (Mem(m.Sum(o => Math.Max(0, N(o, "Capacity")))) + " " + MemType(N(m[0], "SMBIOSMemoryType"))).Trim(), string.Format(L.T("sum_mods"), m.Count, N(m[0], "ConfiguredClockSpeed"))));
             ManagementObject b = Q("SELECT Manufacturer,Product FROM Win32_BaseBoard").FirstOrDefault(); ManagementObject bi = Q("SELECT SMBIOSBIOSVersion FROM Win32_BIOS").FirstOrDefault();
-            if (b != null) r.Add(T("\uE964", "s_board", S(b, "Product"), Join(S(b, "Manufacturer"), bi == null ? "" : "BIOS " + S(bi, "SMBIOSBIOSVersion"))));
+            if (b != null) r.Add(T("\uE964", "s_board", S(b, "Product"), Join(S(b, "Manufacturer"), bi == null ? "" : "BIOS " + S(bi, "SMBIOSBIOSVersion")) + Line(BootType())));
             List<DiskItem> d = Disks();
             if (d.Count > 0) r.Add(T("\uEDA2", "s_disk", string.Join(" + ", d.Select(x => x.Sub.Split('·')[0].Trim() + " " + x.Size)), string.Join(", ", d.Select(x => x.Health).Distinct())));
-            ManagementObject w = Q("SELECT Caption,BuildNumber FROM Win32_OperatingSystem").FirstOrDefault();
-            if (w != null) r.Add(T("\uE770", "s_os", S(w, "Caption").Replace("Microsoft ", ""), Join(Reg(Nt, "DisplayVersion"), S(w, "BuildNumber") + "." + Reg(Nt, "UBR"))));
+            ManagementObject w = Q("SELECT Caption,BuildNumber,OSArchitecture FROM Win32_OperatingSystem").FirstOrDefault();
+            if (w != null) r.Add(T("\uE770", "s_os", S(w, "Caption").Replace("Microsoft ", ""), Join(Reg(Nt, "DisplayVersion"), S(w, "BuildNumber") + "." + Reg(Nt, "UBR"), S(w, "OSArchitecture")) + Line(Join(BootMode(), SecureBoot()))));
             return r;
         }
+        static string Line(string s) { return s == "" ? "" : "\n" + s; }
         static Tile T(string g, string title, string main, string sub) { return new Tile { Glyph = g, Title = L.T(title), Main = main, Sub = sub }; }
         static string Clean(string cpu) { return cpu.Replace("(R)", "").Replace("(TM)", "").Replace("  ", " "); }
         public static string Report(List<Section> s)

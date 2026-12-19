@@ -413,7 +413,7 @@ n_sens|Sensörler|Sensors
 n_stress|Dayanıklılık testi|Stress tests
 n_disp|Ekran testi|Display tests
 n_input|Klavye, fare ve ses|Input and sound
-sn_hint|Grafiğini görmek için bir satır seç. İşlemci sıcaklığı için ek bir sürücü gerekir.|Select a row to see its graph. CPU temperature needs an extra driver.
+sn_hint|Grafiğini görmek için bir satıra tıkla.|Click a row to see its graph.
 sn_reset|Sıfırla|Reset
 sn_log|CSV'ye kaydet…|Log to CSV…
 sn_logstop|Kaydı durdur|Stop logging
@@ -426,18 +426,18 @@ sn_load|Kullanım|Load
 sn_clock|Hız|Clock
 sn_pkg|Toplam güç|Package power
 sn_corew|Çekirdek gücü|Core power
-sn_limit|Performans sınırı (100 = kısılmıyor)|Performance limit (100 = no throttling)
+sn_limit|Performans sınırı|Performance limit
 sn_thread|İş parçacığı|Thread
 sn_used|Kullanılan|Used
 sn_free|Boş|Available
 sn_commit|Ayrılan (sanal dahil)|Committed
-sn_hot|Sıcak nokta|Hot spot
-sn_memtemp|Bellek sıcaklığı|Memory temperature
-sn_memclock|Bellek hızı|Memory clock
+sn_hot|Hotspot (en sıcak nokta)|Hot spot
+sn_memtemp|VRAM sıcaklığı|VRAM temperature
+sn_memclock|VRAM hızı|VRAM clock
 sn_power|Güç|Power
 sn_volt|Voltaj|Voltage
 sn_fan|Fan|Fan
-sn_vram|Kullanılan ekran belleği|Video memory used
+sn_vram|VRAM miktarı|VRAM used
 sn_active|Etkinlik|Activity
 sn_read|Okuma|Read
 sn_write|Yazma|Write
@@ -450,13 +450,13 @@ st_power|İşlemci + ekran kartı|CPU + GPU
 st_stopall|Hepsini durdur|Stop all
 st_gputemp|Ekran kartı sıcaklığı|GPU temperature
 st_cpu|İşlemci|CPU
-sd_cpu|Sonucu bilinen hesapları tekrarlar. Yanlış sonuç, işlemcinin kararsız olduğunu gösterir.|Repeats calculations with a known result. A wrong result means the CPU is unstable.
+sd_cpu|Sonucu bilinen hesapları aralıksız tekrarlar. Yanlış sonuç çıkarsa işlemci kararsızdır: hız aşırtma, düşük voltaj ya da aşırı ısınma olabilir. 15 dakika hatasız geçmesi iyi bir işarettir.|Repeats calculations with a known result without a break. A wrong result means the CPU is unstable: overclocking, low voltage or overheating. 15 minutes without errors is a good sign.
 st_ram|Bellek (RAM)|Memory (RAM)
-sd_ram|Boş belleğe desenler yazar ve geri okuyup karşılaştırır.|Writes patterns to free memory, reads them back and compares.
+sd_ram|Boş belleğe desenler yazar, geri okuyup karşılaştırır. Tek bir hata bile bozuk bir RAM modülüne ya da fazla yüksek XMP/EXPO hızına işaret eder. En az 2 tur bekle.|Writes patterns to free memory, reads them back and compares. Even one error points to a faulty module or an XMP/EXPO speed that is too high. Wait for at least 2 passes.
 st_gpu|Ekran kartı|Graphics card
-sd_gpu|Ekran kartını tam yükler ve her sonucu denetler.|Puts full load on the graphics card and checks every result.
+sd_gpu|Ekran kartını tam yükler ve her sonucu denetler. Sıcaklığın nereye kadar çıktığını ve kartın yük altında hata yapıp yapmadığını gösterir. Fazla ısınırsa kendiliğinden durur.|Puts full load on the graphics card and checks every result. Shows how hot it gets and whether it makes mistakes under load. Stops by itself when it gets too hot.
 st_vram|Ekran belleği (VRAM)|Video memory (VRAM)
-sd_vram|Boş ekran belleğini desenlerle doldurup doğrular.|Fills free video memory with patterns and verifies them.
+sd_vram|Boş ekran belleğini desenlerle doldurup doğrular. Oyunlarda renkli kareler, bozuk görüntü ya da çökme varsa bunu çalıştır.|Fills free video memory with patterns and verifies them. Run it if games show coloured blocks, broken images or crash.
 st_disk|Disk hızı ve doğruluğu|Disk speed and integrity
 sd_disk|Geçici bir dosyayla okuma ve yazma hızını ölçer, veriyi doğrular, sonra dosyayı siler.|Measures read and write speed with a temporary file, verifies the data, then deletes the file.
 st_scan|Disk yüzey taraması|Disk surface scan
@@ -484,7 +484,7 @@ st_nomem|Bu test için yeterli boş bellek yok.|Not enough free memory for this 
 st_nospace|Diskte bu test için yeterli boş yer yok.|Not enough free space on the drive for this test.
 st_nogpu|DirectX 11 destekleyen bir ekran kartı bulunamadı.|No graphics card with DirectX 11 support was found.
 st_note|Testler yalnızca başlattığın parçayı yükler; istediğin kadarını birlikte çalıştırabilirsin. Bilgisayar yavaşlayabilir ve ısınır. Yük, AVX kullanan OCCT'den biraz daha hafiftir.|Each test loads only its own part, and you can run several together. The PC may slow down and heat up. The load is somewhat lighter than OCCT, which uses AVX.
-st_warn|Dayanıklılık testleri parçaları tam güçte çalıştırır; bilgisayar ısınır ve yavaşlar. Kararsız ya da hız aşırtılmış bir bilgisayar kapanabilir.\n\nÖnce açık işlerini kaydet. İşlemci sıcaklığı yalnızca Sensörler sayfasından açarsan görünür; açmadıysan uzun testlerde ayrıca takip et.\n\nDevam edilsin mi?|Stress tests run parts at full power; the PC heats up and slows down. An unstable or overclocked PC may shut down.\n\nSave your work first. CPU temperature is only shown if you enabled it on the Sensors page; otherwise watch it separately during long tests.\n\nContinue?
+st_warn|Dayanıklılık testleri parçaları tam güçte çalıştırır; bilgisayar ısınır ve yavaşlar. Kararsız ya da hız aşırtılmış bir bilgisayar kapanabilir.\n\nÖnce açık işlerini kaydet. Sıcaklıkları sayfanın üstünden izle; işlemci sıcaklığı görünmüyorsa oradaki Göster düğmesine bas.\n\nDevam edilsin mi?|Stress tests run parts at full power; the PC heats up and slows down. An unstable or overclocked PC may shut down.\n\nSave your work first. Watch the temperatures at the top of the page; if the CPU temperature is missing, press Show there.\n\nContinue?
 dt_on|Ekran|Screen
 dt_sub|Testler tam ekran açılır. Çıkmak için Esc'ye bas.|Tests open in full screen. Press Esc to leave.
 dt_screen|{0}. ekran · {1} · {2} Hz|Screen {0} · {1} · {2} Hz
@@ -676,12 +676,11 @@ bn_change|öncekine göre {0}|{0} vs previous
 bn_old|Önceki sonuçlar|Previous results
 bn_fps|FPS / %1 düşük|FPS / 1% low
 bn_note|Puanlar yalnızca Khub'a özeldir; kendi bilgisayarını zamanla ya da ayar değişiklikleriyle karşılaştırmak içindir. Sahne her ekranda 1920 × 1080 çizilir.|Scores are specific to Khub and meant for comparing your own PC over time or after changes. The scene is always rendered at 1920 × 1080.
-sn_hint_on|Grafiğini görmek için bir satır seç.|Select a row to see its graph.
 sn_hotcore|En sıcak çekirdek|Hottest core
 st_hotcpu|İşlemci 100 °C'ye ulaştığı için durduruldu|Stopped because the CPU reached 100 °C
 ct_btn|İşlemci sıcaklığı…|CPU temperature…
-ct_driver|İşlemci sıcaklığını okumak için PawnIO adlı ücretsiz, açık kaynak ve imzalı sürücü gerekir. Khub onu kendisi kurmaz.\n\nResmi sayfası açılsın mı? Kurduktan sonra bu düğmeye yeniden bas.|Reading the CPU temperature needs PawnIO, a free, open source and signed driver. Khub does not install it.\n\nOpen its official page? Press this button again after installing it.
-ct_module|PawnIO kurulu. Khub, sıcaklığı okuyan küçük modülü (84 KB) PawnIO'nun GitHub sayfasından indirip doğrulayacak. Khub yalnızca okur, hiçbir işlemci ayarını değiştirmez.\n\nDevam edilsin mi?|PawnIO is installed. Khub will download the small module (84 KB) that reads the temperature from PawnIO's GitHub page and verify it. Khub only reads and never changes any CPU setting.\n\nContinue?
+ct_driver|İşlemci sıcaklığını okumak için PawnIO adlı ücretsiz, açık kaynak ve imzalı sürücü gerekir. Khub onu kendisi kurmaz.\n\nResmi sayfası açılsın mı? Kurulum bitince Khub kendiliğinden devam eder.|Reading the CPU temperature needs PawnIO, a free, open source and signed driver. Khub does not install it.\n\nOpen its official page? Khub carries on by itself once it is installed.
+ct_module|PawnIO kurulu, son adım kaldı. Khub, sıcaklığı okuyan küçük modülü (84 KB) PawnIO'nun GitHub sayfasından indirip doğrulayacak. Khub yalnızca okur, hiçbir işlemci ayarını değiştirmez.\n\nDevam edilsin mi?|PawnIO is installed, one step is left. Khub will download the small module (84 KB) that reads the temperature from PawnIO's GitHub page and verify it. Khub only reads and never changes any CPU setting.\n\nContinue?
 ct_admin|Sıcaklığı okumak için yönetici izni gerekiyor. Khub yönetici olarak yeniden açılsın mı?|Reading the temperature needs administrator rights. Reopen Khub as administrator?
 ct_fail|İşlemci sıcaklığı okunamadı: {0}|The CPU temperature could not be read: {0}
 og_ctemp|İşlemci sıcaklığı (Sensörler'den açılırsa)|CPU temperature (if enabled in Sensors)
@@ -723,3 +722,61 @@ nt_jitter|Dalgalanma|Jitter
 nt_loss|Paket kaybı|Packet loss
 nt_pings|Dalgalanma {0} · kayıp {1}|Jitter {0} · loss {1}
 nt_note|"İndirme sırasında" gecikmesi çok yükseliyorsa, biri indirme yaparken oyunlarda takılma yaşarsın. Wi-Fi yerine kablo genelde kaybı ve dalgalanmayı azaltır. Bazı modemler ping'e cevap vermez.|If the delay rises a lot "While downloading", games will lag when someone downloads. A cable usually has less loss and jitter than Wi-Fi. Some routers do not answer pings.
+ct_then|Ardından Khub yönetici olarak yeniden açılacak; sıcaklık yalnızca öyle okunabiliyor.|Khub will then reopen as administrator; the temperature can only be read that way.
+ct_s1|İşlemci sıcaklığı için ek bir sürücü gerekir.|CPU temperature needs an extra driver.
+ct_s2|İşlemci sıcaklığı için son bir adım kaldı, düğmeye bas.|One step is left for the CPU temperature; press the button.
+ct_s3|İşlemci sıcaklığı için Khub'ı yönetici olarak aç.|Run Khub as administrator for the CPU temperature.
+ct_s4|İşlemci sıcaklığı hazırlanıyor.|Preparing the CPU temperature.
+lv_ctemp|İşlemci sıcaklığı|CPU temperature
+lv_vram|VRAM kullanımı|VRAM usage
+lv_show|Göster…|Show…
+lv_nodrv|Sürücü bildirmiyor|Not given by the driver
+lv_none|Bildirilmiyor|Not reported
+lv_core|En sıcak çekirdek {0} °C|Hottest core {0} °C
+lv_gavg|Çipin geneli|Whole chip
+lv_ghot|Çipin en sıcak yeri|Hottest spot on the chip
+lv_gmem|Bellek çipleri|Memory chips
+sn_vrampct|VRAM kullanımı|VRAM usage
+sn_threads|İş parçacıkları ({0})  ·  en yoğunu: {1} ({2})|Threads ({0})  ·  busiest: {1} ({2})
+nx_thread|İş parçacığı, işlemcinin aynı anda yürütebildiği işlerden biridir. Oyunda biri sürekli %95 üstündeyse FPS'i işlemci sınırlıyor olabilir. Grafiği için bir kutuya tıkla.|A thread is one of the jobs the CPU can run at the same time. If one stays above 95% in a game, the CPU may be limiting your FPS. Click a box for its graph.
+nx_c_load|Tüm çekirdeklerin ortalaması. Boştayken %0-10 normaldir.|Average of all cores. 0-10% is normal when idle.
+nx_c_clock|Anlık çalışma hızı. Yük altında yükselir, boşta düşer.|Current speed. It rises under load and drops when idle.
+nx_c_pkg|İşlemcinin toplam elektrik tüketimi. Yükseldikçe ısınma artar.|Total power the CPU draws. More power means more heat.
+nx_c_corew|Yalnızca çekirdeklerin tüketimi.|Power drawn by the cores alone.
+nx_c_temp|İşlemcinin genel sıcaklığı. Oyunda 60-80 °C olağan; 95 °C üstünde kendini yavaşlatabilir.|Overall CPU temperature. 60-80 °C is usual in games; above 95 °C it may slow itself down.
+nx_c_hotcore|O an en sıcak olan çekirdek. Genel değerden birkaç derece farklı olabilir.|The hottest core right now. It can differ from the overall value by a few degrees.
+nx_c_limit|%100 ise işlemci kısılmıyor. Düşerse ısı ya da güç sınırı onu yavaşlatıyor demektir.|100% means the CPU is not held back. Lower means heat or a power limit is slowing it down.
+nx_g_load|Ekran kartının meşguliyeti. Oyunda %95 ve üstü normaldir, kart tam kullanılıyor demektir.|How busy the graphics card is. 95% or more in games is normal: the card is fully used.
+nx_g_temp|Ekran kartı çipinin genel sıcaklığı. Oyunda 60-80 °C olağandır.|Overall temperature of the graphics chip. 60-80 °C is usual in games.
+nx_g_hot|Çipin o an en sıcak yeri. Genel sıcaklıktan 10-25 °C yüksek olması normaldir; 105 °C üstü fazladır.|The hottest spot on the chip. 10-25 °C above the overall temperature is normal; more than 105 °C is too much.
+nx_g_memtemp|Ekran belleği çiplerinin sıcaklığı. 90 °C altı rahattır, 100 °C üstü fazladır.|Temperature of the video memory chips. Below 90 °C is fine, above 100 °C is too much.
+nx_g_clock|Ekran kartı çipinin anlık hızı. Boşta çok düşer, bu normaldir.|Current speed of the graphics chip. It drops a lot when idle, which is normal.
+nx_g_memclock|Ekran belleğinin anlık hızı.|Current speed of the video memory.
+nx_g_power|Ekran kartının elektrik tüketimi.|Power the graphics card draws.
+nx_g_volt|Çipe verilen voltaj. Hıza göre kendiliğinden değişir.|Voltage of the chip. It changes with the speed by itself.
+nx_g_fan|Fan hızı. Birçok kartta serinken fanlar tamamen durur, 0 görmek arıza değildir.|Fan speed. Many cards stop their fans when cool, so 0 is not a fault.
+nx_g_vrampct|Ekran belleğinin doluluğu. Oyunda sürekli %95 üstündeyse doku kalitesini düşürmek takılmayı azaltabilir.|How full the video memory is. If it stays above 95% in games, lower texture quality can reduce stutter.
+nx_g_vram|Şu an kullanılan ekran belleği miktarı.|Video memory in use right now.
+nx_m_load|RAM'in doluluğu. %85 üstünde bilgisayar yavaşlayabilir.|How full the memory is. Above 85% the PC may slow down.
+nx_m_used|Programların ve Windows'un kullandığı miktar.|Amount used by programs and Windows.
+nx_m_free|Yeni programlara hemen verilebilecek miktar.|Amount that can be given to new programs right away.
+nx_m_commit|Programlara söz verilen toplam bellek. Diskteki sayfa dosyası da dahildir, RAM'den büyük olabilir.|All memory promised to programs, including the page file on the disk; it can exceed your RAM.
+nx_d_active|Diskin meşguliyeti. Uzun süre %100 kalıyorsa bilgisayarı yavaşlatan disk olabilir.|How busy the disk is. If it stays at 100%, the disk may be slowing the PC down.
+nx_d_read|Diskten saniyede okunan veri.|Data read from the disk per second.
+nx_d_write|Diske saniyede yazılan veri.|Data written to the disk per second.
+nx_d_temp|Diskin sıcaklığı. HDD için 50 °C, NVMe SSD için 70 °C altı rahattır.|Disk temperature. Below 50 °C is fine for a hard disk, below 70 °C for an NVMe SSD.
+nx_n_down|İnternetten ve ağdan gelen veri.|Data coming in from the internet and network.
+nx_n_up|İnternete ve ağa giden veri.|Data going out to the internet and network.
+r_bootmode|Önyükleme|Boot
+sb_on|Güvenli Önyükleme açık|Secure Boot on
+sb_off|Güvenli Önyükleme kapalı|Secure Boot off
+it_hist|Tuş geçmişi|Key history
+it_histd|Her basış soldan sağa sırayla yazılır. Bir kere bastığın tuş iki kutu olarak çıkıyorsa tuş arızalıdır. Alttaki sayı, aynı tuş bırakıldıktan kaç ms sonra yeniden basıldığını gösterir; 50 ms altı kırmızı olur, çünkü elle bu kadar hızlı basmak çok zordur.|Every press is listed from left to right. If a key you pressed once shows up as two boxes, the key is faulty. The number is the time since the same key was released; under 50 ms turns red, because that is very hard to do by hand.
+it_clear|Temizle|Clear
+it_twice|ÇİFT|DOUBLE
+it_gap|Aynı tuş bırakıldıktan {0} ms sonra|{0} ms after the same key was released
+it_hold|{0} ms basılı tutuldu|Held for {0} ms
+it_held|Basılı tutuluyor|Being held
+it_bad|Kendiliğinden çift basan tuşlar: {0}|Keys pressing twice on their own: {0}
+it_good|Çift basan tuş yok.|No key presses twice.
+it_wait|Bir tuşa bas…|Press a key…

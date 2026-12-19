@@ -7,8 +7,8 @@ function Run($name, $arg) {
     $null = $p.Handle; try { $p.PriorityClass = 'BelowNormal' } catch {}; $p
 }
 $names = @('unit', 'shots', 'guard', 'multi', 'load'); $ps = @((Run 'unit' 'unit'), (Run 'shots' "shots `"$Shots`""), (Run 'guard' "guard `"$PSScriptRoot\dist\Khub.exe`""), (Run 'multi' 'multi'), (Run 'load' 'load'))
-$ps | Wait-Process -Timeout 100
+$ps | Wait-Process -Timeout 160 -ErrorAction SilentlyContinue
 if ($Full) { foreach ($n in 'input', 'sound') { $p = Run $n $n; $p | Wait-Process -Timeout 60; $names += $n; $ps += $p } }
 foreach ($n in $names) { "== $n"; Get-Content "$o\$n.txt", "$o\$n.err" -Encoding UTF8 }
-$sum = ($ps | ForEach-Object { [Math]::Abs($_.ExitCode) } | Measure-Object -Sum).Sum
+$sum = ($ps | ForEach-Object { if ($_.HasExited) { [Math]::Abs($_.ExitCode) } else { "Not finished: $($_.Id)" | Out-Host; $_.Kill(); 1 } } | Measure-Object -Sum).Sum
 "Failed:$sum"; exit $(if ($sum) { 1 } else { 0 })
