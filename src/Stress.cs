@@ -66,6 +66,7 @@ namespace Khub
             Parallel(n, c => { Pin(c); while (!Stopping) { check(c); if (c == 0) Info = string.Format(L.T("st_cpu_info"), n, (Interlocked.Read(ref blocks) / Math.Max(0.1, sw.Elapsed.TotalSeconds)).ToString("N0")); } });
         }
         /// About 10 ms of floating point rotations in the L1 cache plus integer hashing
+        public static void Work() { Block(); }
         static unsafe ulong Block()
         {
             const int N = 1024; double* x = stackalloc double[N]; double* y = stackalloc double[N]; for (int i = 0; i < N; i++) { x[i] = i * 0.001; y[i] = 1 - i * 0.0005; }

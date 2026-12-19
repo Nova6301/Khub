@@ -590,3 +590,50 @@ al_disk_s|{0} boş yer kaldı. Neyin yer kapladığını görmek için tıkla.|{
 al_health_t|Disk sağlığı: {0}|Disk health: {0}
 al_gpu_t|Ekran kartı {0} °C|Graphics card at {0} °C
 al_gpu_s|Kart çok ısındı. Fanları ve hava akışını kontrol et.|The card is very hot. Check the fans and airflow.
+n_over|Oyun göstergesi (FPS)|Game overlay (FPS)
+n_bench|Performans testi|Benchmark
+og_show|Göstergeyi aç|Show overlay
+og_hide|Göstergeyi kapat|Hide overlay
+og_on|Açık. Oyun ekranda öndeyken FPS değeri görünür.|On. The FPS value appears while a game is in front.
+og_nofps|Açık, ama FPS ölçülemiyor: yönetici izni gerekiyor.|On, but FPS cannot be measured: administrator rights are needed.
+og_admin|Oyunların FPS değerini okumak için Windows yönetici izni istiyor. İzin vermezsen gösterge diğer değerleri yine gösterir.|Windows needs administrator rights to read the FPS of games. Without them the overlay still shows the other values.
+og_items|Gösterilecekler|What to show
+og_fps|FPS|FPS
+og_low|%1 düşük (en kötü anlar)|1% low (worst moments)
+og_cpu|İşlemci kullanımı|CPU usage
+og_gpu|Ekran kartı kullanımı|GPU usage
+og_temp|Ekran kartı sıcaklığı|GPU temperature
+og_ram|Bellek kullanımı|Memory usage
+og_watt|Güç (işlemci + ekran kartı)|Power (CPU + GPU)
+on_fps|FPS|FPS
+on_low|%1 düşük|1% low
+on_cpu|İşlemci|CPU
+on_gpu|Ekran kartı|GPU
+on_temp|Sıcaklık|Temp
+on_ram|Bellek|RAM
+on_watt|Güç|Power
+og_look|Görünüm|Appearance
+og_corner|Köşe|Corner
+oc_0|Sol üst|Top left
+oc_1|Sağ üst|Top right
+oc_2|Sol alt|Bottom left
+oc_3|Sağ alt|Bottom right
+og_size|Yazı boyutu|Text size
+og_preview|Önizleme|Preview
+og_note|Aç / kapat kısayolu: Ctrl + Shift + F7. Khub oyunun içine bir şey eklemez, kare sayısını Windows'tan okur. Oyun "tam ekran" yerine "kenarlıksız pencere" modunda olmalı; gerçek tam ekranda gösterge görünmeyebilir.|Shortcut: Ctrl + Shift + F7. Khub adds nothing to the game; it reads the frame count from Windows. Use borderless window mode instead of exclusive full screen, where the overlay may not be visible.
+bn_all|Hepsi|Everything
+bn_onlycpu|Yalnızca işlemci|CPU only
+bn_onlygpu|Yalnızca ekran kartı|GPU only
+bn_hint|Yaklaşık 40 saniye sürer. Doğru sonuç için diğer programları kapat.|Takes about 40 seconds. Close other programs for an accurate result.
+bn_ask|Test yaklaşık 40 saniye sürer ve bilgisayarı tam güçte çalıştırır. Ekran kartı bölümünde tam ekran bir sahne açılır; çıkmak için Esc'ye bas.\n\nBaşlansın mı?|The test takes about 40 seconds at full power. The graphics part opens a full screen scene; press Esc to leave.\n\nStart?
+bn_single|İşlemci: tek çekirdek…|CPU: single core…
+bn_multi|İşlemci: tüm çekirdekler…|CPU: all cores…
+bn_gpurun|Ekran kartı: sahne çiziliyor…|Graphics card: rendering the scene…
+bn_cancel|Test iptal edildi, sonuç kaydedilmedi.|The test was cancelled and not saved.
+bn_none|Henüz ölçülmedi|Not measured yet
+bn_cpu|Tek çekirdek {0} · tüm çekirdekler {1} hesap/sn|Single core {0} · all cores {1} blocks/s
+bn_gpu|Ortalama {0} FPS · %1 düşük {1} FPS|Average {0} FPS · 1% low {1} FPS
+bn_change|öncekine göre {0}|{0} vs previous
+bn_old|Önceki sonuçlar|Previous results
+bn_fps|FPS / %1 düşük|FPS / 1% low
+bn_note|Puanlar yalnızca Khub'a özeldir; kendi bilgisayarını zamanla ya da ayar değişiklikleriyle karşılaştırmak içindir. Sahne her ekranda 1920 × 1080 çizilir.|Scores are specific to Khub and meant for comparing your own PC over time or after changes. The scene is always rendered at 1920 × 1080.

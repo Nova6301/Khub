@@ -47,7 +47,7 @@ namespace Khub
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             Window = (Window)XamlReader.Parse(Theme.Apply(L.Xaml(App.Resource("MainWindow.xaml"))));
             try { Window.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, null); } catch { }
-            pages = Enumerable.Range(0, 17).Select(i => F<FrameworkElement>("P" + i)).ToArray();
+            pages = Enumerable.Range(0, 19).Select(i => F<FrameworkElement>("P" + i)).ToArray();
 
             InitNav();
 
@@ -58,14 +58,14 @@ namespace Khub
             F<RadioButton>("LangTr").Checked += delegate { SetLang("tr"); }; F<RadioButton>("LangEn").Checked += delegate { SetLang("en"); };
 
             Txt("KJitT").Text = L.Pct(0);
-            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitUpdate();
+            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitGame(); InitUpdate();
 
             Window.SourceInitialized += delegate
             {
                 hwnd = new WindowInteropHelper(Window).Handle;
                 int dark = Theme.Light ? 0 : 1; Native.DwmSetWindowAttribute(hwnd, 20, ref dark, 4);
                 HwndSource.FromHwnd(hwnd).AddHook(WndProc);
-                RegisterAll(); TrayState(); StartChecks();
+                RegisterAll(); if (!TestMode) Native.RegisterHotKey(hwnd, 4, 0x4000 | 2 | 4, 0x76); TrayState(); StartChecks();
             };
             Window.Closing += (s, e) =>
             {
@@ -91,10 +91,10 @@ namespace Khub
         }
         void Shutdown()
         {
-            timer.Stop(); clicker.Stop(); boost.Stop(); StopTests();
+            timer.Stop(); clicker.Stop(); boost.Stop(); StopTests(); StopGame();
             if (macro.Recording) macro.StopRecording(false);
             macro.StopPlaying(); Persist();
-            for (int i = 1; i <= 3; i++) Native.UnregisterHotKey(hwnd, i);
+            for (int i = 1; i <= 4; i++) Native.UnregisterHotKey(hwnd, i);
         }
 
         // ================= Cleanup =================
@@ -516,7 +516,7 @@ namespace Khub
             if (msg == 0x0312)
             {
                 handled = true; int id = w.ToInt32();
-                if (id == 1) ToggleRecord(false); else if (id == 2) TogglePlay(); else if (id == 3) ToggleClicker(true);
+                if (id == 1) ToggleRecord(false); else if (id == 2) TogglePlay(); else if (id == 3) ToggleClicker(true); else if (id == 4) ToggleOverlay();
             }
             return IntPtr.Zero;
         }

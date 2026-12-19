@@ -63,11 +63,13 @@ namespace Khub
         /// Cheap check for the background alert
         public static double GpuTempOnly() { lock (gate) { GpuTemp = 0; Action<string, string, string, double> none = delegate { }; if (!Adl.Read("", none)) Nvml.Read("", none); return double.IsNaN(GpuTemp) ? 0 : GpuTemp; } }
         static bool primed;
-        public static List<object[]> Poll()
+        public static List<object[]> Poll() { return Poll(false); }
+        /// light: only what the game overlay shows
+        public static List<object[]> Poll(bool light)
         {
             lock (gate)
             {
-                if (!primed) { primed = true; Poll(); System.Threading.Thread.Sleep(400); } // rates need two samples; the first one is always zero
+                if (!primed) { primed = true; Poll(light); System.Threading.Thread.Sleep(400); } // rates need two samples; the first one is always zero
                 List<object[]> r = new List<object[]>(); Action<string, string, string, double> add = (g, n, u, v) => { if (!double.IsNaN(v) && !double.IsInfinity(v)) r.Add(new object[] { g, n, u, v }); };
                 if (cores == null)
                 {
@@ -80,7 +82,7 @@ namespace Khub
                 foreach (string i in rapl.Where(x => x.Contains("PKG"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) { CpuWatts += w; add(cpu, L.T("sn_pkg"), "W", w); } }
                 foreach (string i in rapl.Where(x => x.Contains("PP0"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) add(cpu, L.T("sn_corew"), "W", w); }
                 add(cpu, L.T("sn_limit"), "%", Counter("Processor Information", "% Performance Limit", "_Total"));
-                foreach (string c in cores) { string t = L.T("sn_thread") + " " + c.Split(',')[1]; add(cpu, t, "%", Counter("Processor Information", "% Processor Time", c)); if (baseMhz > 0) add(cpu, t + " " + L.T("sn_clock").ToLower(), "MHz", Counter("Processor Information", "% Processor Performance", c) / 100 * baseMhz); }
+                if (!light) foreach (string c in cores) { string t = L.T("sn_thread") + " " + c.Split(',')[1]; add(cpu, t, "%", Counter("Processor Information", "% Processor Time", c)); if (baseMhz > 0) add(cpu, t + " " + L.T("sn_clock").ToLower(), "MHz", Counter("Processor Information", "% Processor Performance", c) / 100 * baseMhz); }
 
                 string ram; RamLoad = SysInfo.Ram(out ram); Native.MemStatus m = new Native.MemStatus(); m.len = (uint)Marshal.SizeOf(m); Native.GlobalMemoryStatusEx(ref m);
                 add(L.T("ram"), L.T("sn_load"), "%", RamLoad); add(L.T("ram"), L.T("sn_used"), "B", m.total - m.avail); add(L.T("ram"), L.T("sn_free"), "B", m.avail); add(L.T("ram"), L.T("sn_commit"), "B", m.totalPage - m.availPage);
@@ -88,6 +90,7 @@ namespace Khub
                 GpuTemp = GpuHot = GpuWatts = 0; GpuLoad = double.NaN; string g0 = GpuName();
                 if (!Adl.Read(g0, add) && !Nvml.Read(g0, add)) GpuLoad = double.NaN;
                 if (double.IsNaN(GpuLoad)) { GpuLoad = Speed.GpuLoad(); add(g0, L.T("sn_load"), "%", GpuLoad); }
+                if (light) return r;
                 double vram = Instances("GPU Adapter Memory").Select(x => Counter("GPU Adapter Memory", "Dedicated Usage", x)).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Max(); if (vram > 0) add(g0, L.T("sn_vram"), "B", vram);
 
                 foreach (string d in Instances("PhysicalDisk").Where(x => x != "_Total"))

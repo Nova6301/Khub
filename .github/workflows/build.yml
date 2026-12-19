@@ -39,6 +39,10 @@ jobs:
         shell: pwsh
         run: .\build\KhubTests.exe load
 
+      - name: FPS capture
+        shell: pwsh
+        run: .\build\KhubTests.exe fps
+
       - name: Render every page
         shell: pwsh
         run: .\build\KhubTests.exe demo build\demo

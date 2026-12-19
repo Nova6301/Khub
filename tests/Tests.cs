@@ -28,11 +28,12 @@ namespace Khub
             try
             {
                 string mode = args.Length > 0 ? args[0] : "unit";
-                if (mode == "unit") { if (args.Length > 1) ReportCopy = args[1]; CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); MacroFile(tmp); PrefTests(tmp); UpdateTests(tmp); }
+                if (mode == "unit") { if (args.Length > 1) ReportCopy = args[1]; CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); BenchTests(); MacroFile(tmp); PrefTests(tmp); UpdateTests(tmp); }
                 else if (mode == "sound") SoundTest();
                 else if (mode == "guard") GuardTest(args[1], tmp);
                 else if (mode == "multi") MultiTest();
                 else if (mode == "load") LoadTests(tmp);
+                else if (mode == "fps") FpsTest();
                 else if (mode == "demo") DemoShots(args[1]);
                 else Ui(mode == "shots" ? args[1] : null);
             }
@@ -197,6 +198,20 @@ namespace Khub
             for (int k = 0; k + 4800 <= got.Count; k += 4800) { double re = 0, im = 0; for (int i = 0; i < 4800; i++) { double w = 2 * Math.PI * 1000 * i / lr; re += got[k + i] * Math.Cos(w); im += got[k + i] * Math.Sin(w); } a.Add(2 * Math.Sqrt(re * re + im * im) / 4800); }
             a.Sort(); return a.Count == 0 ? 0 : a[a.Count / 2];
         }
+        static void BenchTests()
+        {
+            FrameStats s = new FrameStats(); for (int i = 0; i < 1200; i++) s.Add(i / 120.0 + (i % 100 == 50 ? 0.02 : 0)); double f, low; s.Read(out f, out low); Ok(Math.Abs(f - 120) < 2 && low > 30 && low < 40, "fps math: 120 FPS with stutters -> " + f.ToString("0") + " / 1% low " + low.ToString("0"));
+            BenchResult r = new BenchResult { When = new DateTime(2026, 1, 2, 3, 4, 5), Single = 100.5, Multi = 900, Fps = 200, Low = 150, Gpu = "x\ty" }; r.Save(); BenchResult b = BenchResult.All()[0]; Ok(b.Single == 100.5 && b.CpuScore == 2202 && b.GpuScore == 10000 && b.Gpu == "x y", "benchmark result saved and read"); File.Delete(Path.Combine(Settings.Dir, "bench.txt"));
+            using (ManualResetEvent stop = new ManualResetEvent(false)) { double one = Bench.Cpu(1, 700, stop), all = Bench.Cpu(Environment.ProcessorCount, 700, stop); Ok(one > 5 && all > one * 0.9, "cpu benchmark: one core " + one.ToString("0") + ", all " + all.ToString("0")); }
+        }
+        /// Needs administrator rights: counts the frames of a program that presents at a known rate.
+        static void FpsTest()
+        {
+            if (!App.Admin) { Console.WriteLine("     fps capture skipped: needs administrator rights"); return; }
+            FpsMonitor m = new FpsMonitor(); Ok(m.Start(), "event session started, error " + m.Error); GpuBench g = new GpuBench(); double best = 0, low = 0; Thread t = new Thread(() => g.Run(new System.Drawing.Rectangle(0, 0, 640, 360), 6, false, null)); t.Start();
+            int me = Process.GetCurrentProcess().Id; while (t.IsAlive) { Thread.Sleep(300); double f, l; if (m.Read(me, out f, out l)) { best = f; low = l; } } Console.WriteLine("     renderer: " + g.Gpu + ", own count " + g.Fps.ToString("0.0") + " FPS, captured " + best.ToString("0.0") + ", 1% low " + g.Low.ToString("0.0") + " / " + low.ToString("0.0") + ", events " + m.Events + " " + g.Error); m.Stop();
+            Ok(g.Error == null && g.Fps > 0 && Math.Abs(best - g.Fps) < Math.Max(2, g.Fps * 0.25), "captured FPS matches the real one"); Ok(!m.Running, "event session stopped");
+        }
         static void PrefTests(string tmp)
         {
             History.Clear(); History.Add("clean", "a\tb\nc", ""); History.Add("test", "CPU", "!"); List<HistoryItem> h = History.Read(); Ok(h.Count == 2 && h[0].Type == "test" && h[1].Text == "a b · c", "history: order and separators"); for (int i = 0; i < 510; i++) History.Add("close", "x" + i, ""); Ok(History.Read().Count == 500, "history: capped at 500");
@@ -245,7 +260,7 @@ namespace Khub
             mw.Go(8); Pump(500); Shot(mw.Window, shots + @"\sound.png"); mw.Go(5); Pump(400); Shot(mw.Window, shots + @"\macro.png"); mw.Go(6); Pump(400); Shot(mw.Window, shots + @"\clicker.png");
             mw.Go(12); Pump(4500); Shot(mw.Window, shots + @"\sensors.png"); ListView nl = (ListView)mw.Window.FindName("NList"); List<Sensor> ss = nl.Items.Cast<Sensor>().ToList(); Ok(ss.Count > 20, "sensor count " + ss.Count);
             foreach (Sensor s in ss.Where(x => !x.Name.StartsWith("İş par"))) Console.WriteLine("     " + s.Group + " | " + s.Name + " = " + s.Now); Ok(ss.All(s => s.Unit != "%" || s.Value >= -0.01 && s.Value <= 130), "sensor percentages plausible");
-            mw.Go(13); Pump(1500); Shot(mw.Window, shots + @"\stress.png"); mw.Go(14); Pump(400); Shot(mw.Window, shots + @"\display.png"); mw.Go(15); Pump(600); Shot(mw.Window, shots + @"\input.png"); mw.Go(16); Pump(400); Shot(mw.Window, shots + @"\settings.png"); ((RadioButton)mw.Window.FindName("PTab3")).IsChecked = true; Pump(300); Shot(mw.Window, shots + @"\about.png");
+            mw.Go(13); Pump(1500); Shot(mw.Window, shots + @"\stress.png"); mw.Go(14); Pump(400); Shot(mw.Window, shots + @"\display.png"); mw.Go(15); Pump(600); Shot(mw.Window, shots + @"\input.png"); mw.Go(16); Pump(400); Shot(mw.Window, shots + @"\settings.png"); ((RadioButton)mw.Window.FindName("PTab3")).IsChecked = true; Pump(300); Shot(mw.Window, shots + @"\about.png"); mw.Go(18); Pump(300); Shot(mw.Window, shots + @"\bench.png"); mw.ToggleOverlay(); Pump(2500); OverlayWindow ov = mw.Overlay; Ok(ov != null && ov.Rows.Children.Count == 6 && ov.Window.ActualWidth > 60, "overlay shows 6 values"); mw.ToggleOverlay(); Ok(mw.Overlay == null, "overlay closes"); mw.Go(17); Pump(400); Shot(mw.Window, shots + @"\overlay.png");
             foreach (DisplayMode m in new DisplayMode[] { DisplayMode.Motion, DisplayMode.Fixer, DisplayMode.Pixels })
             {
                 DispatcherTimer close = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(m == DisplayMode.Motion ? 2000 : 500) }; double ww = 0; close.Tick += delegate { close.Stop(); Window w = Window.GetWindow(DisplayWindow.Current); ww = w.ActualWidth; w.Close(); }; close.Start();
@@ -270,6 +285,7 @@ namespace Khub
             Job(new RamStress { MaxBytes = 256 << 20 }, 2500, "ram", false); Job(new RamStress { MaxBytes = 128 << 20 }, 2500, "ram", true);
             bool gpu = Environment.GetEnvironmentVariable("KHUB_CI") != "1"; if (!gpu) Console.WriteLine("     GPU tests skipped: build servers have no graphics card");
             foreach (StressTest st in gpu ? new StressTest[] { new CpuStress(), new GpuStress() } : new StressTest[] { new CpuStress() }) { SensorHub.Poll(); st.Start(); Thread.Sleep(2600); SensorHub.Poll(); Thread.Sleep(900); SensorHub.Poll(); st.Stop(); st.Wait(5000); bool g = st is GpuStress; double load = g ? SensorHub.GpuLoad : SensorHub.CpuLoad; Ok(load > 85 && st.Errors == 0, (g ? "gpu" : "cpu") + " load while testing " + load.ToString("0") + "%, " + (g ? SensorHub.GpuWatts : SensorHub.CpuWatts).ToString("0") + " W"); }
+            if (gpu) { GpuBench gb = new GpuBench(); gb.Run(new System.Drawing.Rectangle(-9000, 0, 1280, 720), 3, false, null); Ok(gb.Error == null && gb.Fps > 20 && gb.Low > 0 && gb.Low <= gb.Fps, "gpu benchmark: " + gb.Fps.ToString("0") + " FPS, 1% low " + gb.Low.ToString("0") + ", " + gb.Frames + " frames " + gb.Error); }
             if (gpu) { Job(new GpuStress(), 2500, "gpu", false); Job(new GpuStress(), 1500, "gpu", true); Job(new VramTest { MaxBytes = 600 << 20 }, 2000, "vram", false); Job(new VramTest { MaxBytes = 300 << 20 }, 1200, "vram", true); }
             DiskTest d = new DiskTest { Dir = tmp, Size = 64 << 20 }; Job(d, 30000, "disk", false); Ok(d.Finished && d.SeqRead > 1e7 && d.SeqWrite > 1e6 && d.RndRead > 10 && Directory.GetFiles(tmp, "Khub-disk*").Length == 0, "disk results " + (d.SeqRead / 1e6).ToString("0") + "/" + (d.SeqWrite / 1e6).ToString("0") + " MB/s, " + d.RndRead.ToString("0") + "/" + d.RndReadQ.ToString("0") + "/" + d.RndWrite.ToString("0") + " IOPS, file removed");
             Job(new DiskTest { Dir = tmp, Size = 64 << 20 }, 30000, "disk", true); string f = Path.Combine(tmp, "surface.bin"); File.WriteAllBytes(f, new byte[20 << 20]); DiskTest sc = new DiskTest { SurfaceFile = f }; Job(sc, 10000, "surface scan", false); Ok(sc.Finished && sc.Progress > 99.9, "surface scan reached the end");

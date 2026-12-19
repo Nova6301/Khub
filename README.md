@@ -46,11 +46,13 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 ### 🧪 Tests
 - **Sensors:** CPU load, clock and power, GPU temperature, hot spot, clocks, fan and power, memory, disks and network, with minimum, maximum and average, graphs and CSV logging
 - **Stress tests:** CPU, RAM, GPU, video memory and disks, each started on its own or together, with error checking
+- **Benchmark:** CPU and GPU scores, average FPS and 1% low, compared with your earlier results
 - **Disk speed and surface scan:** sequential and random speed, data verification, and a read-only search for bad spots
 - **Display tests:** dead pixels, UFO-style motion, ghosting, gradients, uniformity, black and white level, sharpness, and a stuck pixel fixer
 - **Keyboard, mouse and sound:** every key and simultaneous presses, double-click faults, polling rate, CPS, left and right speaker, frequency sweep and microphone
 
 ### 🎧 Tools
+- **Game overlay:** FPS, 1% low, usage, temperature and power in a corner of the screen, without adding anything to the game
 - **Sound:** play on several outputs at once, with separate volume and delay for each, and boost up to 500%
 - **Macro:** record the mouse and keyboard, then repeat at 0.1x to 10x speed
 - **Auto clicker:** any mouse button or key, up to 500 CPS, fixed point, click limit and hold mode
@@ -75,6 +77,8 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 | <img src="docs/sensors.png" alt="Sensors page"/> | <img src="docs/stress-tests.png" alt="Stress tests page"/> |
 | **Keyboard, mouse and sound** | **Motion test** |
 | <img src="docs/input-tests.png" alt="Keyboard, mouse and sound page"/> | <img src="docs/motion-test.png" alt="Motion test with three frame rates"/> |
+| **Benchmark** | **Game overlay** |
+| <img src="docs/benchmark.png" alt="Benchmark page"/> | <img src="docs/game-overlay.png" alt="Game overlay page"/> |
 | **Settings** | **Light theme** |
 | <img src="docs/settings.png" alt="Settings page"/> | <img src="docs/light-theme.png" alt="Overview page in the light theme"/> |
 | **Sound** | **Macro** |
@@ -91,13 +95,15 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 | `F6` | Start or stop the auto clicker |
 | `F8` | Play or stop the macro |
 | `F9` | Start or stop recording |
+| `Ctrl` + `Shift` + `F7` | Show or hide the game overlay |
 
-All hotkeys can be changed in the app.
+The F-key hotkeys can be changed in the app.
 
 ## ⚠️ Good to know
 
 - Files removed on the Cleanup page are deleted permanently. Space usage and Large files use the recycle bin.
 - Some cleanup groups, SMART data of SATA disks and driver installation need administrator rights. The button is at the bottom left.
+- The overlay needs administrator rights to read FPS and works in windowed and borderless games. It may not be visible in exclusive full screen.
 - Stress tests heat up the PC and can crash an unstable or overclocked one. Save your work first. The load is somewhat lighter than tools that use AVX.
 - CPU temperature needs a kernel driver on Windows. Khub does not install one, so it shows CPU load, clock and power instead.
 - AMD sensors are tested on a Radeon RX 6000 card. NVIDIA sensors are supported but not tested yet.

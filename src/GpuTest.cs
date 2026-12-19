@@ -19,8 +19,9 @@ namespace Khub
         delegate void DDispatch(IntPtr t, uint x, uint y, uint z); delegate void DCopy(IntPtr t, IntPtr dst, IntPtr src); delegate void DUpdate(IntPtr t, IntPtr dst, uint sub, IntPtr box, uint[] data, uint row, uint depth);
         delegate void DSetUav(IntPtr t, uint slot, uint n, IntPtr[] v, IntPtr counts); delegate void DSetCs(IntPtr t, IntPtr s, IntPtr inst, uint n); delegate void DSetCb(IntPtr t, uint slot, uint n, IntPtr[] b);
         delegate int DMap(IntPtr t, IntPtr res, uint sub, uint type, uint flags, out Mapped m); delegate void DUnmap(IntPtr t, IntPtr res, uint sub); delegate void DFlush(IntPtr t);
-        static T F<T>(IntPtr o, int slot) where T : class { return (T)(object)Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(Marshal.ReadIntPtr(o), slot * 8), typeof(T)); }
+        public static T F<T>(IntPtr o, int slot) where T : class { return (T)(object)Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(Marshal.ReadIntPtr(o), slot * 8), typeof(T)); }
 
+        public IntPtr Factory; public IntPtr Device { get { return dev; } } public IntPtr Context { get { return ctx; } }
         IntPtr dev, ctx; readonly List<IntPtr> owned = new List<IntPtr>(); public string Name; public long Vram;
         DDispatch dispatch; DCopy copy; DUpdate update; DSetUav setUav; DSetCs setCs; DSetCb setCb; DMap map; DUnmap unmap; DFlush flush;
 
@@ -35,19 +36,25 @@ namespace Khub
                     if (!soft && (best == IntPtr.Zero || v > Vram)) { if (best != IntPtr.Zero) Marshal.Release(best); best = a; Vram = v; Name = Marshal.PtrToStringUni(d); } else Marshal.Release(a);
                 }
             }
-            finally { Marshal.FreeHGlobal(d); Marshal.Release(fac); }
+            finally { Marshal.FreeHGlobal(d); } Factory = Own(fac);
             if (best == IntPtr.Zero) throw new NotSupportedException(L.T("st_nogpu")); int lv;
             try { Check(D3D11CreateDevice(best, 0, IntPtr.Zero, 0, IntPtr.Zero, 0, 7, out dev, out lv, out ctx)); } finally { Marshal.Release(best); }
             if (lv < 0xB000) throw new NotSupportedException(L.T("st_nogpu"));
             dispatch = F<DDispatch>(ctx, 41); copy = F<DCopy>(ctx, 47); update = F<DUpdate>(ctx, 48); setUav = F<DSetUav>(ctx, 68); setCs = F<DSetCs>(ctx, 69); setCb = F<DSetCb>(ctx, 71); map = F<DMap>(ctx, 14); unmap = F<DUnmap>(ctx, 15); flush = F<DFlush>(ctx, 111);
         }
-        static void Check(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
+        public static void Check(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
         IntPtr Own(IntPtr p) { owned.Add(p); return p; }
         IntPtr Buf(uint size, uint usage, uint bind, uint cpu, uint misc, uint stride) { BufDesc d = new BufDesc { size = size, usage = usage, bind = bind, cpu = cpu, misc = misc, stride = stride }; IntPtr b; Check(F<DBuf>(dev, 3)(dev, ref d, IntPtr.Zero, out b)); return Own(b); }
         public IntPtr Storage(uint size, uint stride) { return Buf(size, 0, 0x80, 0, 0x40, stride); }
         public IntPtr Readback(uint size) { return Buf(size, 3, 0, 0x20000, 0, 0); }
         public IntPtr Constants() { return Buf(16, 0, 4, 0, 0, 0); }
         public IntPtr View(IntPtr b) { IntPtr v; Check(F<DUav>(dev, 8)(dev, b, IntPtr.Zero, out v)); return Own(v); }
+        public void Update(IntPtr cb, uint[] c) { update(ctx, cb, 0, IntPtr.Zero, c, 0, 0); }
+        public void Compile(string src, string entry, string target, out IntPtr code, out IntPtr ptr, out IntPtr len)
+        {
+            byte[] s = Encoding.ASCII.GetBytes(src); IntPtr err; int hr = D3DCompile(s, new IntPtr(s.Length), IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, entry, target, 1 << 15, 0, out code, out err);
+            if (hr < 0) throw new InvalidOperationException(err == IntPtr.Zero ? "HLSL" : Marshal.PtrToStringAnsi(F<DPtr>(err, 3)(err))); ptr = F<DPtr>(code, 3)(code); len = F<DPtr>(code, 4)(code);
+        }
         public IntPtr Shader(string src)
         {
             byte[] s = Encoding.ASCII.GetBytes(src); IntPtr code, err; int hr = D3DCompile(s, new IntPtr(s.Length), IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, "main", "cs_5_0", 1 << 15, 0, out code, out err);
