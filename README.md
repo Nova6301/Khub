@@ -17,6 +17,7 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
   <img src="https://img.shields.io/badge/C%23-512BD4?style=flat-square" alt="C#"/>
   <img src="https://img.shields.io/badge/WPF-.NET%20Framework%204.8-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="WPF, .NET Framework 4.8"/>
   <img src="https://img.shields.io/badge/UI-English%20%7C%20Turkish-2D3341?style=flat-square" alt="English and Turkish UI"/>
+  <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT license"/>
 </p>
 
 <img src="docs/overview.png" width="90%" alt="Khub overview page"/>
@@ -117,3 +118,7 @@ powershell -ExecutionPolicy Bypass -File test.ps1
 ```
 
 You need .NET Framework 4.8, which ships with Windows 11, and [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the installer. The results are written to `dist`. The tests run in the background; `-Full` adds the ones that use the mouse, keyboard and speakers.
+
+## 📄 License
+
+[MIT](LICENSE)
