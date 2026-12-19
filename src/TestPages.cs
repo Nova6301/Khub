@@ -89,6 +89,17 @@ namespace Khub
             if (!warned) { if (!Ask(L.T("st_warn"))) return; warned = true; }
             foreach (StressCard c in list) if (!c.Test.Running && c.Can) { c.Configure(c); c.Stopped = null; c.Test.Start(); c.Refresh(); }
         }
+        int cpuHot;
+        void InitTemp() { Btn("NTemp").Click += delegate { SetupTemp(); }; TempState(); }
+        void TempState() { bool on = CpuTemp.Active; Show_("NTemp", !on); Txt("NInfo").Text = L.T(on ? "sn_hint_on" : "sn_hint") + (CpuTemp.Error != null && App.Admin && !on ? " (" + CpuTemp.Error + ")" : ""); }
+        /// Walks through what is missing: driver, module, administrator rights
+        async void SetupTemp()
+        {
+            if (!CpuTemp.DriverInstalled) { if (Ask(L.T("ct_driver"))) Process_("https://pawnio.eu/"); return; }
+            if (!CpuTemp.ModuleReady) { if (!Ask(L.T("ct_module"))) return; Btn("NTemp").IsEnabled = false; string err = null; try { await Task.Run(() => CpuTemp.Download()); } catch (Exception e) { err = e.Message; } Btn("NTemp").IsEnabled = true; if (err != null) { Warn(err); return; } }
+            if (!App.Admin) { if (Ask(L.T("ct_admin"))) { Persist(); App.Restart(true); } return; }
+            List<double> t = await Task.Run(() => CpuTemp.Read()); TempState(); if (t.Count == 0) Warn(Fmt("ct_fail", CpuTemp.Error ?? "?"));
+        }
         bool StressRunning { get { return stress != null && stress.Any(c => c.Test.Running); } }
         void TestTick()
         {
@@ -99,6 +110,7 @@ namespace Khub
             foreach (StressCard c in stress)
             {
                 bool timed = c.Id != "disk" && c.Id != "scan"; if (c.Test.Running && timed && c.Test.Elapsed.TotalMinutes >= limit) { c.Stopped = L.T("st_time"); c.Test.Stop(); }
+                if (c.Test.Running && c.Id == "cpu" && SensorHub.CpuTempC >= 100) { if (++cpuHot >= 8) { c.Stopped = L.T("st_hotcpu"); c.Test.Stop(); } } else if (c.Id == "cpu") cpuHot = 0;
                 if (c.Test.Running && c.Gpu && (SensorHub.GpuHot >= 108 || SensorHub.GpuTemp >= 95)) { c.Stopped = L.T("st_hot"); c.Test.Stop(); }
                 if (c.Was && !c.Test.Running && c.Test.Elapsed.TotalSeconds >= 5)
                 { bool bad = c.Test.Errors > 0 || c.Test.Fail != null; History.Add("test", c.Title + (c.Options == null ? "" : " (" + c.Options[c.Sel] + ")") + " · " + c.State + " · " + c.Info, bad ? "!" : ""); if (!Window.IsActive) Notify(c.Title, c.State, () => Go(13)); }
@@ -111,7 +123,7 @@ namespace Khub
             polling = true; lastPoll = DateTime.UtcNow;
             try
             {
-                List<object[]> data = await Task.Run(() => SensorHub.Poll()); SensorHub.Apply(data, sensors); DrawGraph(); ShowStrip(SensorHub.CpuLoad, SensorHub.CpuMhz, SensorHub.CpuWatts, SensorHub.RamLoad, SensorHub.GpuLoad, SensorHub.GpuTemp, SensorHub.GpuHot, SensorHub.GpuWatts);
+                List<object[]> data = await Task.Run(() => SensorHub.Poll()); SensorHub.Apply(data, sensors); DrawGraph(); if (CpuTemp.Active && F<FrameworkElement>("NTemp").IsVisible) TempState(); ShowStrip(SensorHub.CpuLoad, SensorHub.CpuMhz, SensorHub.CpuWatts, SensorHub.RamLoad, SensorHub.GpuLoad, SensorHub.GpuTemp, SensorHub.GpuHot, SensorHub.GpuWatts);
                 if (sensorLog != null) { if (sensorLog.BaseStream.Length == 0) { sensorLog.WriteLine("Time;" + string.Join(";", sensors.Select(s => (s.Group + " " + s.Name + " [" + s.Unit + "]").Replace(';', ',')))); } sensorLog.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + ";" + string.Join(";", sensors.Select(s => s.Value.ToString("0.###")))); sensorLog.Flush(); }
             }
             catch (Exception e) { Txt("NInfo").Text = e.Message; }
@@ -119,7 +131,7 @@ namespace Khub
         }
         void ShowStrip(double cpu, double mhz, double w, double ram, double gpu, double temp, double hot, double gw)
         {
-            Txt("TsCpu").Text = L.Pct(cpu.ToString("0")); Txt("TsCpuS").Text = (mhz > 0 ? (mhz / 1000).ToString("0.00") + " GHz" : "") + (w > 0 ? " · " + w.ToString("0") + " W" : ""); Txt("TsRam").Text = L.Pct(ram.ToString("0")); string used; SysInfo.Ram(out used); Txt("TsRamS").Text = Demo ? "14.7 GB / 32.0 GB" : used;
+            Txt("TsCpu").Text = L.Pct(cpu.ToString("0")); Txt("TsCpuS").Text = (mhz > 0 ? (mhz / 1000).ToString("0.00") + " GHz" : "") + (w > 0 ? " · " + w.ToString("0") + " W" : "") + (SensorHub.CpuTempC > 0 ? " · " + SensorHub.CpuTempC.ToString("0") + " °C" : ""); Txt("TsRam").Text = L.Pct(ram.ToString("0")); string used; SysInfo.Ram(out used); Txt("TsRamS").Text = Demo ? "14.7 GB / 32.0 GB" : used;
             Txt("TsGpu").Text = double.IsNaN(gpu) ? "—" : L.Pct(gpu.ToString("0")); Txt("TsGpuS").Text = gw > 0 ? gw.ToString("0") + " W" : ""; Txt("TsTmp").Text = temp > 0 ? temp.ToString("0") + " °C" : "—"; Txt("TsTmpS").Text = hot > 0 ? L.T("sn_hot") + " " + hot.ToString("0") + " °C" : "";
         }
         void ToggleLog()

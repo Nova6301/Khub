@@ -29,6 +29,7 @@ namespace Khub
             string od = Environment.GetEnvironmentVariable("OneDrive"); if (!string.IsNullOrEmpty(od)) yield return od;
         }
         static bool Inside(string p, string root) { return p.Equals(root, StringComparison.OrdinalIgnoreCase) || p.StartsWith(root.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
+        public static bool InTree(string p) { return Trees().Where(x => !string.IsNullOrEmpty(x)).Any(t => Inside(p, t)); }
         public static bool Blocked(string p)
         {
             p = p.TrimEnd('\\'); if (p.Length < 4) return true; // the drive itself

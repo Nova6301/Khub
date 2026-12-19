@@ -1,5 +1,5 @@
 n_clean|Temizlik|Cleanup
-n_large|Büyük dosyalar|Large files
+n_large|Büyük ve kopya dosyalar|Large and duplicate files
 n_apps|Uygulamalar|Apps
 n_sys|Sistem bilgisi|System info
 n_disk|Disk sağlığı|Disk health
@@ -413,7 +413,7 @@ n_sens|Sensörler|Sensors
 n_stress|Dayanıklılık testi|Stress tests
 n_disp|Ekran testi|Display tests
 n_input|Klavye, fare ve ses|Input and sound
-sn_hint|Grafiğini görmek için bir satır seç. İşlemci sıcaklığı Windows'ta çekirdek sürücüsü istediği için gösterilmez.|Select a row to see its graph. CPU temperature needs a kernel driver on Windows, so it is not shown.
+sn_hint|Grafiğini görmek için bir satır seç. İşlemci sıcaklığı için ek bir sürücü gerekir.|Select a row to see its graph. CPU temperature needs an extra driver.
 sn_reset|Sıfırla|Reset
 sn_log|CSV'ye kaydet…|Log to CSV…
 sn_logstop|Kaydı durdur|Stop logging
@@ -484,7 +484,7 @@ st_nomem|Bu test için yeterli boş bellek yok.|Not enough free memory for this 
 st_nospace|Diskte bu test için yeterli boş yer yok.|Not enough free space on the drive for this test.
 st_nogpu|DirectX 11 destekleyen bir ekran kartı bulunamadı.|No graphics card with DirectX 11 support was found.
 st_note|Testler yalnızca başlattığın parçayı yükler; istediğin kadarını birlikte çalıştırabilirsin. Bilgisayar yavaşlayabilir ve ısınır. Yük, AVX kullanan OCCT'den biraz daha hafiftir.|Each test loads only its own part, and you can run several together. The PC may slow down and heat up. The load is somewhat lighter than OCCT, which uses AVX.
-st_warn|Dayanıklılık testleri parçaları tam güçte çalıştırır; bilgisayar ısınır ve yavaşlar. Kararsız ya da hız aşırtılmış bir bilgisayar kapanabilir.\n\nÖnce açık işlerini kaydet. İşlemci sıcaklığı Khub'da görünmediği için uzun testlerde ayrıca takip et.\n\nDevam edilsin mi?|Stress tests run parts at full power; the PC heats up and slows down. An unstable or overclocked PC may shut down.\n\nSave your work first. Khub cannot show the CPU temperature, so watch it separately during long tests.\n\nContinue?
+st_warn|Dayanıklılık testleri parçaları tam güçte çalıştırır; bilgisayar ısınır ve yavaşlar. Kararsız ya da hız aşırtılmış bir bilgisayar kapanabilir.\n\nÖnce açık işlerini kaydet. İşlemci sıcaklığı yalnızca Sensörler sayfasından açarsan görünür; açmadıysan uzun testlerde ayrıca takip et.\n\nDevam edilsin mi?|Stress tests run parts at full power; the PC heats up and slows down. An unstable or overclocked PC may shut down.\n\nSave your work first. CPU temperature is only shown if you enabled it on the Sensors page; otherwise watch it separately during long tests.\n\nContinue?
 dt_on|Ekran|Screen
 dt_sub|Testler tam ekran açılır. Çıkmak için Esc'ye bas.|Tests open in full screen. Press Esc to leave.
 dt_screen|{0}. ekran · {1} · {2} Hz|Screen {0} · {1} · {2} Hz
@@ -637,3 +637,50 @@ bn_change|öncekine göre {0}|{0} vs previous
 bn_old|Önceki sonuçlar|Previous results
 bn_fps|FPS / %1 düşük|FPS / 1% low
 bn_note|Puanlar yalnızca Khub'a özeldir; kendi bilgisayarını zamanla ya da ayar değişiklikleriyle karşılaştırmak içindir. Sahne her ekranda 1920 × 1080 çizilir.|Scores are specific to Khub and meant for comparing your own PC over time or after changes. The scene is always rendered at 1920 × 1080.
+sn_hint_on|Grafiğini görmek için bir satır seç.|Select a row to see its graph.
+sn_hotcore|En sıcak çekirdek|Hottest core
+st_hotcpu|İşlemci 100 °C'ye ulaştığı için durduruldu|Stopped because the CPU reached 100 °C
+ct_btn|İşlemci sıcaklığı…|CPU temperature…
+ct_driver|İşlemci sıcaklığını okumak için PawnIO adlı ücretsiz, açık kaynak ve imzalı sürücü gerekir. Khub onu kendisi kurmaz.\n\nResmi sayfası açılsın mı? Kurduktan sonra bu düğmeye yeniden bas.|Reading the CPU temperature needs PawnIO, a free, open source and signed driver. Khub does not install it.\n\nOpen its official page? Press this button again after installing it.
+ct_module|PawnIO kurulu. Khub, sıcaklığı okuyan küçük modülü (84 KB) PawnIO'nun GitHub sayfasından indirip doğrulayacak. Khub yalnızca okur, hiçbir işlemci ayarını değiştirmez.\n\nDevam edilsin mi?|PawnIO is installed. Khub will download the small module (84 KB) that reads the temperature from PawnIO's GitHub page and verify it. Khub only reads and never changes any CPU setting.\n\nContinue?
+ct_admin|Sıcaklığı okumak için yönetici izni gerekiyor. Khub yönetici olarak yeniden açılsın mı?|Reading the temperature needs administrator rights. Reopen Khub as administrator?
+ct_fail|İşlemci sıcaklığı okunamadı: {0}|The CPU temperature could not be read: {0}
+og_ctemp|İşlemci sıcaklığı (Sensörler'den açılırsa)|CPU temperature (if enabled in Sensors)
+on_ctemp|İşlemci °C|CPU temp
+du_tab1|Büyük dosyalar|Large files
+du_tab2|Kopya dosyalar|Duplicates
+du_set|Grup {0}|Set {0}
+du_group|Kopya|Copies
+du_hint|İçeriği birebir aynı olan dosyaları bulur. Program ve Windows klasörlerine bakmaz.|Finds files with identical content. Program and Windows folders are skipped.
+du_prog|Karşılaştırılıyor… {0} · {1} kopya grubu bulundu|Comparing… {0} · {1} sets found
+du_found|{0} kopya grubu, fazlalıklar {1}|{0} sets of copies, {1} could be freed
+du_none|Kopya dosya bulunamadı.|No duplicates found.
+du_pick|En eskisini tut, diğerlerini seç|Keep the oldest, select the rest
+du_whole|Bir grubun bütün kopyaları seçili. Her gruptan en az birini bırak.|Every copy of a set is selected. Keep at least one of each.
+du_check|Silmeden önce yeniden karşılaştırılıyor…|Comparing again before deleting…
+du_skip|Bazı dosyalar atlandı. Açık olabilirler ya da içerikleri değişmiş olabilir.|Some files were skipped. They may be open or have changed.
+ac_title|Otomatik temizlik|Scheduled cleanup
+ac_when|Ne sıklıkta|How often
+ac_when_s|Eski geçici dosyaları, kapalı programların önbelleğini ve hata raporlarını saat 13.00'te temizler. Khub kapalıyken de çalışır.|Cleans old temporary files, caches of closed programs and error reports at 13:00. Works while Khub is closed.
+ac_bin|Geri dönüşüm kutusunu da boşalt|Also empty the recycle bin
+ac_bin_s|İçindekiler geri alınamaz.|Its contents cannot be recovered.
+ac_off|Kapalı|Off
+ac_day|Her gün|Every day
+ac_week|Her pazar|Every Sunday
+ac_month|Her ayın 1'i|1st of every month
+hy_auto|Otomatik temizlik|Scheduled cleanup
+n_net|İnternet testi|Internet test
+nt_hint|İndirme ve yükleme hızı, gecikme ve paket kaybı. Yaklaşık 25 saniye sürer.|Download and upload speed, delay and packet loss. Takes about 25 seconds.
+nt_ask|Hız, Cloudflare'in ücretsiz hız testi sunucularıyla ölçülür; sunucu IP adresini görür. Hızlı bağlantılarda birkaç GB'a kadar veri kullanılabilir, kotalı internette dikkat et.\n\nBaşlansın mı?|Speed is measured with Cloudflare's free speed test servers, which see your IP address. Fast connections can use up to a few GB of data, so be careful on a metered plan.\n\nStart?
+nt_ping|Gecikme ölçülüyor…|Measuring delay…
+nt_down|İndirme hızı ölçülüyor…|Measuring download speed…
+nt_up|Yükleme hızı ölçülüyor…|Measuring upload speed…
+nt_cancel|Test iptal edildi.|The test was cancelled.
+nt_done|Tamamlandı. {0} veri kullanıldı.|Completed. Used {0} of data.
+nt_router|Modemin|Your router
+nt_loaded|İndirme sırasında|While downloading
+nt_delay|Gecikme (ping)|Delay (ping)
+nt_jitter|Dalgalanma|Jitter
+nt_loss|Paket kaybı|Packet loss
+nt_pings|Dalgalanma {0} · kayıp {1}|Jitter {0} · loss {1}
+nt_note|"İndirme sırasında" gecikmesi çok yükseliyorsa, biri indirme yaparken oyunlarda takılma yaşarsın. Wi-Fi yerine kablo genelde kaybı ve dalgalanmayı azaltır. Bazı modemler ping'e cevap vermez.|If the delay rises a lot "While downloading", games will lag when someone downloads. A cable usually has less loss and jitter than Wi-Fi. Some routers do not answer pings.

@@ -46,7 +46,7 @@ namespace Khub
     internal partial class MainWindow
     {
         OverlayWindow overlay; readonly FpsMonitor fps = new FpsMonitor(); System.Windows.Threading.DispatcherTimer overTimer; bool overBusy, benching; ManualResetEvent benchStop = new ManualResetEvent(false); GpuBench gpuBench;
-        static readonly string[] OverKeys = { "fps", "low", "cpu", "gpu", "temp", "ram", "watt" };
+        static readonly string[] OverKeys = { "fps", "low", "cpu", "ctemp", "gpu", "temp", "ram", "watt" };
 
         void InitGame()
         {
@@ -60,7 +60,7 @@ namespace Khub
         List<string[]> OverlayLines(double f, double low, double cpu, double gpu, double temp, double ram, double watt)
         {
             List<string[]> l = new List<string[]>(); Action<string, string> add = (k, v) => { if (Opt("ov_" + k, k != "watt")) l.Add(new string[] { L.T("on_" + k), v }); };
-            add("fps", f > 0 ? f.ToString("0") : "—"); add("low", low > 0 ? low.ToString("0") : "—"); add("cpu", L.Pct(cpu.ToString("0"))); add("gpu", double.IsNaN(gpu) ? "—" : L.Pct(gpu.ToString("0"))); add("temp", temp > 0 ? temp.ToString("0") + " °C" : "—"); add("ram", L.Pct(ram.ToString("0"))); add("watt", watt > 0 ? watt.ToString("0") + " W" : "—"); return l;
+            add("fps", f > 0 ? f.ToString("0") : "—"); add("low", low > 0 ? low.ToString("0") : "—"); add("cpu", L.Pct(cpu.ToString("0"))); if (CpuTemp.Active || overlay == null) add("ctemp", SensorHub.CpuTempC > 0 ? SensorHub.CpuTempC.ToString("0") + " °C" : overlay == null ? "58 °C" : "—"); add("gpu", double.IsNaN(gpu) ? "—" : L.Pct(gpu.ToString("0"))); add("temp", temp > 0 ? temp.ToString("0") + " °C" : "—"); add("ram", L.Pct(ram.ToString("0"))); add("watt", watt > 0 ? watt.ToString("0") + " W" : "—"); return l;
         }
         void OverlayPreview()
         {

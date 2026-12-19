@@ -34,14 +34,14 @@ namespace Khub
         public string Avg { get { return F(n == 0 ? 0 : sum / n); } }
     }
 
-    /// Reads everything that is available without a kernel driver. CPU temperature is not, so it is not guessed.
+    /// Reads everything that is available without a kernel driver. CPU temperature is optional, see CpuTemp.
     internal static class SensorHub
     {
         struct Reading { public string Group, Name, Unit; public double Value; }
         static readonly Dictionary<string, PerformanceCounter> counters = new Dictionary<string, PerformanceCounter>();
         static readonly HashSet<string> dead = new HashSet<string>(); static string[] cores, nets, rapl; static double baseMhz; static string cpuName, gpuName;
         static List<KeyValuePair<string, double>> diskTemps = new List<KeyValuePair<string, double>>(); static DateTime diskAt; static readonly object gate = new object();
-        public static double CpuLoad, CpuWatts, CpuMhz, GpuTemp, GpuHot, GpuLoad, GpuWatts, RamLoad;
+        public static double CpuTempC, CpuLoad, CpuWatts, CpuMhz, GpuTemp, GpuHot, GpuLoad, GpuWatts, RamLoad;
 
         static double Counter(string cat, string name, string inst)
         {
@@ -81,6 +81,7 @@ namespace Khub
                 add(cpu, L.T("sn_load"), "%", CpuLoad); if (baseMhz > 0) add(cpu, L.T("sn_clock"), "MHz", CpuMhz);
                 foreach (string i in rapl.Where(x => x.Contains("PKG"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) { CpuWatts += w; add(cpu, L.T("sn_pkg"), "W", w); } }
                 foreach (string i in rapl.Where(x => x.Contains("PP0"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) add(cpu, L.T("sn_corew"), "W", w); }
+                List<double> temps = CpuTemp.Read(); CpuTempC = temps.Count > 0 ? temps[0] : 0; if (temps.Count > 0) { add(cpu, L.T("r_temp"), "°C", temps[0]); List<double> each = temps.Skip(1).Where(x => !double.IsNaN(x)).ToList(); if (each.Count > 0) add(cpu, L.T("sn_hotcore"), "°C", each.Max()); if (!light) for (int i = 1; i < temps.Count; i++) if (!double.IsNaN(temps[i])) add(cpu, L.T("sn_thread") + " " + (i - 1) + " °C", "°C", temps[i]); }
                 add(cpu, L.T("sn_limit"), "%", Counter("Processor Information", "% Performance Limit", "_Total"));
                 if (!light) foreach (string c in cores) { string t = L.T("sn_thread") + " " + c.Split(',')[1]; add(cpu, t, "%", Counter("Processor Information", "% Processor Time", c)); if (baseMhz > 0) add(cpu, t + " " + L.T("sn_clock").ToLower(), "MHz", Counter("Processor Information", "% Processor Performance", c) / 100 * baseMhz); }
 

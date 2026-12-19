@@ -47,7 +47,8 @@ namespace Khub
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             Window = (Window)XamlReader.Parse(Theme.Apply(L.Xaml(App.Resource("MainWindow.xaml"))));
             try { Window.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, null); } catch { }
-            pages = Enumerable.Range(0, 19).Select(i => F<FrameworkElement>("P" + i)).ToArray();
+            Window.Height = Math.Min(Window.Height, SystemParameters.WorkArea.Height - 10); Window.Width = Math.Min(Window.Width, SystemParameters.WorkArea.Width - 10);
+            pages = Enumerable.Range(0, 21).Select(i => F<FrameworkElement>(i == 19 ? "LDup" : "P" + i)).ToArray();
 
             InitNav();
 
@@ -58,7 +59,7 @@ namespace Khub
             F<RadioButton>("LangTr").Checked += delegate { SetLang("tr"); }; F<RadioButton>("LangEn").Checked += delegate { SetLang("en"); };
 
             Txt("KJitT").Text = L.Pct(0);
-            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitGame(); InitUpdate();
+            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitGame(); InitDup(); InitAutoClean(); InitNet(); InitTemp(); InitUpdate();
 
             Window.SourceInitialized += delegate
             {
@@ -79,7 +80,7 @@ namespace Khub
         void SetLang(string l) { Settings.Set("lang", l); Persist(); App.Restart(false); }
         public void ShowPage(int n)
         {
-            for (int i = 0; i < pages.Length; i++) pages[i].Visibility = i == n ? Visibility.Visible : Visibility.Collapsed;
+            for (int i = 0; i < pages.Length; i++) if (i != 19) pages[i].Visibility = i == n ? Visibility.Visible : Visibility.Collapsed;
             Fade(pages[n]); Settings.Set("page", n); if (Demo) return;
             if (n == HomePage) LoadHome(); if (n == 14) LoadScreens();
             if (n == 0 && !cleanLoaded) ScanClean();

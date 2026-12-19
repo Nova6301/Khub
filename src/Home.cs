@@ -34,16 +34,16 @@ namespace Khub
     internal partial class MainWindow
     {
         public static bool Demo; // sample data for screenshots, nothing is read from the PC
-        static readonly int[] Order = { 11, 0, 10, 7, 1, 2, 3, 4, 9, 12, 13, 18, 14, 15, 17, 8, 5, 6 };
+        static readonly int[] Order = { 11, 0, 10, 7, 1, 2, 3, 4, 9, 12, 13, 18, 20, 14, 15, 17, 8, 5, 6 };
         const int HomePage = 11;
 
         public void Go(int page) { if (page == SettingsPage) { F<ListBox>("Nav").SelectedIndex = -1; ShowPage(page); return; } F<ListBox>("Nav").SelectedIndex = Math.Max(0, Array.IndexOf(Order, page)); }
 
         void InitNav()
         {
-            string[] icons = { "\uE80F", "\uE74D", "\uE945", "\uEB05", "\uE7C3", "\uE71D", "\uE7F8", "\uEDA2", "\uE90F", "\uE9D9", "\uE945", "\uEC4A", "\uE7F4", "\uE765", "\uE7FC", "\uE995", "\uE7C8", "\uE962" };
-            string[] keys = { "n_home", "n_clean", "n_speed", "n_map", "n_large", "n_apps", "n_sys", "n_disk", "n_drv", "n_sens", "n_stress", "n_bench", "n_disp", "n_input", "n_over", "n_sound", "n_macro", "n_click" };
-            string[] groups = { "", "g_clean", "g_clean", "g_clean", "g_clean", "g_clean", "g_sys", "g_sys", "g_sys", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tools", "g_tools", "g_tools", "g_tools" };
+            string[] icons = { "\uE80F", "\uE74D", "\uE945", "\uEB05", "\uE7C3", "\uE71D", "\uE7F8", "\uEDA2", "\uE90F", "\uE9D9", "\uE945", "\uEC4A", "\uE774", "\uE7F4", "\uE765", "\uE7FC", "\uE995", "\uE7C8", "\uE962" };
+            string[] keys = { "n_home", "n_clean", "n_speed", "n_map", "n_large", "n_apps", "n_sys", "n_disk", "n_drv", "n_sens", "n_stress", "n_bench", "n_net", "n_disp", "n_input", "n_over", "n_sound", "n_macro", "n_click" };
+            string[] groups = { "", "g_clean", "g_clean", "g_clean", "g_clean", "g_clean", "g_sys", "g_sys", "g_sys", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tools", "g_tools", "g_tools", "g_tools" };
             ListCollectionView v = new ListCollectionView(keys.Select((k, i) => new NavItem { Key = icons[i], Value = L.T(k), Group = groups[i] == "" ? "" : L.T(groups[i]) }).ToList());
             v.GroupDescriptions.Add(new PropertyGroupDescription("Group")); ListBox nav = F<ListBox>("Nav"); nav.ItemsSource = v; nav.SelectedIndex = -1;
             nav.SelectionChanged += delegate { if (nav.SelectedIndex >= 0) ShowPage(Order[nav.SelectedIndex]); };

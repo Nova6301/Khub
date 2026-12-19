@@ -32,10 +32,10 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 ## ✨ Features
 
 ### 🧹 Clean and speed
-- **Cleanup:** temporary files, browser caches, error reports, old update downloads and the recycle bin, with sizes and a per-file choice
+- **Cleanup:** temporary files, browser caches, error reports, old update downloads and the recycle bin, with sizes and a per-file choice; can also run daily, weekly or monthly
 - **Speed up:** CPU, memory and GPU usage per program, close what you do not need, choose what starts with the PC
 - **Space usage:** walk through a drive folder by folder, see what fills it and delete it; Windows and program folders are protected
-- **Large files:** find the biggest files in any location
+- **Large and duplicate files:** find the biggest files and identical copies in any location; one copy is always kept
 - **Apps:** programs, games and Store apps with icon, location, drive and size; sort, filter by drive and uninstall
 
 ### 🖥️ System
@@ -47,6 +47,7 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **Sensors:** CPU load, clock and power, GPU temperature, hot spot, clocks, fan and power, memory, disks and network, with minimum, maximum and average, graphs and CSV logging
 - **Stress tests:** CPU, RAM, GPU, video memory and disks, each started on its own or together, with error checking
 - **Benchmark:** CPU and GPU scores, average FPS and 1% low, compared with your earlier results
+- **Internet test:** download and upload speed, delay, jitter and packet loss, also under load
 - **Disk speed and surface scan:** sequential and random speed, data verification, and a read-only search for bad spots
 - **Display tests:** dead pixels, UFO-style motion, ghosting, gradients, uniformity, black and white level, sharpness, and a stuck pixel fixer
 - **Keyboard, mouse and sound:** every key and simultaneous presses, double-click faults, polling rate, CPS, left and right speaker, frequency sweep and microphone
@@ -105,7 +106,7 @@ The F-key hotkeys can be changed in the app.
 - Some cleanup groups, SMART data of SATA disks and driver installation need administrator rights. The button is at the bottom left.
 - The overlay needs administrator rights to read FPS and works in windowed and borderless games. It may not be visible in exclusive full screen.
 - Stress tests heat up the PC and can crash an unstable or overclocked one. Save your work first. The load is somewhat lighter than tools that use AVX.
-- CPU temperature needs a kernel driver on Windows. Khub does not install one, so it shows CPU load, clock and power instead.
+- CPU temperature is optional. It needs [PawnIO](https://pawnio.eu/), a signed open source driver you install yourself, and administrator rights. Khub only reads with it. Reading on AMD processors is not tested yet.
 - AMD sensors are tested on a Radeon RX 6000 card. NVIDIA sensors are supported but not tested yet.
 - Boosting needs a spare audio output, such as a monitor with audio or a virtual device.
 - To use the macro or auto clicker in a window that runs as administrator, run Khub as administrator too.
@@ -113,7 +114,7 @@ The F-key hotkeys can be changed in the app.
 
 ## 🔒 Privacy
 
-Khub has no account, ads or telemetry. It asks GitHub for the latest version every 10 minutes while it is open, which you can turn off in Settings, and contacts Windows Update when you open the Drivers page. Error logs stay on your PC. The text from "Copy report" includes IP, MAC and serial numbers; use "Create report" to hide them.
+Khub has no account, ads or telemetry. It asks GitHub for the latest version every 10 minutes while it is open, which you can turn off in Settings, and contacts Windows Update when you open the Drivers page. The internet test uses Cloudflare, Google DNS and your router, only when you start it. Error logs stay on your PC. The text from "Copy report" includes IP, MAC and serial numbers; use "Create report" to hide them.
 
 ## 🛠️ Build from source
 

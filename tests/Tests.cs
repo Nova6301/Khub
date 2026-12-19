@@ -28,12 +28,14 @@ namespace Khub
             try
             {
                 string mode = args.Length > 0 ? args[0] : "unit";
-                if (mode == "unit") { if (args.Length > 1) ReportCopy = args[1]; CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); BenchTests(); MacroFile(tmp); PrefTests(tmp); UpdateTests(tmp); }
+                if (mode == "unit") { if (args.Length > 1) ReportCopy = args[1]; CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); BenchTests(); ExtraTests(tmp); MacroFile(tmp); PrefTests(tmp); UpdateTests(tmp); }
                 else if (mode == "sound") SoundTest();
                 else if (mode == "guard") GuardTest(args[1], tmp);
                 else if (mode == "multi") MultiTest();
                 else if (mode == "load") LoadTests(tmp);
                 else if (mode == "fps") FpsTest();
+                else if (mode == "net") NetTests();
+                else if (mode == "temp") TempTest();
                 else if (mode == "demo") DemoShots(args[1]);
                 else Ui(mode == "shots" ? args[1] : null);
             }
@@ -198,6 +200,24 @@ namespace Khub
             for (int k = 0; k + 4800 <= got.Count; k += 4800) { double re = 0, im = 0; for (int i = 0; i < 4800; i++) { double w = 2 * Math.PI * 1000 * i / lr; re += got[k + i] * Math.Cos(w); im += got[k + i] * Math.Sin(w); } a.Add(2 * Math.Sqrt(re * re + im * im) / 4800); }
             a.Sort(); return a.Count == 0 ? 0 : a[a.Count / 2];
         }
+        static void ExtraTests(string tmp)
+        {
+            string r = Path.Combine(tmp, "dups"); Directory.CreateDirectory(r + @"\b"); byte[] a = new byte[200000], c = new byte[200000]; new Random(5).NextBytes(a); Array.Copy(a, c, a.Length); c[199999] ^= 1; File.WriteAllBytes(r + @"\one.bin", a); File.WriteAllBytes(r + @"\b\two.bin", a); File.WriteAllBytes(r + @"\almost.bin", c); File.WriteAllBytes(r + @"\other.bin", new byte[1234]); File.SetCreationTime(r + @"\b\two.bin", DateTime.Now.AddDays(-9)); File.SetLastWriteTime(r + @"\b\two.bin", DateTime.Now.AddDays(-9));
+            using (Process p = Process.Start(new ProcessStartInfo("cmd.exe", "/c mklink /H \"" + r + "\\link.bin\" \"" + r + "\\one.bin\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })) p.WaitForExit();
+            List<List<DupItem>> d = Duplicates.Find(r, 1000, CancellationToken.None, delegate { }); Ok(d.Count == 1 && d[0].Count == 2 && d[0][0].Name == "two.bin" && d[0][0].First, "duplicates: one set, oldest first, hard link and near copy ignored");
+            List<DupItem> all = d[0]; all[1].On = true; Ok(Duplicates.Safe(all).Count == 1, "duplicates: safe selection allowed"); all[0].On = true; Ok(Duplicates.Safe(all).Count == 0, "duplicates: never deletes the last copy"); all[0].On = false; File.WriteAllBytes(all[0].Path, c); Ok(Duplicates.Safe(all).Count == 0, "duplicates: changed file is noticed");
+            string t = "Khub Test " + Guid.NewGuid().ToString("N").Substring(0, 8); foreach (int how in new int[] { 1, 2, 3 }) { AutoClean.Schedule(t, how); Ok(AutoClean.Exists(t), "schedule created: " + how); } AutoClean.Schedule(t, 0); Ok(!AutoClean.Exists(t), "schedule removed");
+            string j = Path.Combine(tmp, "auto"); Directory.CreateDirectory(j); File.WriteAllBytes(j + @"\old.tmp", new byte[900]); File.SetCreationTime(j + @"\old.tmp", DateTime.Now.AddDays(-3)); File.SetLastWriteTime(j + @"\old.tmp", DateTime.Now.AddDays(-3)); File.WriteAllBytes(j + @"\new.tmp", new byte[10]); Category k = new Category { Id = "temp", MinAgeHours = 24 }; k.Roots.Add(j); Ok(AutoClean.Run(new List<Category> { k }) == 900 && File.Exists(j + @"\new.tmp") && History.Read()[0].Type == "auto", "scheduled cleanup: old file only, logged");
+            Ok(AutoClean.Groups(false).All(g => !g.Bin && !g.NeedsAdmin) && AutoClean.Groups(true).Any(g => g.Bin), "scheduled cleanup: safe groups");
+            double av, ji, lo; NetTest.Stats(new List<long> { 10, 14, 10, 14 }, 5, out av, out ji, out lo); Ok(av == 12 && ji == 4 && lo == 20, "ping math"); Ok(NetTest.Ping("me", "127.0.0.1", 3, CancellationToken.None).Loss == L.Pct(0), "ping works");
+            Ok(CpuTemp.FromIntel(0x88330000, 100) == 49 && CpuTemp.FromAmd(0x49A00000) == 73.625 && CpuTemp.FromAmd(0x80080000) == 79, "cpu temperature math " + CpuTemp.FromIntel(0x88330000, 100) + " " + CpuTemp.FromAmd(0x49A00000) + " " + CpuTemp.FromAmd(0x80080000));
+        }
+        static void NetTests() { long u; double d = NetTest.Speed(false, 3, 4, CancellationToken.None, delegate { }, out u); Ok(d > 1e6, "download " + NetTest.Mbps(d) + " Mbps, " + Util.Size(u)); d = NetTest.Speed(true, 3, 3, CancellationToken.None, delegate { }, out u); Ok(d > 1e5, "upload " + NetTest.Mbps(d) + " Mbps, " + Util.Size(u)); PingRow p = NetTest.Ping("c", "1.1.1.1", 5, CancellationToken.None); Console.WriteLine("     ping " + p.Avg + ", jitter " + p.Jitter + ", loss " + p.Loss); }
+        static void TempTest()
+        {
+            Console.WriteLine("     driver " + CpuTemp.DriverInstalled + ", admin " + App.Admin); CpuTemp.Download(); Ok(CpuTemp.ModuleReady, "module downloaded and verified"); if (!App.Admin || !CpuTemp.DriverInstalled) return;
+            List<double> t = CpuTemp.Read(); Console.WriteLine("     active " + CpuTemp.Active + ", error " + CpuTemp.Error + ", values " + string.Join(" ", t)); Ok(CpuTemp.Active, "driver opened and module loaded");
+        }
         static void BenchTests()
         {
             FrameStats s = new FrameStats(); for (int i = 0; i < 1200; i++) s.Add(i / 120.0 + (i % 100 == 50 ? 0.02 : 0)); double f, low; s.Read(out f, out low); Ok(Math.Abs(f - 120) < 2 && low > 30 && low < 40, "fps math: 120 FPS with stutters -> " + f.ToString("0") + " / 1% low " + low.ToString("0"));
@@ -260,7 +280,7 @@ namespace Khub
             mw.Go(8); Pump(500); Shot(mw.Window, shots + @"\sound.png"); mw.Go(5); Pump(400); Shot(mw.Window, shots + @"\macro.png"); mw.Go(6); Pump(400); Shot(mw.Window, shots + @"\clicker.png");
             mw.Go(12); Pump(4500); Shot(mw.Window, shots + @"\sensors.png"); ListView nl = (ListView)mw.Window.FindName("NList"); List<Sensor> ss = nl.Items.Cast<Sensor>().ToList(); Ok(ss.Count > 20, "sensor count " + ss.Count);
             foreach (Sensor s in ss.Where(x => !x.Name.StartsWith("İş par"))) Console.WriteLine("     " + s.Group + " | " + s.Name + " = " + s.Now); Ok(ss.All(s => s.Unit != "%" || s.Value >= -0.01 && s.Value <= 130), "sensor percentages plausible");
-            mw.Go(13); Pump(1500); Shot(mw.Window, shots + @"\stress.png"); mw.Go(14); Pump(400); Shot(mw.Window, shots + @"\display.png"); mw.Go(15); Pump(600); Shot(mw.Window, shots + @"\input.png"); mw.Go(16); Pump(400); Shot(mw.Window, shots + @"\settings.png"); ((RadioButton)mw.Window.FindName("PTab3")).IsChecked = true; Pump(300); Shot(mw.Window, shots + @"\about.png"); mw.Go(18); Pump(300); Shot(mw.Window, shots + @"\bench.png"); mw.ToggleOverlay(); Pump(2500); OverlayWindow ov = mw.Overlay; Ok(ov != null && ov.Rows.Children.Count == 6 && ov.Window.ActualWidth > 60, "overlay shows 6 values"); mw.ToggleOverlay(); Ok(mw.Overlay == null, "overlay closes"); mw.Go(17); Pump(400); Shot(mw.Window, shots + @"\overlay.png");
+            mw.Go(13); Pump(1500); Shot(mw.Window, shots + @"\stress.png"); mw.Go(14); Pump(400); Shot(mw.Window, shots + @"\display.png"); mw.Go(15); Pump(600); Shot(mw.Window, shots + @"\input.png"); mw.Go(16); Pump(400); Shot(mw.Window, shots + @"\settings.png"); ((RadioButton)mw.Window.FindName("PTab3")).IsChecked = true; Pump(300); Shot(mw.Window, shots + @"\about.png"); mw.Go(18); Pump(300); Shot(mw.Window, shots + @"\bench.png"); mw.ToggleOverlay(); Pump(2500); OverlayWindow ov = mw.Overlay; Ok(ov != null && ov.Rows.Children.Count >= 6 && ov.Window.ActualWidth > 60, "overlay shows 6 values"); mw.ToggleOverlay(); Ok(mw.Overlay == null, "overlay closes"); mw.Go(17); Pump(400); Shot(mw.Window, shots + @"\overlay.png"); mw.Go(20); Pump(300); Shot(mw.Window, shots + @"\net.png"); mw.Go(1); ((RadioButton)mw.Window.FindName("LTab2")).IsChecked = true; Pump(300); Shot(mw.Window, shots + @"\dup.png");
             foreach (DisplayMode m in new DisplayMode[] { DisplayMode.Motion, DisplayMode.Fixer, DisplayMode.Pixels })
             {
                 DispatcherTimer close = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(m == DisplayMode.Motion ? 2000 : 500) }; double ww = 0; close.Tick += delegate { close.Stop(); Window w = Window.GetWindow(DisplayWindow.Current); ww = w.ActualWidth; w.Close(); }; close.Start();
@@ -285,7 +305,7 @@ namespace Khub
             Job(new RamStress { MaxBytes = 256 << 20 }, 2500, "ram", false); Job(new RamStress { MaxBytes = 128 << 20 }, 2500, "ram", true);
             bool gpu = Environment.GetEnvironmentVariable("KHUB_CI") != "1"; if (!gpu) Console.WriteLine("     GPU tests skipped: build servers have no graphics card");
             foreach (StressTest st in gpu ? new StressTest[] { new CpuStress(), new GpuStress() } : new StressTest[] { new CpuStress() }) { SensorHub.Poll(); st.Start(); Thread.Sleep(2600); SensorHub.Poll(); Thread.Sleep(900); SensorHub.Poll(); st.Stop(); st.Wait(5000); bool g = st is GpuStress; double load = g ? SensorHub.GpuLoad : SensorHub.CpuLoad; Ok(load > 85 && st.Errors == 0, (g ? "gpu" : "cpu") + " load while testing " + load.ToString("0") + "%, " + (g ? SensorHub.GpuWatts : SensorHub.CpuWatts).ToString("0") + " W"); }
-            if (gpu) { GpuBench gb = new GpuBench(); gb.Run(new System.Drawing.Rectangle(-9000, 0, 1280, 720), 3, false, null); Ok(gb.Error == null && gb.Fps > 20 && gb.Low > 0 && gb.Low <= gb.Fps, "gpu benchmark: " + gb.Fps.ToString("0") + " FPS, 1% low " + gb.Low.ToString("0") + ", " + gb.Frames + " frames " + gb.Error); }
+            if (gpu) { GpuBench gb = new GpuBench { Snapshot = Path.GetFullPath("build/bench-frame.png") }; gb.Run(new System.Drawing.Rectangle(-9000, 0, 1280, 720), 3, false, null); Ok(gb.Error == null && gb.Fps > 20 && gb.Fps < 3000 && gb.Low > 0 && gb.Low <= gb.Fps, "gpu benchmark: " + gb.Fps.ToString("0") + " FPS, 1% low " + gb.Low.ToString("0") + ", " + gb.Frames + " frames " + gb.Error); }
             if (gpu) { Job(new GpuStress(), 2500, "gpu", false); Job(new GpuStress(), 1500, "gpu", true); Job(new VramTest { MaxBytes = 600 << 20 }, 2000, "vram", false); Job(new VramTest { MaxBytes = 300 << 20 }, 1200, "vram", true); }
             DiskTest d = new DiskTest { Dir = tmp, Size = 64 << 20 }; Job(d, 30000, "disk", false); Ok(d.Finished && d.SeqRead > 1e7 && d.SeqWrite > 1e6 && d.RndRead > 10 && Directory.GetFiles(tmp, "Khub-disk*").Length == 0, "disk results " + (d.SeqRead / 1e6).ToString("0") + "/" + (d.SeqWrite / 1e6).ToString("0") + " MB/s, " + d.RndRead.ToString("0") + "/" + d.RndReadQ.ToString("0") + "/" + d.RndWrite.ToString("0") + " IOPS, file removed");
             Job(new DiskTest { Dir = tmp, Size = 64 << 20 }, 30000, "disk", true); string f = Path.Combine(tmp, "surface.bin"); File.WriteAllBytes(f, new byte[20 << 20]); DiskTest sc = new DiskTest { SurfaceFile = f }; Job(sc, 10000, "surface scan", false); Ok(sc.Finished && sc.Progress > 99.9, "surface scan reached the end");

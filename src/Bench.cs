@@ -46,9 +46,9 @@ namespace Khub
     /// Renders a fixed 1920 x 1080 scene without a frame limit and records every frame time.
     internal class GpuBench
     {
-        public double Fps, Low; public string Gpu, Error; public bool Cancelled; public int Frames;
+        public double Fps, Low; public string Gpu, Error; public bool Cancelled; public int Frames; public string Snapshot; // tests: saves one frame as PNG
         const string Hlsl = @"cbuffer C:register(b0){float t;float3 pad;}
-float4 vs(uint i:SV_VertexID):SV_Position{ return float4(i==1?3:-1,i==2?3:-1,0,1); }
+float4 vs(uint i:SV_VertexID):SV_Position{ return float4(i==2?3:-1,i==1?3:-1,0,1); }
 float2x2 rot(float a){ float s=sin(a),c=cos(a); return float2x2(c,-s,s,c); }
 float map(float3 p){ float3 q=p; q.xy=mul(rot(q.z*0.12),q.xy); float g=abs(dot(sin(q*1.7),cos(q.yzx*1.7)))*0.55-0.12; float w=2.6-length(q.xy); float3 c=frac(q*0.5)*2-1; float s=length(c)-0.32-0.08*sin(q.z*3+t*2); return min(min(max(g,-w+0.2),w),s)*0.7; }
 float3 nor(float3 p){ float2 e=float2(0.0015,0); return normalize(float3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx))); }
@@ -58,12 +58,17 @@ float4 ps(float4 f:SV_Position):SV_Target{ float2 u=(f.xy-float2(960,540))/540; 
 [loop] for(int b=0;b<3;b++){ float k=march(o,d,110); float3 p=o+d*k,n=nor(p); float3 s=k>25?float3(0.05,0.04,0.12):shade(p,n,d,l)*exp(-k*0.09); c+=a*s*(b<2?0.7:1); if(k>25) break; a*=0.32; o=p+n*0.02; d=reflect(d,n); } return float4(pow(saturate(c),0.45),1); }";
 
         delegate int DSwap(IntPtr t, IntPtr dev, byte[] desc, out IntPtr sc); delegate int DGet(IntPtr t, uint i, ref Guid iid, out IntPtr o); delegate int DPresent(IntPtr t, uint sync, uint flags); delegate int DView(IntPtr t, IntPtr r, IntPtr d, out IntPtr v); delegate int DShader(IntPtr t, IntPtr code, IntPtr len, IntPtr link, out IntPtr s);
-        delegate void DSet(IntPtr t, IntPtr s, IntPtr i, uint n); delegate void DCb(IntPtr t, uint slot, uint n, IntPtr[] b); delegate void DDraw(IntPtr t, uint n, uint first); delegate void DTopo(IntPtr t, uint v); delegate void DTarget(IntPtr t, uint n, IntPtr[] v, IntPtr depth); delegate void DView2(IntPtr t, uint n, float[] v);
+        delegate int DTex(IntPtr t, uint[] d, IntPtr init, out IntPtr tex); delegate void DSet(IntPtr t, IntPtr s, IntPtr i, uint n); delegate void DCb(IntPtr t, uint slot, uint n, IntPtr[] b); delegate void DDraw(IntPtr t, uint n, uint first); delegate void DTopo(IntPtr t, uint v); delegate void DTarget(IntPtr t, uint n, IntPtr[] v, IntPtr depth); delegate void DView2(IntPtr t, uint n, float[] v);
 
         /// Runs on its own thread with its own window. Esc cancels.
         public void Run(System.Drawing.Rectangle screen, double seconds, bool activate, Action<double> progress)
         {
             Thread th = new Thread(delegate() { try { Body(screen, seconds, activate, progress); } catch (Exception e) { Error = e.Message; } }); th.SetApartmentState(ApartmentState.STA); th.IsBackground = true; th.Start(); th.Join();
+        }
+        void Save(D3D g, IntPtr tex, List<IntPtr> own)
+        {
+            IntPtr st; D3D.Check(D3D.F<DTex>(g.Device, 5)(g.Device, new uint[] { 1920, 1080, 1, 1, 28, 1, 0, 3, 0, 0x20000, 0 }, IntPtr.Zero, out st)); own.Add(st); g.Copy(st, tex); int row; IntPtr p = g.Map(st, out row);
+            byte[] b = new byte[row * 1080]; Marshal.Copy(p, b, 0, b.Length); g.Unmap(st); using (System.Drawing.Bitmap m = new System.Drawing.Bitmap(960, 540)) { for (int y = 0; y < 540; y++) for (int x = 0; x < 960; x++) { int i = y * 2 * row + x * 8; m.SetPixel(x, y, System.Drawing.Color.FromArgb(b[i], b[i + 1], b[i + 2])); } m.Save(Snapshot); }
         }
         class Quiet : System.Windows.Forms.Form { public bool Act; protected override bool ShowWithoutActivation { get { return !Act; } } }
         void Body(System.Drawing.Rectangle screen, double seconds, bool activate, Action<double> progress)
@@ -81,7 +86,7 @@ float4 ps(float4 f:SV_Position):SV_Target{ float2 u=(f.xy-float2(960,540))/540; 
                     List<double> times = new List<double>(); double warm = Math.Min(2, seconds / 4); Stopwatch sw = Stopwatch.StartNew(); double last = 0, pump = 0, start = -1;
                     while (!Cancelled && sw.Elapsed.TotalSeconds < seconds + warm)
                     {
-                        double now = sw.Elapsed.TotalSeconds; float t = (float)Math.Max(0, now - warm); g.Update(cb, new uint[] { BitConverter.ToUInt32(BitConverter.GetBytes(t), 0), 0, 0, 0 }); target(x, 1, rt, IntPtr.Zero); draw(x, 3, 0); hr = present(sc, 0, 0); if (hr < 0) D3D.Check(hr);
+                        double now = sw.Elapsed.TotalSeconds; float t = (float)Math.Max(0, now - warm); g.Update(cb, new uint[] { BitConverter.ToUInt32(BitConverter.GetBytes(t), 0), 0, 0, 0 }); target(x, 1, rt, IntPtr.Zero); draw(x, 3, 0); if (Snapshot != null && now > warm + 0.5) { Save(g, tex, own); Snapshot = null; } hr = present(sc, 0, 0); if (hr < 0) D3D.Check(hr);
                         double end = sw.Elapsed.TotalSeconds; if (end > warm) { if (start < 0) start = end; else times.Add(end - last); } last = end;
                         if (end - pump > 0.05) { pump = end; System.Windows.Forms.Application.DoEvents(); if (progress != null) progress(Math.Min(100, 100 * end / (seconds + warm))); }
                     }

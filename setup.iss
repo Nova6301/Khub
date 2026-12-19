@@ -39,6 +39,9 @@ Name: "{autodesktop}\Khub"; Filename: "{app}\Khub.exe"; Tasks: desktopicon
 ; Remove the "start with Windows" entry on uninstall
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Khub"; Flags: uninsdeletevalue dontcreatekey
 
+[UninstallRun]
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Khub AutoClean"" /F"; Flags: runhidden; RunOnceId: "KhubAutoClean"
+
 [Run]
 Filename: "{app}\Khub.exe"; Description: "{cm:LaunchProgram,Khub}"; Flags: nowait postinstall skipifsilent
 ; In-app update: reopen Khub when done

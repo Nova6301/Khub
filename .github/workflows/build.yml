@@ -2,7 +2,7 @@ name: Build and test
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 
@@ -42,6 +42,24 @@ jobs:
       - name: FPS capture
         shell: pwsh
         run: .\build\KhubTests.exe fps
+
+      - name: CPU temperature driver (PawnIO)
+        shell: pwsh
+        run: |
+          $f = "$env:RUNNER_TEMP\PawnIO_setup.exe"; Invoke-WebRequest https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe -OutFile $f
+          if ((Get-FileHash $f).Hash -ne '1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032') { throw 'Wrong file' }
+          $p = Start-Process $f '-install -silent' -PassThru; $null = $p.WaitForExit(60000); Get-ChildItem 'C:\Program Files\PawnIO' -ErrorAction SilentlyContinue | Select-Object Name
+          .\build\KhubTests.exe temp
+
+      - name: Internet test
+        shell: pwsh
+        run: .\build\KhubTests.exe net
+
+      - name: Scheduled cleanup of the real app
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\Khub.exe '--autoclean' -PassThru -Wait; if ($p.ExitCode -ne 0) { throw "exit $($p.ExitCode)" }
+          Get-Content "$env:APPDATA\Khub\history.txt"
 
       - name: Render every page
         shell: pwsh

@@ -1,5 +1,5 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sys="clr-namespace:System;assembly=mscorlib"
-        Title="Khub" Width="1200" Height="840" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterScreen"
+        Title="Khub" Width="1200" Height="880" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterScreen"
         Background="#0F1116" Foreground="#E9EBF1" FontFamily="Segoe UI" FontSize="13.5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <Window.Resources>
     <!-- Corner between scroll bars and the minimum thumb size -->
@@ -287,6 +287,8 @@
       <!-- Large files -->
       <DockPanel x:Name="P1" Visibility="Collapsed">
         <TextBlock DockPanel.Dock="Top" Text="{{n_large}}" Style="{StaticResource H1}" Margin="0,0,0,14"/>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" CornerRadius="8" Padding="3" HorizontalAlignment="Left" Margin="0,0,0,12"><StackPanel Orientation="Horizontal"><RadioButton x:Name="LTab1" GroupName="large" Content="{{du_tab1}}" IsChecked="True" Style="{StaticResource Seg}"/><RadioButton x:Name="LTab2" GroupName="large" Content="{{du_tab2}}" Style="{StaticResource Seg}"/></StackPanel></Border>
+        <Grid><DockPanel x:Name="LBig">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,14">
           <TextBlock Text="{{large_where}}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox x:Name="LWhere" Width="260"/>
           <Button x:Name="LBrowse" Content="{{browse}}" Margin="8,0,20,0"/>
@@ -300,6 +302,13 @@
           <GridViewColumn Width="100" DisplayMemberBinding="{Binding SizeText}"><GridViewColumnHeader Content="{{h_size}}" Tag="Size"/></GridViewColumn>
           <GridViewColumn Width="100" DisplayMemberBinding="{Binding WhenText}"><GridViewColumnHeader Content="{{h_date}}" Tag="When"/></GridViewColumn>
         </GridView></ListView.View></ListView></Border>
+        </DockPanel>
+        <DockPanel x:Name="LDup" Visibility="Collapsed">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,14"><TextBlock Text="{{large_where}}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox x:Name="UWhere" Width="260"/><Button x:Name="UBrowse" Content="{{browse}}" Margin="8,0,20,0"/>
+          <TextBlock Text="{{large_min}}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="UMin" Width="70" Text="1"/><Button x:Name="UScan" Content="{{scan}}" Style="{StaticResource Primary}" Margin="20,0,0,0"/></StackPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0"><Button x:Name="UDelete" DockPanel.Dock="Right" Content="{{recycle}}" Style="{StaticResource Primary}"/><Button x:Name="UPick" DockPanel.Dock="Right" Content="{{du_pick}}" Margin="0,0,10,0"/><TextBlock x:Name="UInfo" Text="{{du_hint}}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,12,0"/></DockPanel>
+        <Border Style="{StaticResource Card}" Padding="12"><ListView x:Name="UFiles"><ListView.View><GridView><GridViewColumn Width="40"><GridViewColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding On}"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+          <GridViewColumn Header="{{h_nameloc}}" Width="400" CellTemplate="{StaticResource FileCell}"/><GridViewColumn Header="{{du_group}}" Width="90" DisplayMemberBinding="{Binding SetText}"/><GridViewColumn Header="{{h_size}}" Width="95" DisplayMemberBinding="{Binding SizeText}"/><GridViewColumn Header="{{h_date}}" Width="100" DisplayMemberBinding="{Binding WhenText}"/></GridView></ListView.View></ListView></Border></DockPanel></Grid>
       </DockPanel>
 
       <!-- Apps -->
@@ -444,7 +453,7 @@
 
       <!-- Sensors -->
       <DockPanel x:Name="P12" Visibility="Collapsed">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="NReset" Content="{{sn_reset}}" Margin="0,0,10,0"/><Button x:Name="NLog" Content="{{sn_log}}"/></StackPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="NTemp" Content="{{ct_btn}}" Style="{StaticResource Primary}" Margin="0,0,10,0"/><Button x:Name="NReset" Content="{{sn_reset}}" Margin="0,0,10,0"/><Button x:Name="NLog" Content="{{sn_log}}"/></StackPanel>
           <StackPanel><TextBlock Text="{{n_sens}}" Style="{StaticResource H1}"/><TextBlock x:Name="NInfo" Text="{{sn_hint}}" Style="{StaticResource Dim}" Margin="0,4,0,0"/></StackPanel></DockPanel>
         <Border x:Name="NGraphCard" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="Collapsed"><StackPanel><TextBlock x:Name="NGraphT" FontWeight="SemiBold" Margin="0,0,0,8"/><Canvas x:Name="NGraph" Height="90" ClipToBounds="True"/></StackPanel></Border>
         <Border Style="{StaticResource Card}" Padding="12"><ListView x:Name="NList" SelectionMode="Single"><ListView.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate><TextBlock Text="{Binding Name}" Foreground="{StaticResource AccentText}" FontWeight="SemiBold" Margin="6,12,0,4"/></DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ListView.GroupStyle><ListView.View><GridView>
@@ -520,6 +529,20 @@
           <GridViewColumn Header="{{h_date}}" Width="170" DisplayMemberBinding="{Binding WhenText}"/><GridViewColumn Header="{{cpu}}" Width="130" DisplayMemberBinding="{Binding CpuText}"/><GridViewColumn Header="{{s_gpu}}" Width="130" DisplayMemberBinding="{Binding GpuText}"/><GridViewColumn Header="{{bn_fps}}" Width="170" DisplayMemberBinding="{Binding FpsText}"/><GridViewColumn Header="{{r_model}}" Width="260" DisplayMemberBinding="{Binding Gpu}"/></GridView></ListView.View></ListView></DockPanel></Border>
       </DockPanel>
 
+      <!-- Internet -->
+      <DockPanel x:Name="P20" Visibility="Collapsed">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16"><Button x:Name="WStart" DockPanel.Dock="Right" VerticalAlignment="Center" Content="{{a_start}}" MinWidth="130" Style="{StaticResource Primary}"/><StackPanel><TextBlock Text="{{n_net}}" Style="{StaticResource H1}"/><TextBlock x:Name="WInfo" Text="{{nt_hint}}" Style="{StaticResource Dim}" Margin="0,4,12,0"/></StackPanel></DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Border Grid.Column="0" Style="{StaticResource Card}"><StackPanel><TextBlock Text="{{sn_down}}" Style="{StaticResource Dim}"/><StackPanel Orientation="Horizontal"><TextBlock x:Name="WDown" Text="—" FontSize="36" FontWeight="SemiBold"/><TextBlock Text="Mbps" Style="{StaticResource Dim}" Margin="8,0,0,8" VerticalAlignment="Bottom"/></StackPanel></StackPanel></Border>
+          <Border Grid.Column="2" Style="{StaticResource Card}"><StackPanel><TextBlock Text="{{sn_up}}" Style="{StaticResource Dim}"/><StackPanel Orientation="Horizontal"><TextBlock x:Name="WUp" Text="—" FontSize="36" FontWeight="SemiBold"/><TextBlock Text="Mbps" Style="{StaticResource Dim}" Margin="8,0,0,8" VerticalAlignment="Bottom"/></StackPanel></StackPanel></Border>
+          <Border Grid.Column="4" Style="{StaticResource Card}"><StackPanel><TextBlock Text="{{nt_delay}}" Style="{StaticResource Dim}"/><StackPanel Orientation="Horizontal"><TextBlock x:Name="WPing" Text="—" FontSize="36" FontWeight="SemiBold"/></StackPanel><TextBlock x:Name="WPingS" Style="{StaticResource Dim}"/></StackPanel></Border>
+        </Grid>
+        <TextBlock DockPanel.Dock="Bottom" Text="{{nt_note}}" Style="{StaticResource Dim}" Margin="2,12,0,0"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsControl x:Name="WPings" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource Card}" Padding="18,12" Margin="0,0,0,8"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="2*"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Ellipse Width="10" Height="10" Fill="{Binding Color}" HorizontalAlignment="Left"/><StackPanel Grid.Column="1"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding Address}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel>
+          <StackPanel Grid.Column="2"><TextBlock Text="{{nt_delay}}" Style="{StaticResource Dim}" FontSize="12.5"/><TextBlock Text="{Binding Avg}" FontWeight="SemiBold"/></StackPanel><StackPanel Grid.Column="3"><TextBlock Text="{{nt_jitter}}" Style="{StaticResource Dim}" FontSize="12.5"/><TextBlock Text="{Binding Jitter}" FontWeight="SemiBold"/></StackPanel><StackPanel Grid.Column="4"><TextBlock Text="{{nt_loss}}" Style="{StaticResource Dim}" FontSize="12.5"/><TextBlock Text="{Binding Loss}" FontWeight="SemiBold"/></StackPanel></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+      </DockPanel>
+
       <!-- Settings -->
       <DockPanel x:Name="P16" Visibility="Collapsed">
         <TextBlock DockPanel.Dock="Top" Text="{{n_set}}" Style="{StaticResource H1}" Margin="0,0,0,14"/>
@@ -533,6 +556,9 @@
             <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PTray" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_tray}}"/><TextBlock Text="{{se_tray_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
             <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PUpd" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_upd}}"/><TextBlock Text="{{se_upd_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
           </StackPanel></Border>
+          <Border Style="{StaticResource Card}" Padding="18,18,18,4" Margin="0,0,0,12"><StackPanel><TextBlock Text="{{ac_title}}" Style="{StaticResource H2}"/>
+            <DockPanel Margin="0,0,0,14"><ComboBox x:Name="PClean" DockPanel.Dock="Right" Width="170" VerticalAlignment="Center" Margin="16,0,0,0"/><StackPanel><TextBlock Text="{{ac_when}}"/><TextBlock Text="{{ac_when_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
+            <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PCleanBin" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{ac_bin}}"/><TextBlock Text="{{ac_bin_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel></StackPanel></Border>
           <Border Style="{StaticResource Card}" Padding="18,18,18,4" Margin="0,0,0,12"><StackPanel><TextBlock Text="{{se_alerts}}" Style="{StaticResource H2}"/>
             <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PAlDisk" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_adisk}}"/><TextBlock Text="{{se_adisk_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
             <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PAlHealth" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_ahealth}}"/><TextBlock Text="{{se_ahealth_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>

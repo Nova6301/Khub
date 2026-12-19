@@ -65,6 +65,8 @@ namespace Khub
         public void Copy(IntPtr dst, IntPtr src) { copy(ctx, dst, src); }
         public void Flush() { flush(ctx); }
         public void Read(IntPtr staging, int[] into) { Mapped m; Check(map(ctx, staging, 0, 1, 0, out m)); Marshal.Copy(m.p, into, 0, into.Length); unmap(ctx, staging, 0); }
+        public IntPtr Map(IntPtr res, out int row) { Mapped m; Check(map(ctx, res, 0, 1, 0, out m)); row = (int)m.row; return m.p; }
+        public void Unmap(IntPtr res) { unmap(ctx, res, 0); }
         public void Dispose() { for (int i = owned.Count - 1; i >= 0; i--) Marshal.Release(owned[i]); owned.Clear(); if (ctx != IntPtr.Zero) Marshal.Release(ctx); if (dev != IntPtr.Zero) Marshal.Release(dev); ctx = dev = IntPtr.Zero; }
     }
 

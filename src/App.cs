@@ -105,6 +105,7 @@ namespace Khub
         {
             int guard; if (args.Length >= 2 && args[0] == "--audio-guard" && int.TryParse(args[1], out guard)) { if (args.Length > 2) Settings.Dir = args[2]; Audio.Guard(guard); return 0; }
             LoadSettings(); CrashLog.Hook();
+            if (args.Contains("--autoclean")) { AutoClean.Run(AutoClean.Groups(Settings.Int("autoclean_bin", 0) == 1)); return 0; }
             if (!Acquire(args.Contains("--restart") ? 6000 : 0)) { ShowOther(); return 0; }
             Application app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; MainWindow main = null;
             app.DispatcherUnhandledException += (s, e) =>
