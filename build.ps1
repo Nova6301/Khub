@@ -45,4 +45,7 @@ if (-not $NoSetup) {
     & $iscc /Qp setup.iss
     if ($LASTEXITCODE) { throw 'Installer build failed' }
 }
+# Checksums for the in-app updater; upload this file with every release
+$sums = foreach ($f in 'Khub-Setup.exe', 'Khub.exe') { if (Test-Path "dist\$f") { (Get-FileHash "dist\$f").Hash.ToLower() + "  $f" } }
+[IO.File]::WriteAllText("$PSScriptRoot\dist\SHA256SUMS.txt", ($sums -join "`n") + "`n")
 Get-ChildItem dist | Select-Object Name, Length

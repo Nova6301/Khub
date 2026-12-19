@@ -30,7 +30,27 @@ namespace Khub
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             WebClient w = new WebClient(); w.Headers[HttpRequestHeader.UserAgent] = "Khub"; w.Encoding = System.Text.Encoding.UTF8; return w;
         }
-        public static Release Latest(bool installed) { using (WebClient w = Client()) return Parse(w.DownloadString(Api), installed); }
+        const string LatestPage = "https://github.com/Nova6301/Khub/releases/latest", Sums = "SHA256SUMS.txt";
+        /// The API allows 60 questions per hour and internet address, shared with every other program.
+        /// The release page and its checksum file have no such limit, so the API is only the fallback.
+        public static Release Latest(bool installed)
+        {
+            try { Release r = FromPage(installed); if (r != null) return r; } catch (WebException) { }
+            using (WebClient w = Client()) return Parse(w.DownloadString(Api), installed);
+        }
+        static Release FromPage(bool installed)
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; HttpWebRequest q = (HttpWebRequest)WebRequest.Create(LatestPage); q.Method = "HEAD"; q.AllowAutoRedirect = false; q.UserAgent = "Khub"; q.Timeout = 15000; string to; using (WebResponse a = q.GetResponse()) to = a.Headers["Location"] ?? "";
+            int i = to.LastIndexOf("/tag/v", StringComparison.Ordinal); if (i < 0) return null; string tag = to.Substring(i + 5); Version v; if (!Version.TryParse(tag.Substring(1), out v)) return null; v = new Version(v.Major, v.Minor, Math.Max(0, v.Build), 0);
+            if (v <= Current) return new Release { Version = v }; // nothing to download
+            using (WebClient w = Client()) return FromSums(w.DownloadString(Prefix + tag + "/" + Sums), v, tag, installed);
+        }
+        public static Release FromSums(string text, Version v, string tag, bool installed)
+        {
+            string want = installed ? "Khub-Setup.exe" : "Khub.exe";
+            foreach (string l in text.Split('\n')) { string[] p = l.Trim().Split(new char[] { ' ', '*' }, StringSplitOptions.RemoveEmptyEntries); if (p.Length == 2 && p[1] == want && System.Text.RegularExpressions.Regex.IsMatch(p[0], "^[0-9a-fA-F]{64}$")) return new Release { Version = v, Url = Prefix + tag + "/" + want, Sha256 = p[0].ToLowerInvariant() }; }
+            return null;
+        }
         public static Release Latest() { return Latest(Installed); }
 
         public static Release Parse(string json, bool installed)
@@ -85,7 +105,7 @@ namespace Khub
             try { File.Move(next, exe); } catch { File.Move(old, exe); throw; }
             App.Release(); Process.Start(new ProcessStartInfo(exe, "--restart") { UseShellExecute = true });
         }
-        public static void CleanOld() { try { if (File.Exists(Exe + ".old")) File.Delete(Exe + ".old"); } catch { } }
+        public static void CleanOld() { try { foreach (string d in Directory.GetDirectories(Path.GetTempPath(), "KhubUpdate_*")) if (Directory.GetCreationTimeUtc(d) < DateTime.UtcNow.AddHours(-1)) try { Directory.Delete(d, true); } catch { } } catch { } try { if (File.Exists(Exe + ".old")) File.Delete(Exe + ".old"); } catch { } }
     }
 
     internal partial class MainWindow

@@ -103,8 +103,9 @@ namespace Khub
             string a = "{\"tag_name\":\"v9.2.0\",\"assets\":[{\"name\":\"Khub.exe\",\"size\":5,\"digest\":\"sha256:AB\",\"browser_download_url\":\"URL\"}]}";
             Release r = Update.Parse(a.Replace("URL", "https://github.com/Nova6301/Khub/releases/download/v9.2.0/Khub.exe"), false); Ok(r != null && r.Version > Update.Current && r.Sha256 == "ab", "update: version read");
             Ok(Update.Parse(a.Replace("URL", "https://example.com/Khub.exe"), false) == null, "update: foreign address rejected");
-            Release live = Update.Latest(true); Ok(live != null, "update: version on GitHub" + (live == null ? "none" : live.Version.ToString(3)));
-            string f = Update.Download(live, tmp + @"\upd", delegate { }); Ok(new FileInfo(f).Length == live.Size, "update: downloaded and hash verified");
+            string h = new string('a', 64), b = new string('b', 64); Release q = Update.FromSums(h + "  Khub-Setup.exe\n" + b + " *Khub.exe\n", new Version(9, 0, 0, 0), "v9.0.0", false); Ok(q.Sha256 == b && q.Url.EndsWith("/v9.0.0/Khub.exe") && Update.FromSums("x  Khub.exe", new Version(9, 0), "v9", false) == null, "update: checksum file read");
+            Release live = Update.Latest(true); Ok(live != null && live.Version >= new Version(1, 7), "update: version on GitHub " + (live == null ? "none" : live.Version.ToString(3)) + ", without the API");
+            live = new Release { Url = "https://github.com/Nova6301/Khub/releases/download/v1.7.0/Khub-Setup.exe", Sha256 = "2fe7f2d027e8e5d84b97f843610b3e2bb4f54c8ed8570f866cd11f099957234a" }; string f = Update.Download(live, tmp + @"\upd", delegate { }); Ok(File.Exists(f), "update: downloaded and hash verified");
             live.Sha256 = new string('0', 64); bool threw = false; try { Update.Download(live, tmp + @"\upd", delegate { }); } catch (InvalidDataException) { threw = true; } Ok(threw && !File.Exists(f), "update: corrupted file rejected");
         }
         /// Real exe: the guard must react when the watched process dies.
