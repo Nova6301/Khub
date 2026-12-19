@@ -45,7 +45,7 @@ namespace Khub
         {
             // The window is created before Application.Run; needed so awaits return to the UI thread
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-            Window = (Window)XamlReader.Parse(Theme.Apply(L.Xaml(App.Resource("MainWindow.xaml"))));
+            Window = (Window)XamlReader.Parse(Theme.Apply(L.Xaml(App.Resource("MainWindow.xaml"))).Replace("assembly=SELF", "assembly=" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Name));
             try { Window.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, null); } catch { }
             Window.Height = Math.Min(Window.Height, SystemParameters.WorkArea.Height - 10); Window.Width = Math.Min(Window.Width, SystemParameters.WorkArea.Width - 10);
             pages = Enumerable.Range(0, 21).Select(i => F<FrameworkElement>(i == 19 ? "LDup" : "P" + i)).ToArray();
@@ -65,6 +65,7 @@ namespace Khub
             {
                 hwnd = new WindowInteropHelper(Window).Handle;
                 int dark = Theme.Light ? 0 : 1; Native.DwmSetWindowAttribute(hwnd, 20, ref dark, 4);
+                int bar = Theme.Light ? 0xFDFBFB : 0x110D0B; Native.DwmSetWindowAttribute(hwnd, 35, ref bar, 4); // title bar in the colour of the sidebar, Windows 11 only
                 HwndSource.FromHwnd(hwnd).AddHook(WndProc);
                 RegisterAll(); if (!TestMode) Native.RegisterHotKey(hwnd, 4, 0x4000 | 2 | 4, 0x76); TrayState(); StartChecks();
             };

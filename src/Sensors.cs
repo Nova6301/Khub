@@ -52,6 +52,9 @@ namespace Khub
     public class LiveValue : Notify
     {
         public string Title { get; set; }
+        internal double Lo = 0, Hi = 100; readonly List<double> past = new List<double>();
+        public double[] Points { get { return past.Count < 2 ? null : past.ToArray(); } }
+        internal void Push(double v) { if (double.IsNaN(v) || v <= 0 && Lo > 0) return; past.Add(Math.Max(0, Math.Min(1, (v - Lo) / (Hi - Lo)))); if (past.Count > Spark.Length) past.RemoveAt(0); Raise("Points"); }
         string main = "—", sub = ""; bool action; System.Windows.Media.Brush color;
         public string Main { get { return main; } }
         public string Sub { get { return sub; } }
@@ -77,6 +80,7 @@ namespace Khub
             string kind; lock (Kinds) if (!Kinds.TryGetValue(group, out kind)) return null;
             string id = noted.FirstOrDefault(x => x[0] == kind[0] && L.T(x == kind + "_temp" ? "r_temp" : "sn_" + x.Substring(2)) == name); return id == null ? null : L.T("nx_" + id);
         }
+        internal static bool IsCpu(string group) { string k; lock (Kinds) return group != null && Kinds.TryGetValue(group, out k) && k == "c"; }
         internal static void Kind(string group, string kind) { lock (Kinds) Kinds[group] = kind; }
         static void ReadVram(string gpu)
         {

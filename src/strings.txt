@@ -737,7 +737,9 @@ lv_gavg|Çipin geneli|Whole chip
 lv_ghot|Çipin en sıcak yeri|Hottest spot on the chip
 lv_gmem|Bellek çipleri|Memory chips
 sn_vrampct|VRAM kullanımı|VRAM usage
-sn_threads|İş parçacıkları ({0})  ·  en yoğunu: {1} ({2})|Threads ({0})  ·  busiest: {1} ({2})
+sn_cores|İşlemci çekirdekleri ({0})  ·  en yoğunu: {1} ({2})|CPU cores ({0})  ·  busiest: {1} ({2})
+sn_core|Çekirdek {0}|Core {0}
+sn_thread2|İş parçacıkları|Threads
 nx_thread|İş parçacığı, işlemcinin aynı anda yürütebildiği işlerden biridir. Oyunda biri sürekli %95 üstündeyse FPS'i işlemci sınırlıyor olabilir. Grafiği için bir kutuya tıkla.|A thread is one of the jobs the CPU can run at the same time. If one stays above 95% in a game, the CPU may be limiting your FPS. Click a box for its graph.
 nx_c_load|Tüm çekirdeklerin ortalaması. Boştayken %0-10 normaldir.|Average of all cores. 0-10% is normal when idle.
 nx_c_clock|Anlık çalışma hızı. Yük altında yükselir, boşta düşer.|Current speed. It rises under load and drops when idle.

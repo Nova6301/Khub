@@ -29,7 +29,7 @@ namespace Khub
         public static string Apply(string xaml)
         {
             if (!Light) return xaml;
-            xaml = xaml.Replace("Foreground=\"#0B0D11\"", "Foreground=\"#01\"").Replace("Background=\"#0B0D11\"", "Background=\"#FBFBFD\"").Replace("Value=\"#171A21\"", "Value=\"#EFF0F6\"").Replace("Value=\"#2A2650\"/><Setter Property=\"Foreground\" Value=\"#FFFFFF\"/>", "Value=\"#E8E4FF\"/><Setter Property=\"Foreground\" Value=\"#2F2389\"/>");
+            xaml = xaml.Replace("Foreground=\"#0B0D11\"", "Foreground=\"#01\"").Replace("Background=\"#0B0D11\"", "Background=\"#FBFBFD\"").Replace("Value=\"#171A21\"", "Value=\"#EFF0F6\"");
             for (int i = 0; i < Map.Length; i += 2) xaml = xaml.Replace(Map[i], Map[i + 1]);
             return xaml.Replace("\"#01\"", "\"#0B0D11\"");
         }

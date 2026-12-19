@@ -52,7 +52,7 @@ namespace Khub
 
     internal partial class MainWindow
     {
-        readonly ObservableCollection<Sensor> sensors = new ObservableCollection<Sensor>(); readonly ObservableCollection<ThreadTile> threads = new ObservableCollection<ThreadTile>(); readonly List<LiveValue> live = new List<LiveValue>(); List<StressCard> stress; bool polling, warned; StreamWriter sensorLog; DateTime lastPoll;
+        readonly ObservableCollection<Sensor> sensors = new ObservableCollection<Sensor>(); readonly ObservableCollection<ThreadTile> threads = new ObservableCollection<ThreadTile>(); readonly List<CoreTile> coreTiles = new List<CoreTile>(); readonly List<LiveValue> live = new List<LiveValue>(); List<StressCard> stress; bool polling, warned; StreamWriter sensorLog; DateTime lastPoll;
 
         void InitTests()
         {
@@ -61,10 +61,11 @@ namespace Khub
             ListBox tl = F<ListBox>("NThreads"); tl.ItemsSource = threads; ScrollViewer page = F<ScrollViewer>("NScroll"); // the page scrolls as a whole
             foreach (Control inner in new Control[] { v, tl }) inner.PreviewMouseWheel += (s, e) => { page.ScrollToVerticalOffset(page.VerticalOffset - e.Delta / 2.0); e.Handled = true; };
             tl.SelectionChanged += delegate { if (tl.SelectedItem != null) v.SelectedItem = null; DrawGraph(); }; v.SelectionChanged += delegate { if (v.SelectedItem != null) tl.SelectedItem = null; };
-            foreach (string k in new string[] { "cpu", "lv_ctemp", "s_gpu", "st_gputemp", "ram", "lv_vram", "sn_hot", "sn_memtemp" }) live.Add(new LiveValue { Title = L.T(k) });
+            foreach (string k in new string[] { "cpu", "lv_ctemp", "s_gpu", "st_gputemp", "ram", "lv_vram", "sn_hot", "sn_memtemp" }) { bool heat = k == "lv_ctemp" || k == "st_gputemp" || k == "sn_hot" || k == "sn_memtemp"; live.Add(new LiveValue { Title = L.T(k), Lo = heat ? 20 : 0, Hi = heat ? 110 : 100 }); }
             foreach (string n in new string[] { "NLive", "TLive" }) { ItemsControl c = F<ItemsControl>(n); c.ItemsSource = live; c.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(delegate { SetupTemp(); })); }
             // The name column, which also holds the explanation, takes the space that is left
             v.SizeChanged += delegate { ((GridView)v.View).Columns[0].Width = Math.Max(250, v.ActualWidth - 366); };
+            Slot.Sensors = F<FrameworkElement>("NThreadCard"); Slot.Stress = F<FrameworkElement>("TCoreCard"); ToggleButton open = F<ToggleButton>("NThreadOpen"); open.Checked += delegate { Show_("NThreadBody", true); }; open.Unchecked += delegate { Show_("NThreadBody", false); tl.SelectedItem = null; };
             ShowLive();
             v.SelectionChanged += delegate { DrawGraph(); }; Btn("NReset").Click += delegate { foreach (Sensor s in sensors) s.Reset(); }; Btn("NLog").Click += delegate { ToggleLog(); }; F<Canvas>("NGraph").SizeChanged += delegate { DrawGraph(); };
             // ---- Load tests ----
@@ -137,11 +138,15 @@ namespace Khub
             polling = true; lastPoll = DateTime.UtcNow;
             try
             {
-                List<object[]> data = await Task.Run(() => SensorHub.Poll()); SensorHub.Apply(data, sensors); ShowThreads(); DrawGraph(); if (CpuTemp.Active && F<FrameworkElement>("NTemp").IsVisible) TempState(); ShowLive();
+                List<object[]> data = await Task.Run(() => SensorHub.Poll()); SensorHub.Apply(data, sensors); ShowThreads(); PushLive(); DrawGraph(); if (CpuTemp.Active && F<FrameworkElement>("NTemp").IsVisible) TempState(); ShowLive();
                 if (sensorLog != null) { if (sensorLog.BaseStream.Length == 0) { sensorLog.WriteLine("Time;" + string.Join(";", sensors.Select(s => (s.Group + " " + s.Name + " [" + s.Unit + "]").Replace(';', ',')))); } sensorLog.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + ";" + string.Join(";", sensors.Select(s => s.Value.ToString("0.###")))); sensorLog.Flush(); }
             }
             catch (Exception e) { Txt("NInfo").Text = e.Message; }
             finally { polling = false; }
+        }
+        void PushLive()
+        {
+            double[] v = { SensorHub.CpuLoad, SensorHub.CpuTempC, SensorHub.GpuLoad, SensorHub.GpuTemp, SensorHub.RamLoad, SensorHub.VramTotal > 0 ? 100 * SensorHub.VramUsed / SensorHub.VramTotal : double.NaN, SensorHub.GpuHot, SensorHub.GpuMemTemp }; for (int i = 0; i < v.Length; i++) live[i].Push(v[i]);
         }
         void ShowLive()
         {
@@ -162,7 +167,12 @@ namespace Khub
                 ThreadTile t = threads.FirstOrDefault(x => x.Name == s.Name); if (t == null) threads.Add(t = new ThreadTile { Name = s.Name, Load = s });
                 if (t.Clock == null) t.Clock = all.FirstOrDefault(x => x.Name == s.Name + clock); if (t.Temp == null) t.Temp = all.FirstOrDefault(x => x.Name == s.Name + " °C"); t.Refresh();
             }
-            ThreadTile top = threads.OrderByDescending(x => x.Value).First(); Txt("NThreadT").Text = Fmt("sn_threads", threads.Count, top.Short, top.Percent);
+            if (coreTiles.Sum(c => c.Threads.Count) != threads.Count)
+            {
+                coreTiles.Clear(); int n = 0; foreach (int[] c in CpuMap.Cores(threads.Count)) coreTiles.Add(new CoreTile { Name = Fmt("sn_core", ++n), Threads = c.Where(i => i < threads.Count).Select(i => threads[i]).ToList() });
+                int wide = n <= 8 ? Math.Max(4, n) : n <= 12 ? 6 : 8; foreach (string k in new string[] { "NCores", "TCores" }) { ItemsControl c = F<ItemsControl>(k); c.Tag = wide; c.ItemsSource = null; c.ItemsSource = coreTiles; } Show_("TCoreCard", true);
+            }
+            foreach (CoreTile c in coreTiles) c.Refresh(); CoreTile top = coreTiles.OrderByDescending(x => x.Value).First(); Txt("NThreadT").Text = Txt("TCoreT").Text = Fmt("sn_cores", coreTiles.Count, top.Name, top.Percent);
         }
         void ToggleLog()
         {

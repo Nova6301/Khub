@@ -59,20 +59,21 @@ namespace Khub
         void Fade(FrameworkElement page)
         {
             if (!SystemParameters.ClientAreaAnimation || TestMode) return;
-            page.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.5, 1, TimeSpan.FromMilliseconds(140)));
+            CubicEase ease = new CubicEase { EasingMode = EasingMode.EaseOut }; TimeSpan time = TimeSpan.FromMilliseconds(200); TranslateTransform move = new TranslateTransform(); page.RenderTransform = move;
+            page.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.2, 1, time) { EasingFunction = ease }); move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, time) { EasingFunction = ease });
         }
         async void LoadHome()
         {
             F<ListBox>("HDrives").ItemsSource = DriveCard.All(false); RefreshProcs(); if (!cleanLoaded) ScanClean();
+            if (homeCpu == null) { string n = null, g = null; await Task.Run(() => { SysInfo.BaseMhz(out n); g = SysInfo.MainGpu(); }); homeCpu = n ?? ""; homeGpu = g ?? ""; }
             if (F<ItemsControl>("HDisks").ItemsSource == null) F<ItemsControl>("HDisks").ItemsSource = await Task.Run(() => SysInfo.Disks());
         }
+        string homeCpu, homeGpu;
         void Meters(double cpu, double ram, string ramText, double gpu)
         {
-            foreach (string p in new string[] { "Q", "H" })
-            {
-                F<ProgressBar>(p + "Cpu").Value = cpu; Txt(p + "CpuT").Text = L.Pct(cpu.ToString("0")); F<ProgressBar>(p + "Ram").Value = ram; F<ProgressBar>(p + "Gpu").Value = gpu; Txt(p + "GpuT").Text = L.Pct(gpu.ToString("0"));
-            }
-            Txt("QRamT").Text = ramText; Txt("HRamT").Text = L.Pct(ram.ToString("0")); Txt("HRamS").Text = ramText;
+            F<ProgressBar>("QCpu").Value = cpu; F<ProgressBar>("QRam").Value = ram; F<ProgressBar>("QGpu").Value = gpu; double[] v = { cpu, ram, gpu }; string[] id = { "HCpu", "HRam", "HGpu" };
+            for (int i = 0; i < 3; i++) { F<Gauge>(id[i]).Set(v[i]); F<Spark>(id[i] + "S0").Push(v[i] / 100); Txt(id[i] + "T").Text = L.Pct(v[i].ToString("0")); }
+            Txt("QCpuT").Text = L.Pct(cpu.ToString("0")); Txt("QGpuT").Text = L.Pct(gpu.ToString("0")); Txt("QRamT").Text = Txt("HRamS").Text = ramText; Txt("HCpuS").Text = homeCpu ?? ""; Txt("HGpuS").Text = homeGpu ?? "";
         }
         void HomeTexts()
         {
