@@ -116,7 +116,7 @@ namespace Khub
         {
             Txt("VerText").Text = "Khub " + Update.Current.ToString(3);
             Btn("UpdBtn").Click += delegate { DoUpdate(); };
-            Btn("VerBtn").Click += async delegate { await CheckNow(true); };
+            Btn("VerBtn").Click += async delegate { if (update != null) DoUpdate(); else await CheckNow(true); };
             // Also check when returning to Khub, but not repeatedly
             Window.Activated += async delegate { if (!TestMode && Opt("autoupd", true) && lastCheck != default(DateTime) && (DateTime.UtcNow - lastCheck).TotalMinutes > 2) await CheckNow(false); };
         }
@@ -139,22 +139,22 @@ namespace Khub
                 if (newer && !updating && (update == null || r.Version > update.Version))
                 {
                     update = r; Txt("UpdText").Text = Fmt("upd_ready", r.Version.ToString(3)); F<FrameworkElement>("UpdCard").Visibility = Visibility.Visible;
-                    if (!Window.IsActive) Notify(Fmt("upd_ready", r.Version.ToString(3)), L.T("upd_toast"), null);
+                    if (!Window.IsActive) Notify(Fmt("upd_ready", r.Version.ToString(3)), L.T("upd_toast"), () => DoUpdate());
                 }
             }
             catch { result = L.T("upd_offline"); } // stay silent when offline during automatic checks
             checking = false;
             if (manual)
             {
-                if (result != "") { Txt("VerText").Text = result; await Task.Delay(2500); }
-                Txt("VerText").Text = "Khub " + Update.Current.ToString(3); Btn("VerBtn").IsEnabled = true;
+                Txt("VerText").Text = result != "" ? result : Fmt("upd_ready", update.Version.ToString(3)); await Task.Delay(2500);
+                Txt("VerText").Text = "Khub " + Update.Current.ToString(3); Btn("VerBtn").IsEnabled = !updating;
             }
         }
         bool checking; DateTime lastCheck;
         async void DoUpdate()
         {
             if (updating || update == null) return;
-            updating = true; Btn("UpdBtn").IsEnabled = false; Release r = update;
+            updating = true; Btn("UpdBtn").IsEnabled = Btn("VerBtn").IsEnabled = false; Release r = update; Txt("UpdText").Text = Fmt("upd_down", 0);
             try
             {
                 string dir = Path.Combine(Path.GetTempPath(), "KhubUpdate_" + Guid.NewGuid().ToString("N"));
@@ -164,7 +164,7 @@ namespace Khub
             }
             catch (Exception e)
             {
-                updating = false; Btn("UpdBtn").IsEnabled = true; Txt("UpdText").Text = Fmt("upd_ready", r.Version.ToString(3));
+                updating = false; Btn("UpdBtn").IsEnabled = Btn("VerBtn").IsEnabled = true; Txt("UpdText").Text = Fmt("upd_ready", r.Version.ToString(3));
                 timer.Start(); RegisterAll(); Warn(Fmt("upd_fail", e.Message));
             }
         }

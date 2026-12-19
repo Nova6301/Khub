@@ -71,10 +71,10 @@ namespace Khub
             // ---- Load tests ----
             List<DriveInfo> drives = DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed || d.DriveType == DriveType.Removable).ToList();
             stress = new List<StressCard> {
-                new StressCard { Id = "cpu", Glyph = "\uE950", Test = new CpuStress(), Options = new List<string> { L.T("so_all"), L.T("so_one") }, Configure = c => ((CpuStress)c.Test).OneByOne = c.Sel == 1 },
-                new StressCard { Id = "gpu", Glyph = "\uE7F4", Gpu = true, Test = new GpuStress(), Configure = c => { } },
-                new StressCard { Id = "ram", Glyph = "\uE9D9", Test = new RamStress(), Sel = 1, Options = new int[] { 50, 70, 90 }.Select(p => Fmt("so_free", L.Pct(p))).ToList(), Configure = c => ((RamStress)c.Test).Share = new double[] { 0.5, 0.7, 0.9 }[c.Sel] },
-                new StressCard { Id = "vram", Glyph = "\uE964", Gpu = true, Test = new VramTest(), Sel = 1, Options = new int[] { 50, 80, 95 }.Select(p => Fmt("so_free", L.Pct(p))).ToList(), Configure = c => ((VramTest)c.Test).Share = new double[] { 0.5, 0.8, 0.95 }[c.Sel] },
+                new StressCard { Id = "cpu", Glyph = "\uE950", Test = new CpuStress(), Sel = 1, Options = new List<string> { L.T("so_light"), L.T("so_heavy"), L.T("so_one") }, Configure = c => { CpuStress x = (CpuStress)c.Test; x.Light = c.Sel == 0; x.OneByOne = c.Sel == 2; } },
+                new StressCard { Id = "gpu", Glyph = "\uE7F4", Gpu = true, Test = new GpuStress(), Sel = 1, Options = LightHeavy(), Configure = c => ((GpuStress)c.Test).Light = c.Sel == 0 },
+                new StressCard { Id = "ram", Glyph = "\uE9D9", Test = new RamStress(), Sel = 1, Options = LightHeavy(), Configure = c => ((RamStress)c.Test).Share = c.Sel == 0 ? 0.3 : 0.95 },
+                new StressCard { Id = "vram", Glyph = "\uE964", Gpu = true, Test = new VramTest(), Sel = 1, Options = LightHeavy(), Configure = c => ((VramTest)c.Test).Share = c.Sel == 0 ? 0.3 : 0.97 },
                 new StressCard { Id = "disk", Glyph = "\uEDA2", Test = new DiskTest(), Options = drives.Select(d => d.Name).ToList(), Options2 = new List<string> { "256 MB", "1 GB", "4 GB" }, Sel2 = 1, Configure = c =>
                     { DiskTest d = (DiskTest)c.Test; string root = c.Options[c.Sel]; d.Dir = Environment.SystemDirectory.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? Path.GetTempPath() : root; d.Size = new long[] { 256L << 20, 1L << 30, 4L << 30 }[c.Sel2]; } },
                 new StressCard { Id = "scan", Glyph = "\uE773", AdminOnly = true, Test = new DiskTest(), Options = SysInfo.DiskNames(), Configure = c => ((DiskTest)c.Test).Surface = int.Parse(c.Options[c.Sel].Split(' ')[0]) } };
@@ -90,6 +90,7 @@ namespace Khub
                 if (i.Mode == DisplayMode.Fixer && !Ask(L.T("dt_flash"))) return; DisplayWindow.Show(Window, i.Mode, on);
             }));
         }
+        static List<string> LightHeavy() { return new List<string> { L.T("so_light"), L.T("so_heavy") }; }
         static DisplayItem D(string g, string id, DisplayMode m) { return new DisplayItem { Glyph = g, Title = L.T("dt_" + id), Sub = L.T("dd_" + id), Mode = m }; }
         void LoadScreens() { ComboBox c = Cmb("YScreen"); int was = Math.Max(0, c.SelectedIndex); c.ItemsSource = ScreenItem.All(); c.SelectedIndex = Math.Min(was, c.Items.Count - 1); }
 

@@ -74,6 +74,7 @@ namespace Khub
     /// Full compute load; every result is compared with the first one.
     internal class GpuStress : StressTest
     {
+        public bool Light; // pauses between the batches
         const string Src = @"cbuffer C:register(b0){uint seed;uint iters;uint bad;uint pad;} RWStructuredBuffer<uint> o:register(u0);
 [numthreads(256,1,1)] void main(uint3 id:SV_DispatchThreadID){ uint n=id.x; float4 v=float4(n&1023,(n>>10)&255,seed&255,7)*0.001+0.1; uint4 h=uint4(n,seed,n^seed,n*7+1);
 [loop] for(uint i=0;i<iters;i++){ v=mad(v.yzwx,float4(0.97,0.93,0.99,0.95),sin(v)*0.31+0.05); v=sqrt(abs(v))+frac(v*1.7); h=h*1664525u+1013904223u; h^=h.yzwx>>13; }
@@ -89,7 +90,7 @@ o[n]=asuint(v.x)^asuint(v.y)^asuint(v.z)^asuint(v.w)^h.x^h.y; }";
                 long done = 0; Stopwatch all = Stopwatch.StartNew(); for (int i = 0; i < 3; i++) { g.Run(cs, cb, new uint[] { 1, iters, 0, 0 }, views, N / 256, 1); g.Copy(back[i], o); } g.Flush();
                 for (int i = 0; !Stopping; i = (i + 1) % 3)
                 {
-                    g.Read(back[i], data); long bad = 0; for (int k = 0; k < N; k++) if (data[k] != reference[k]) bad++; if (bad > 0) Error(bad, null);
+                    g.Read(back[i], data); if (Light && done % 8 == 7) System.Threading.Thread.Sleep(90); long bad = 0; for (int k = 0; k < N; k++) if (data[k] != reference[k]) bad++; if (bad > 0) Error(bad, null);
                     g.Run(cs, cb, new uint[] { 1, iters, 0, 0 }, views, N / 256, 1); g.Copy(back[i], o); g.Flush(); done++;
                     if (done % 8 == 0) Info = string.Format(L.T("st_gpu_info"), g.Name, (done / all.Elapsed.TotalSeconds).ToString("0"));
                 }

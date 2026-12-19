@@ -50,6 +50,7 @@ namespace Khub
     /// Repeats a calculation with a known result on every thread. A different result means the CPU is unstable.
     internal class CpuStress : StressTest
     {
+        public bool Light; // half of the threads, one on every core
         public bool OneByOne; // one core at a time, which boosts higher and finds the weak core
         protected override void Run()
         {
@@ -63,7 +64,7 @@ namespace Khub
                 });
                 return;
             }
-            Parallel(n, c => { Pin(c); while (!Stopping) { check(c); if (c == 0) Info = string.Format(L.T("st_cpu_info"), n, (Interlocked.Read(ref blocks) / Math.Max(0.1, sw.Elapsed.TotalSeconds)).ToString("N0")); } });
+            int use = Light ? Math.Max(1, n / 2) : n; Parallel(use, c => { Pin(Light && n > 1 ? c * 2 : c); while (!Stopping) { check(c); if (c == 0) Info = string.Format(L.T("st_cpu_info"), use, (Interlocked.Read(ref blocks) / Math.Max(0.1, sw.Elapsed.TotalSeconds)).ToString("N0")); } });
         }
         /// About 10 ms of floating point rotations in the L1 cache plus integer hashing
         public static void Work() { Block(); }
@@ -100,7 +101,7 @@ namespace Khub
         protected override unsafe void Run()
         {
             Native.MemStatus m = new Native.MemStatus(); m.len = (uint)Marshal.SizeOf(m); Native.GlobalMemoryStatusEx(ref m);
-            long total = Math.Min(MaxBytes, Math.Min((long)(m.avail * Share), (long)m.avail - (1L << 30))); if (total < 64L << 20) throw new OutOfMemoryException();
+            long total = Math.Min(MaxBytes, Math.Min((long)(m.avail * Share), (long)m.avail - (768L << 20))); if (total < 64L << 20) throw new OutOfMemoryException();
             int n = Math.Min(8, Environment.ProcessorCount); long part = total / n & ~0xFFFFFL; IntPtr[] mem = new IntPtr[n]; long done = 0; Stopwatch sw = Stopwatch.StartNew(); int passes = 0; bool inject = Inject;
             try
             {

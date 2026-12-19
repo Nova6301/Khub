@@ -450,20 +450,20 @@ st_power|İşlemci + ekran kartı|CPU + GPU
 st_stopall|Hepsini durdur|Stop all
 st_gputemp|Ekran kartı sıcaklığı|GPU temperature
 st_cpu|İşlemci|CPU
-sd_cpu|Sonucu bilinen hesapları aralıksız tekrarlar. Yanlış sonuç çıkarsa işlemci kararsızdır: hız aşırtma, düşük voltaj ya da aşırı ısınma olabilir. 15 dakika hatasız geçmesi iyi bir işarettir.|Repeats calculations with a known result without a break. A wrong result means the CPU is unstable: overclocking, low voltage or overheating. 15 minutes without errors is a good sign.
+sd_cpu|İşlemciyi yükler, hesap hatası arar.|Loads the CPU and looks for wrong results.
 st_ram|Bellek (RAM)|Memory (RAM)
-sd_ram|Boş belleğe desenler yazar, geri okuyup karşılaştırır. Tek bir hata bile bozuk bir RAM modülüne ya da fazla yüksek XMP/EXPO hızına işaret eder. En az 2 tur bekle.|Writes patterns to free memory, reads them back and compares. Even one error points to a faulty module or an XMP/EXPO speed that is too high. Wait for at least 2 passes.
+sd_ram|RAM'i doldurur, bozuk yer arar.|Fills the memory and looks for faults.
 st_gpu|Ekran kartı|Graphics card
-sd_gpu|Ekran kartını tam yükler ve her sonucu denetler. Sıcaklığın nereye kadar çıktığını ve kartın yük altında hata yapıp yapmadığını gösterir. Fazla ısınırsa kendiliğinden durur.|Puts full load on the graphics card and checks every result. Shows how hot it gets and whether it makes mistakes under load. Stops by itself when it gets too hot.
+sd_gpu|Ekran kartını yükler, hata ve sıcaklığı gösterir.|Loads the graphics card, shows errors and heat.
 st_vram|Ekran belleği (VRAM)|Video memory (VRAM)
-sd_vram|Boş ekran belleğini desenlerle doldurup doğrular. Oyunlarda renkli kareler, bozuk görüntü ya da çökme varsa bunu çalıştır.|Fills free video memory with patterns and verifies them. Run it if games show coloured blocks, broken images or crash.
+sd_vram|Ekran belleğini doldurur, bozuk yer arar.|Fills the video memory and looks for faults.
 st_disk|Disk hızı ve doğruluğu|Disk speed and integrity
-sd_disk|Geçici bir dosyayla okuma ve yazma hızını ölçer, veriyi doğrular, sonra dosyayı siler.|Measures read and write speed with a temporary file, verifies the data, then deletes the file.
+sd_disk|Okuma ve yazma hızını ölçer.|Measures read and write speed.
 st_scan|Disk yüzey taraması|Disk surface scan
-sd_scan|Diskin tamamını okur, okunamayan ve yavaş yerleri bulur. Hiçbir şey yazmaz; saatler sürebilir.|Reads the whole disk and finds unreadable and slow spots. Writes nothing; can take hours.
-so_all|Tüm çekirdekler|All cores
+sd_scan|Diski baştan sona okur, bozuk yer arar. Saatler sürebilir.|Reads the whole disk and looks for bad spots. Can take hours.
+so_light|Hafif test|Light test
+so_heavy|Ağır test|Heavy test
 so_one|Çekirdek çekirdek|Core by core
-so_free|Boş alanın {0}|{0} of free space
 st_cpu_info|{0} iş parçacığı · {1} hesap/sn|{0} threads · {1} blocks/s
 st_ram_info|{0} test ediliyor · {1}/sn · {2} tur tamam|Testing {0} · {1}/s · {2} passes done
 st_gpu_info|{0} · {1} hesap/sn|{0} · {1} batches/s
@@ -483,7 +483,7 @@ st_hot|Ekran kartı fazla ısındığı için durduruldu|Stopped because the gra
 st_nomem|Bu test için yeterli boş bellek yok.|Not enough free memory for this test.
 st_nospace|Diskte bu test için yeterli boş yer yok.|Not enough free space on the drive for this test.
 st_nogpu|DirectX 11 destekleyen bir ekran kartı bulunamadı.|No graphics card with DirectX 11 support was found.
-st_note|Testler yalnızca başlattığın parçayı yükler; istediğin kadarını birlikte çalıştırabilirsin. Bilgisayar yavaşlayabilir ve ısınır. Yük, AVX kullanan OCCT'den biraz daha hafiftir.|Each test loads only its own part, and you can run several together. The PC may slow down and heat up. The load is somewhat lighter than OCCT, which uses AVX.
+st_note|Birkaç testi birlikte çalıştırabilirsin. Bilgisayar ısınır ve yavaşlar.|You can run several tests together. The PC heats up and slows down.
 st_warn|Dayanıklılık testleri parçaları tam güçte çalıştırır; bilgisayar ısınır ve yavaşlar. Kararsız ya da hız aşırtılmış bir bilgisayar kapanabilir.\n\nÖnce açık işlerini kaydet. Sıcaklıkları sayfanın üstünden izle; işlemci sıcaklığı görünmüyorsa oradaki Göster düğmesine bas.\n\nDevam edilsin mi?|Stress tests run parts at full power; the PC heats up and slows down. An unstable or overclocked PC may shut down.\n\nSave your work first. Watch the temperatures at the top of the page; if the CPU temperature is missing, press Show there.\n\nContinue?
 dt_on|Ekran|Screen
 dt_sub|Testler tam ekran açılır. Çıkmak için Esc'ye bas.|Tests open in full screen. Press Esc to leave.
@@ -740,40 +740,40 @@ sn_vrampct|VRAM kullanımı|VRAM usage
 sn_cores|İşlemci çekirdekleri ({0})  ·  en yoğunu: {1} ({2})|CPU cores ({0})  ·  busiest: {1} ({2})
 sn_core|Çekirdek {0}|Core {0}
 sn_thread2|İş parçacıkları|Threads
-nx_thread|İş parçacığı, işlemcinin aynı anda yürütebildiği işlerden biridir. Oyunda biri sürekli %95 üstündeyse FPS'i işlemci sınırlıyor olabilir. Grafiği için bir kutuya tıkla.|A thread is one of the jobs the CPU can run at the same time. If one stays above 95% in a game, the CPU may be limiting your FPS. Click a box for its graph.
-nx_c_load|Tüm çekirdeklerin ortalaması. Boştayken %0-10 normaldir.|Average of all cores. 0-10% is normal when idle.
-nx_c_clock|Anlık çalışma hızı. Yük altında yükselir, boşta düşer.|Current speed. It rises under load and drops when idle.
-nx_c_pkg|İşlemcinin toplam elektrik tüketimi. Yükseldikçe ısınma artar.|Total power the CPU draws. More power means more heat.
-nx_c_corew|Yalnızca çekirdeklerin tüketimi.|Power drawn by the cores alone.
-nx_c_temp|İşlemcinin genel sıcaklığı. Oyunda 60-80 °C olağan; 95 °C üstünde kendini yavaşlatabilir.|Overall CPU temperature. 60-80 °C is usual in games; above 95 °C it may slow itself down.
-nx_c_hotcore|O an en sıcak olan çekirdek. Genel değerden birkaç derece farklı olabilir.|The hottest core right now. It can differ from the overall value by a few degrees.
-nx_c_limit|%100 ise işlemci kısılmıyor. Düşerse ısı ya da güç sınırı onu yavaşlatıyor demektir.|100% means the CPU is not held back. Lower means heat or a power limit is slowing it down.
-nx_g_load|Ekran kartının meşguliyeti. Oyunda %95 ve üstü normaldir, kart tam kullanılıyor demektir.|How busy the graphics card is. 95% or more in games is normal: the card is fully used.
-nx_g_temp|Ekran kartı çipinin genel sıcaklığı. Oyunda 60-80 °C olağandır.|Overall temperature of the graphics chip. 60-80 °C is usual in games.
-nx_g_hot|Çipin o an en sıcak yeri. Genel sıcaklıktan 10-25 °C yüksek olması normaldir; 105 °C üstü fazladır.|The hottest spot on the chip. 10-25 °C above the overall temperature is normal; more than 105 °C is too much.
-nx_g_memtemp|Ekran belleği çiplerinin sıcaklığı. 90 °C altı rahattır, 100 °C üstü fazladır.|Temperature of the video memory chips. Below 90 °C is fine, above 100 °C is too much.
-nx_g_clock|Ekran kartı çipinin anlık hızı. Boşta çok düşer, bu normaldir.|Current speed of the graphics chip. It drops a lot when idle, which is normal.
-nx_g_memclock|Ekran belleğinin anlık hızı.|Current speed of the video memory.
-nx_g_power|Ekran kartının elektrik tüketimi.|Power the graphics card draws.
-nx_g_volt|Çipe verilen voltaj. Hıza göre kendiliğinden değişir.|Voltage of the chip. It changes with the speed by itself.
-nx_g_fan|Fan hızı. Birçok kartta serinken fanlar tamamen durur, 0 görmek arıza değildir.|Fan speed. Many cards stop their fans when cool, so 0 is not a fault.
-nx_g_vrampct|Ekran belleğinin doluluğu. Oyunda sürekli %95 üstündeyse doku kalitesini düşürmek takılmayı azaltabilir.|How full the video memory is. If it stays above 95% in games, lower texture quality can reduce stutter.
-nx_g_vram|Şu an kullanılan ekran belleği miktarı.|Video memory in use right now.
-nx_m_load|RAM'in doluluğu. %85 üstünde bilgisayar yavaşlayabilir.|How full the memory is. Above 85% the PC may slow down.
-nx_m_used|Programların ve Windows'un kullandığı miktar.|Amount used by programs and Windows.
-nx_m_free|Yeni programlara hemen verilebilecek miktar.|Amount that can be given to new programs right away.
-nx_m_commit|Programlara söz verilen toplam bellek. Diskteki sayfa dosyası da dahildir, RAM'den büyük olabilir.|All memory promised to programs, including the page file on the disk; it can exceed your RAM.
-nx_d_active|Diskin meşguliyeti. Uzun süre %100 kalıyorsa bilgisayarı yavaşlatan disk olabilir.|How busy the disk is. If it stays at 100%, the disk may be slowing the PC down.
-nx_d_read|Diskten saniyede okunan veri.|Data read from the disk per second.
-nx_d_write|Diske saniyede yazılan veri.|Data written to the disk per second.
-nx_d_temp|Diskin sıcaklığı. HDD için 50 °C, NVMe SSD için 70 °C altı rahattır.|Disk temperature. Below 50 °C is fine for a hard disk, below 70 °C for an NVMe SSD.
-nx_n_down|İnternetten ve ağdan gelen veri.|Data coming in from the internet and network.
-nx_n_up|İnternete ve ağa giden veri.|Data going out to the internet and network.
+nx_thread|Grafiğini görmek için bir kutuya tıkla.|Click a box to see its graph.
+nx_c_load|Tüm çekirdeklerin ortalaması|Average of all cores
+nx_c_clock|Anlık çalışma hızı|Current speed
+nx_c_pkg|İşlemcinin elektrik tüketimi|Power the CPU draws
+nx_c_corew|Yalnızca çekirdeklerin tüketimi|Power of the cores alone
+nx_c_temp|Oyunda 60-80 °C normal|60-80 °C is normal in games
+nx_c_hotcore|O an en sıcak çekirdek|The hottest core right now
+nx_c_limit|%100 = kısılmıyor|100% = not held back
+nx_g_load|Oyunda %95 ve üstü normal|95% or more is normal in games
+nx_g_temp|Oyunda 60-80 °C normal|60-80 °C is normal in games
+nx_g_hot|Çipin en sıcak yeri, 105 °C altı normal|Hottest spot of the chip, normal below 105 °C
+nx_g_memtemp|Ekran belleği, 100 °C altı normal|Video memory, normal below 100 °C
+nx_g_clock|Boşta düşmesi normal|Drops when idle, which is normal
+nx_g_memclock|Ekran belleğinin hızı|Speed of the video memory
+nx_g_power|Kartın elektrik tüketimi|Power the card draws
+nx_g_volt|Çipe verilen voltaj|Voltage of the chip
+nx_g_fan|Serinken 0 olması normal|0 is normal when cool
+nx_g_vrampct|Ekran belleğinin doluluğu|How full the video memory is
+nx_g_vram|Şu an kullanılan ekran belleği|Video memory in use
+nx_m_load|RAM'in doluluğu|How full the memory is
+nx_m_used|Programların kullandığı|Used by programs
+nx_m_free|Kullanılabilir RAM|Memory still available
+nx_m_commit|RAM + diskteki sanal bellek|Memory plus the page file on the disk
+nx_d_active|Diskin meşguliyeti|How busy the disk is
+nx_d_read|Saniyede okunan|Read per second
+nx_d_write|Saniyede yazılan|Written per second
+nx_d_temp|HDD 50 °C, SSD 70 °C altı normal|Normal below 50 °C for HDD, 70 °C for SSD
+nx_n_down|Gelen veri|Incoming data
+nx_n_up|Giden veri|Outgoing data
 r_bootmode|Önyükleme|Boot
 sb_on|Güvenli Önyükleme açık|Secure Boot on
 sb_off|Güvenli Önyükleme kapalı|Secure Boot off
 it_hist|Tuş geçmişi|Key history
-it_histd|Her basış soldan sağa sırayla yazılır. Bir kere bastığın tuş iki kutu olarak çıkıyorsa tuş arızalıdır. Alttaki sayı, aynı tuş bırakıldıktan kaç ms sonra yeniden basıldığını gösterir; 50 ms altı kırmızı olur, çünkü elle bu kadar hızlı basmak çok zordur.|Every press is listed from left to right. If a key you pressed once shows up as two boxes, the key is faulty. The number is the time since the same key was released; under 50 ms turns red, because that is very hard to do by hand.
+it_histd|Bir kere bastığın tuş iki kutu çıkarsa tuş arızalıdır. Sayı, iki basış arası süredir.|If one press shows two boxes, the key is faulty. The number is the time between presses.
 it_clear|Temizle|Clear
 it_twice|ÇİFT|DOUBLE
 it_gap|Aynı tuş bırakıldıktan {0} ms sonra|{0} ms after the same key was released
