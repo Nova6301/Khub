@@ -679,9 +679,8 @@ bn_note|Puanlar yalnızca Khub'a özeldir; kendi bilgisayarını zamanla ya da a
 sn_hotcore|En sıcak çekirdek|Hottest core
 st_hotcpu|İşlemci 100 °C'ye ulaştığı için durduruldu|Stopped because the CPU reached 100 °C
 ct_btn|İşlemci sıcaklığı…|CPU temperature…
-ct_driver|İşlemci sıcaklığını okumak için PawnIO adlı ücretsiz, açık kaynak ve imzalı sürücü gerekir. Khub onu kendisi kurmaz.\n\nResmi sayfası açılsın mı? Kurulum bitince Khub kendiliğinden devam eder.|Reading the CPU temperature needs PawnIO, a free, open source and signed driver. Khub does not install it.\n\nOpen its official page? Khub carries on by itself once it is installed.
-ct_module|PawnIO kurulu, son adım kaldı. Khub, sıcaklığı okuyan küçük modülü (84 KB) PawnIO'nun GitHub sayfasından indirip doğrulayacak. Khub yalnızca okur, hiçbir işlemci ayarını değiştirmez.\n\nDevam edilsin mi?|PawnIO is installed, one step is left. Khub will download the small module (84 KB) that reads the temperature from PawnIO's GitHub page and verify it. Khub only reads and never changes any CPU setting.\n\nContinue?
-ct_admin|Sıcaklığı okumak için yönetici izni gerekiyor. Khub yönetici olarak yeniden açılsın mı?|Reading the temperature needs administrator rights. Reopen Khub as administrator?
+ct_ask|İşlemci sıcaklığı için küçük ve ücretsiz bir sürücü (PawnIO) gerekiyor. Khub onu indirip kendisi kursun mu?\n\nSürücü imzalı ve açık kaynak. Khub yalnızca okur, hiçbir ayarı değiştirmez.|The CPU temperature needs a small, free driver (PawnIO). Should Khub download and install it?\n\nThe driver is signed and open source. Khub only reads and changes no setting.
+ct_busy|Kuruluyor…|Installing…
 ct_fail|İşlemci sıcaklığı okunamadı: {0}|The CPU temperature could not be read: {0}
 og_ctemp|İşlemci sıcaklığı (Sensörler'den açılırsa)|CPU temperature (if enabled in Sensors)
 on_ctemp|İşlemci °C|CPU temp
@@ -722,11 +721,6 @@ nt_jitter|Dalgalanma|Jitter
 nt_loss|Paket kaybı|Packet loss
 nt_pings|Dalgalanma {0} · kayıp {1}|Jitter {0} · loss {1}
 nt_note|"İndirme sırasında" gecikmesi çok yükseliyorsa, biri indirme yaparken oyunlarda takılma yaşarsın. Wi-Fi yerine kablo genelde kaybı ve dalgalanmayı azaltır. Bazı modemler ping'e cevap vermez.|If the delay rises a lot "While downloading", games will lag when someone downloads. A cable usually has less loss and jitter than Wi-Fi. Some routers do not answer pings.
-ct_then|Ardından Khub yönetici olarak yeniden açılacak; sıcaklık yalnızca öyle okunabiliyor.|Khub will then reopen as administrator; the temperature can only be read that way.
-ct_s1|İşlemci sıcaklığı için ek bir sürücü gerekir.|CPU temperature needs an extra driver.
-ct_s2|İşlemci sıcaklığı için son bir adım kaldı, düğmeye bas.|One step is left for the CPU temperature; press the button.
-ct_s3|İşlemci sıcaklığı için Khub'ı yönetici olarak aç.|Run Khub as administrator for the CPU temperature.
-ct_s4|İşlemci sıcaklığı hazırlanıyor.|Preparing the CPU temperature.
 lv_ctemp|İşlemci sıcaklığı|CPU temperature
 lv_vram|VRAM kullanımı|VRAM usage
 lv_show|Göster…|Show…
@@ -742,7 +736,7 @@ sn_core|Çekirdek {0}|Core {0}
 sn_thread2|İş parçacıkları|Threads
 nx_thread|Grafiğini görmek için bir kutuya tıkla.|Click a box to see its graph.
 nx_c_load|Tüm çekirdeklerin ortalaması|Average of all cores
-nx_c_clock|Anlık çalışma hızı|Current speed
+nx_c_clock|Şu an kaç MHz çalıştığı, yükte artar|How many MHz it runs at now, rises under load
 nx_c_pkg|İşlemcinin elektrik tüketimi|Power the CPU draws
 nx_c_corew|Yalnızca çekirdeklerin tüketimi|Power of the cores alone
 nx_c_temp|Oyunda 60-80 °C normal|60-80 °C is normal in games
@@ -752,7 +746,7 @@ nx_g_load|Oyunda %95 ve üstü normal|95% or more is normal in games
 nx_g_temp|Oyunda 60-80 °C normal|60-80 °C is normal in games
 nx_g_hot|Çipin en sıcak yeri, 105 °C altı normal|Hottest spot of the chip, normal below 105 °C
 nx_g_memtemp|Ekran belleği, 100 °C altı normal|Video memory, normal below 100 °C
-nx_g_clock|Boşta düşmesi normal|Drops when idle, which is normal
+nx_g_clock|Şu an kaç MHz çalıştığı, boşta düşer|How many MHz it runs at now, drops when idle
 nx_g_memclock|Ekran belleğinin hızı|Speed of the video memory
 nx_g_power|Kartın elektrik tüketimi|Power the card draws
 nx_g_volt|Çipe verilen voltaj|Voltage of the chip
@@ -782,3 +776,25 @@ it_held|Basılı tutuluyor|Being held
 it_bad|Kendiliğinden çift basan tuşlar: {0}|Keys pressing twice on their own: {0}
 it_good|Çift basan tuş yok.|No key presses twice.
 it_wait|Bir tuşa bas…|Press a key…
+nn_c_load|İşlemci kullanımı|CPU load
+nn_c_clock|İşlemci hızı|CPU clock
+nn_c_pkg|İşlemci gücü|CPU power
+nn_c_temp|İşlemci sıcaklığı|CPU temperature
+nn_g_load|Ekran kartı kullanımı|GPU load
+nn_g_temp|Ekran kartı sıcaklığı|GPU temperature
+nn_g_clock|Ekran kartı hızı|GPU clock
+nn_g_power|Ekran kartı gücü|GPU power
+nn_g_volt|Ekran kartı voltajı|GPU voltage
+nn_g_fan|Ekran kartı fanı|GPU fan
+nn_m_load|RAM kullanımı|Memory load
+nn_m_used|Kullanılan RAM|Memory used
+nn_m_free|Boş RAM|Memory available
+nn_m_commit|Ayrılan bellek|Committed memory
+nn_d_active|Disk kullanımı|Disk activity
+nn_d_read|Okuma hızı|Read speed
+nn_d_write|Yazma hızı|Write speed
+nn_d_temp|Disk sıcaklığı|Disk temperature
+nn_n_down|İndirme hızı|Download speed
+nn_n_up|Yükleme hızı|Upload speed
+dl_title|Canlı disk değerleri|Live disk values
+dl_sub|Kullanım, okuma ve yazma hızı, sıcaklık|Activity, read and write speed, temperature

@@ -17,8 +17,9 @@ namespace Khub
         [DllImport("kernel32.dll")] static extern IntPtr GetCurrentThread();
         [DllImport("kernel32.dll")] static extern UIntPtr SetThreadAffinityMask(IntPtr t, UIntPtr m);
         delegate int DOpen(out IntPtr h); delegate int DLoad(IntPtr h, byte[] b, IntPtr n); delegate int DExec(IntPtr h, [MarshalAs(UnmanagedType.LPStr)] string name, ulong[] i, IntPtr ni, ulong[] o, IntPtr no, out IntPtr ret); delegate int DClose(IntPtr h);
-        // Pinned release; the driver additionally checks the signature of the module itself
+        // Pinned releases; the driver additionally checks the signature of the module itself
         const string Url = "https://github.com/namazso/PawnIO.Modules/releases/download/0.2.12/release_0_2_12.zip", Sha = "09698897ce19b92f1043a2e322cfcf0b1fe823e0b576971b178a65244fb0af9d";
+        const string SetupUrl = "https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe", SetupSha = "1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032";
         static IntPtr handle; static DExec exec; static bool intel, tried; static double tjMax; static readonly object gate = new object(); public static string Error;
 
         static string Lib { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"PawnIO\PawnIOLib.dll"); } }
@@ -29,6 +30,27 @@ namespace Khub
         public static bool ModuleReady { get { return File.Exists(Module); } }
         public static bool Active { get { return handle != IntPtr.Zero; } }
 
+        /// Installs what is missing; needs administrator rights
+        public static void Install()
+        {
+            if (!DriverInstalled)
+            {
+                string dir = Path.Combine(Path.GetTempPath(), "KhubUpdate_" + Guid.NewGuid().ToString("N")), file = Path.Combine(dir, "PawnIO_setup.exe"); Directory.CreateDirectory(dir);
+                try
+                {
+                    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "Khub"; w.DownloadFile(SetupUrl, file); }
+                    // Keep the file open so it cannot be swapped between the check and the start
+                    using (FileStream hold = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    {
+                        using (SHA256 h = SHA256.Create()) if (BitConverter.ToString(h.ComputeHash(hold)).Replace("-", "").ToLowerInvariant() != SetupSha) throw new InvalidDataException(L.T("upd_hash"));
+                        using (System.Diagnostics.Process p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file, "-install -silent") { UseShellExecute = false })) if (!p.WaitForExit(90000)) throw new TimeoutException("PawnIO_setup");
+                    }
+                    if (!DriverInstalled) throw new FileNotFoundException("PawnIOLib.dll");
+                }
+                finally { try { Directory.Delete(dir, true); } catch { } }
+            }
+            if (!ModuleReady) Download(); lock (gate) { tried = false; Error = null; }
+        }
         public static void Download()
         {
             Directory.CreateDirectory(Dir); string zip = Path.Combine(Dir, "modules.zip");

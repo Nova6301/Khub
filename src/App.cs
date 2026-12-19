@@ -13,8 +13,8 @@ using System.Windows;
 [assembly: AssemblyTitle("Khub")]
 [assembly: AssemblyProduct("Khub")]
 [assembly: AssemblyDescription("PC cleanup, system info, sound, macro and auto clicker")]
-[assembly: AssemblyVersion("2.1.0.0")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyFileVersion("2.2.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
 [assembly: ThemeInfo(ResourceDictionaryLocation.None, ResourceDictionaryLocation.None)]
@@ -115,7 +115,7 @@ namespace Khub
             };
             app.SessionEnding += delegate { MainWindow.Exiting = true; };
             main = new MainWindow(args.Contains("--restart") ? Settings.Get("page", "11") : "11"); main.Window.Closed += delegate { app.Shutdown(); }; AutoStart.Repair(); ListenForShow(main);
-            if (args.Contains("--tray")) main.StartHidden(); else main.Window.Show();
+            if (args.Contains("--tray")) main.StartHidden(); else main.Window.Show(); if (Admin && args.Contains("--cputemp")) main.SetupTemp(true);
             app.Run(); return 0;
         }
 
@@ -123,12 +123,12 @@ namespace Khub
         public static void Reacquire() { Acquire(2000); }
 
         /// Reopens the app after a language change or to run as administrator.
-        public static void Restart(bool elevate)
+        public static void Restart(bool elevate, string extra = "")
         {
             mutex.ReleaseMutex();
             try
             {
-                ProcessStartInfo si = new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "--restart") { UseShellExecute = true };
+                ProcessStartInfo si = new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, ("--restart " + extra).Trim()) { UseShellExecute = true };
                 if (elevate) si.Verb = "runas";
                 Process.Start(si);
                 MainWindow.Exiting = true; Application.Current.Shutdown();

@@ -110,7 +110,7 @@ The F-key hotkeys can be changed in the app.
 - Some cleanup groups, SMART data of SATA disks and driver installation need administrator rights. The button is at the bottom left.
 - The overlay needs administrator rights to read FPS and works in windowed and borderless games. It may not be visible in exclusive full screen.
 - Stress tests heat up the PC and can crash an unstable or overclocked one. Save your work first. The load is somewhat lighter than tools that use AVX.
-- CPU temperature is optional. It needs [PawnIO](https://pawnio.eu/), a signed open source driver you install yourself, and administrator rights. Khub only reads with it. Reading on AMD processors is not tested yet.
+- CPU temperature is optional. Khub asks once, then installs [PawnIO](https://pawnio.eu/), a signed open source driver, from its official release, and needs administrator rights to read. Khub only reads with it. Reading on AMD processors is not tested yet.
 - AMD sensors are tested on a Radeon RX 6000 card. Its driver does not give the video memory temperature; Khub shows it only on cards whose driver does. NVIDIA sensors are supported but not tested yet.
 - Boosting needs a spare audio output, such as a monitor with audio or a virtual device.
 - To use the macro or auto clicker in a window that runs as administrator, run Khub as administrator too.

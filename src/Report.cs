@@ -34,7 +34,7 @@ namespace Khub
             if (d.Sensors.Count > 0)
             {
                 b.Append("<h2>" + e(L.T("n_sens")) + "</h2><table class=\"s\"><tr><th>" + e(L.T("sn_name")) + "</th><th>" + e(L.T("sn_now")) + "</th><th>" + e(L.T("sn_min")) + "</th><th>" + e(L.T("sn_max")) + "</th><th>" + e(L.T("sn_avg")) + "</th></tr>");
-                foreach (IGrouping<string, Sensor> g in d.Sensors.Where(x => !x.Name.StartsWith(L.T("sn_thread"))).GroupBy(x => x.Group)) { b.Append("<tr><th colspan=\"5\">" + e(g.Key) + "</th></tr>"); foreach (Sensor s in g) b.Append("<tr><td>" + e(s.Name) + "</td><td>" + e(s.Now) + "</td><td>" + e(s.Min) + "</td><td>" + e(s.Max) + "</td><td>" + e(s.Avg) + "</td></tr>"); } b.Append("</table>");
+                foreach (IGrouping<string, Sensor> g in d.Sensors.Where(x => !x.Name.StartsWith(L.T("sn_thread"))).GroupBy(x => x.Group)) { b.Append("<tr><th colspan=\"5\">" + e(g.Key) + "</th></tr>"); foreach (Sensor s in g) b.Append("<tr><td>" + e(s.Title) + "</td><td>" + e(s.Now) + "</td><td>" + e(s.Min) + "</td><td>" + e(s.Max) + "</td><td>" + e(s.Avg) + "</td></tr>"); } b.Append("</table>");
             }
             foreach (Section s in d.Sections) { b.Append("<h2>" + e(s.Title) + "</h2><table>"); foreach (Row r in s.All) b.Append("<tr><td>" + e(r.Key) + "</td><td>" + (hide && secret.Contains(r.Key.Trim()) || hide && secret.Contains(r.Key) ? "•••" : e(r.Value)) + "</td></tr>"); b.Append("</table>"); }
             b.Append("<p class=\"foot\">" + e(L.T("smart_note")) + "</p></main></body></html>"); return b.ToString();

@@ -57,15 +57,18 @@ namespace Khub
         void InitTests()
         {
             // ---- Sensors ----
-            ListView v = F<ListView>("NList"); ListCollectionView lv = new ListCollectionView(sensors); lv.Filter = x => !((Sensor)x).IsThread; lv.GroupDescriptions.Add(new PropertyGroupDescription("Group")); v.ItemsSource = lv;
+            ListView v = F<ListView>("NList"); ListCollectionView lv = new ListCollectionView(sensors); lv.Filter = x => !((Sensor)x).IsThread && !SensorHub.IsDisk(((Sensor)x).Group); lv.GroupDescriptions.Add(new PropertyGroupDescription("Group")); v.ItemsSource = lv;
             ListBox tl = F<ListBox>("NThreads"); tl.ItemsSource = threads; ScrollViewer page = F<ScrollViewer>("NScroll"); // the page scrolls as a whole
             foreach (Control inner in new Control[] { v, tl }) inner.PreviewMouseWheel += (s, e) => { page.ScrollToVerticalOffset(page.VerticalOffset - e.Delta / 2.0); e.Handled = true; };
             tl.SelectionChanged += delegate { if (tl.SelectedItem != null) v.SelectedItem = null; DrawGraph(); }; v.SelectionChanged += delegate { if (v.SelectedItem != null) tl.SelectedItem = null; };
             foreach (string k in new string[] { "cpu", "lv_ctemp", "s_gpu", "st_gputemp", "ram", "lv_vram", "sn_hot", "sn_memtemp" }) { bool heat = k == "lv_ctemp" || k == "st_gputemp" || k == "sn_hot" || k == "sn_memtemp"; live.Add(new LiveValue { Title = L.T(k), Lo = heat ? 20 : 0, Hi = heat ? 110 : 100 }); }
             foreach (string n in new string[] { "NLive", "TLive" }) { ItemsControl c = F<ItemsControl>(n); c.ItemsSource = live; c.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(delegate { SetupTemp(); })); }
             // The name column, which also holds the explanation, takes the space that is left
-            v.SizeChanged += delegate { ((GridView)v.View).Columns[0].Width = Math.Max(250, v.ActualWidth - 366); };
+            v.SizeChanged += delegate { Txt("NHead0").Width = ((GridView)v.View).Columns[0].Width = Math.Max(250, v.ActualWidth - 366); };
+            page.ScrollChanged += delegate { Show_("NHead", v.IsVisible && v.TranslatePoint(new Point(0, 0), page).Y < -4); };
             Slot.Sensors = F<FrameworkElement>("NThreadCard"); Slot.Stress = F<FrameworkElement>("TCoreCard"); ToggleButton open = F<ToggleButton>("NThreadOpen"); open.Checked += delegate { Show_("NThreadBody", true); }; open.Unchecked += delegate { Show_("NThreadBody", false); tl.SelectedItem = null; };
+            ListCollectionView dl = new ListCollectionView(sensors); dl.Filter = x => SensorHub.IsDisk(((Sensor)x).Group); dl.GroupDescriptions.Add(new PropertyGroupDescription("Group")); F<ItemsControl>("DLive").ItemsSource = dl;
+            ToggleButton dopen = F<ToggleButton>("DLiveOpen"); dopen.Checked += delegate { Show_("DLiveBody", true); }; dopen.Unchecked += delegate { Show_("DLiveBody", false); };
             ShowLive();
             v.SelectionChanged += delegate { DrawGraph(); }; Btn("NReset").Click += delegate { foreach (Sensor s in sensors) s.Reset(); }; Btn("NLog").Click += delegate { ToggleLog(); }; F<Canvas>("NGraph").SizeChanged += delegate { DrawGraph(); };
             // ---- Load tests ----
@@ -100,27 +103,23 @@ namespace Khub
             foreach (StressCard c in list) if (!c.Test.Running && c.Can) { c.Configure(c); c.Stopped = null; c.Test.Start(); c.Refresh(); }
         }
         int cpuHot;
-        DateTime driverWait;
         void InitTemp() { Btn("NTemp").Click += delegate { SetupTemp(); }; TempState(); }
-        void TempState() { bool on = CpuTemp.Active || Demo; Show_("NTemp", !on); Txt("NInfo").Text = L.T("sn_hint") + (on ? "" : " " + L.T(!CpuTemp.DriverInstalled ? "ct_s1" : !CpuTemp.ModuleReady ? "ct_s2" : !App.Admin ? "ct_s3" : "ct_s4")) + (CpuTemp.Error != null && App.Admin && !on ? " (" + CpuTemp.Error + ")" : ""); }
-        /// Walks through what is missing: driver, module, administrator rights
-        async void SetupTemp()
+        void TempState() { bool on = CpuTemp.Active || Demo; Show_("NTemp", !on); Txt("NInfo").Text = L.T("sn_hint") + (CpuTemp.Error != null && App.Admin && !on ? " (" + CpuTemp.Error + ")" : ""); }
+        bool tempBusy;
+        /// Asks once, then does the rest: administrator rights, driver and module
+        public async void SetupTemp(bool agreed = false)
         {
-            if (!CpuTemp.DriverInstalled) { if (Ask(L.T("ct_driver"))) { Process_("https://pawnio.eu/"); driverWait = DateTime.UtcNow.AddMinutes(20); } return; }
-            if (!CpuTemp.ModuleReady)
-            {
-                if (!Ask(L.T("ct_module") + (App.Admin ? "" : "\n\n" + L.T("ct_then")))) return; Btn("NTemp").IsEnabled = false; string err = null; try { await Task.Run(() => CpuTemp.Download()); } catch (Exception e) { err = e.Message; }
-                Btn("NTemp").IsEnabled = true; TempState(); if (err != null) { Warn(err); return; } if (!App.Admin) { Persist(); App.Restart(true); return; }
-            }
-            else if (!App.Admin) { if (Ask(L.T("ct_admin"))) { Persist(); App.Restart(true); } return; }
-            List<double> t = await Task.Run(() => CpuTemp.Read()); TempState(); if (t.Count == 0) Warn(Fmt("ct_fail", CpuTemp.Error ?? "?"));
+            if (tempBusy) return; bool ready = CpuTemp.DriverInstalled && CpuTemp.ModuleReady; if (!ready && !agreed && !Ask(L.T("ct_ask"))) return;
+            if (!App.Admin) { Persist(); App.Restart(true, "--cputemp"); return; }
+            tempBusy = true; Btn("NTemp").IsEnabled = false; ShowLive(); string err = null; List<double> t = new List<double>();
+            try { t = await Task.Run(() => { CpuTemp.Install(); return CpuTemp.Read(); }); } catch (Exception e) { err = e.Message; }
+            tempBusy = false; Btn("NTemp").IsEnabled = true; TempState(); ShowLive(); if (t.Count == 0) Warn(Fmt("ct_fail", err ?? CpuTemp.Error ?? "?"));
         }
         bool StressRunning { get { return stress != null && stress.Any(c => c.Test.Running); } }
         void TestTick()
         {
             InputTick(); bool run = StressRunning;
-            if (driverWait > DateTime.UtcNow && CpuTemp.DriverInstalled) { driverWait = DateTime.MinValue; TempState(); SetupTemp(); } // carries on once the driver has been installed
-            if ((pages[12].IsVisible || pages[13].IsVisible || run || sensorLog != null) && !Demo && !polling && (DateTime.UtcNow - lastPoll).TotalMilliseconds > 950) PollSensors();
+            if ((pages[12].IsVisible || pages[13].IsVisible || pages[4].IsVisible && Checked("DLiveOpen") || run || sensorLog != null) && !Demo && !polling && (DateTime.UtcNow - lastPoll).TotalMilliseconds > 950) PollSensors();
             if (Demo || !(pages[13].IsVisible || run || stress.Any(c => c.Was)) || tick % 3 != 0) return;
             int[] limits = { 5, 15, 30, 60, int.MaxValue }; int limit = limits[Math.Max(0, Cmb("TLimit").SelectedIndex)];
             foreach (StressCard c in stress)
@@ -157,7 +156,7 @@ namespace Khub
             bool first = SensorHub.RamLoad <= 0; string used; SysInfo.Ram(out used); if (Demo) used = "14.7 GB / 32.0 GB";
             live[0].Set(first ? "—" : pct(SensorHub.CpuLoad), join(ghz(SensorHub.CpuMhz), w(SensorHub.CpuWatts)), text); live[2].Set(first ? "—" : pct(SensorHub.GpuLoad), join(ghz(SensorHub.GpuMhz), w(SensorHub.GpuWatts)), text); live[4].Set(first ? "—" : pct(SensorHub.RamLoad), used, text);
             live[5].Set(SensorHub.VramTotal > 0 && SensorHub.VramUsed > 0 ? pct(Math.Min(100, 100 * SensorHub.VramUsed / SensorHub.VramTotal)) : "—", SensorHub.VramUsed > 0 ? Util.Size((long)SensorHub.VramUsed) + (SensorHub.VramTotal > 0 ? " / " + Util.Size((long)SensorHub.VramTotal) : "") : "", text);
-            if (SensorHub.CpuTempC > 0) temp(1, SensorHub.CpuTempC, SensorHub.CpuCoreC > 0 ? Fmt("lv_core", SensorHub.CpuCoreC.ToString("0")) : "", 85, 95); else live[1].Set("—", "", text, !CpuTemp.Active);
+            if (SensorHub.CpuTempC > 0) temp(1, SensorHub.CpuTempC, SensorHub.CpuCoreC > 0 ? Fmt("lv_core", SensorHub.CpuCoreC.ToString("0")) : "", 85, 95); else live[1].Set("—", tempBusy ? L.T("ct_busy") : "", text, !CpuTemp.Active && !tempBusy);
             temp(3, SensorHub.GpuTemp, L.T("lv_gavg"), 80, 90); temp(6, SensorHub.GpuHot, L.T("lv_ghot"), 95, 105); temp(7, SensorHub.GpuMemTemp, L.T("lv_gmem"), 90, 100);
         }
         void ShowThreads()
@@ -186,7 +185,7 @@ namespace Khub
             Canvas c = F<Canvas>("NGraph"); ThreadTile tile = F<ListBox>("NThreads").SelectedItem as ThreadTile; Sensor s = tile != null ? tile.Load : F<ListView>("NList").SelectedItem as Sensor; c.Children.Clear(); F<FrameworkElement>("NGraphCard").Visibility = s == null ? Visibility.Collapsed : Visibility.Visible; if (s == null || s.History.Count < 2 || c.ActualWidth < 10) return;
             double lo = s.History.Min(), hi = s.History.Max(); if (s.Unit == "%") { lo = 0; hi = 100; } if (hi - lo < 1e-6) { hi += 1; lo -= 1; } int n = s.History.Count; double w = c.ActualWidth, h = c.ActualHeight;
             PointCollection p = new PointCollection(s.History.Select((v, i) => new Point(w * i / (n - 1), h - 4 - (h - 8) * (v - lo) / (hi - lo)))); PointCollection area = new PointCollection(p); area.Add(new Point(w, h)); area.Add(new Point(0, h));
-            c.Children.Add(new System.Windows.Shapes.Polygon { Points = area, Fill = new SolidColorBrush(Color.FromArgb(50, 110, 92, 240)) }); c.Children.Add(new System.Windows.Shapes.Polyline { Points = p, Stroke = (Brush)Window.FindResource("AccentText"), StrokeThickness = 2 }); Txt("NGraphT").Text = s.Group + " · " + s.Name + "   " + s.Now;
+            c.Children.Add(new System.Windows.Shapes.Polygon { Points = area, Fill = new SolidColorBrush(Color.FromArgb(50, 110, 92, 240)) }); c.Children.Add(new System.Windows.Shapes.Polyline { Points = p, Stroke = (Brush)Window.FindResource("AccentText"), StrokeThickness = 2 }); Txt("NGraphT").Text = s.Title + "   " + s.Now;
         }
         void StopTests()
         {

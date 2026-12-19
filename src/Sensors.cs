@@ -13,7 +13,9 @@ namespace Khub
     {
         public string Group { get; set; }
         public string Name { get; set; }
-        public string Unit; public bool IsThread;
+        public string Unit, Id; public bool IsThread;
+        /// Full name such as "CPU clock"; Name is the short one inside its group
+        public string Title { get { string t = Id == null ? null : L.T("nn_" + Id); return t == null || t[0] == '[' ? Name : t; } }
         /// What the value means, in plain words
         public string Note { get; set; }
         public string NoteVis { get { return string.IsNullOrEmpty(Note) ? "Collapsed" : "Visible"; } }
@@ -75,11 +77,13 @@ namespace Khub
         /// Group name to its kind: c processor, g graphics, m memory, d disk, n network
         internal static readonly Dictionary<string, string> Kinds = new Dictionary<string, string>(); static readonly HashSet<string> netSeen = new HashSet<string>();
         static readonly string[] noted = { "c_load", "c_clock", "c_pkg", "c_corew", "c_temp", "c_hotcore", "c_limit", "g_load", "g_temp", "g_hot", "g_memtemp", "g_clock", "g_memclock", "g_power", "g_volt", "g_fan", "g_vram", "g_vrampct", "m_load", "m_used", "m_free", "m_commit", "d_active", "d_read", "d_write", "d_temp", "n_down", "n_up" };
-        public static string Note(string group, string name)
+        public static string Note(string group, string name) { string id = IdOf(group, name); return id == null ? null : L.T("nx_" + id); }
+        public static string IdOf(string group, string name)
         {
             string kind; lock (Kinds) if (!Kinds.TryGetValue(group, out kind)) return null;
-            string id = noted.FirstOrDefault(x => x[0] == kind[0] && L.T(x == kind + "_temp" ? "r_temp" : "sn_" + x.Substring(2)) == name); return id == null ? null : L.T("nx_" + id);
+            return noted.FirstOrDefault(x => x[0] == kind[0] && L.T(x == kind + "_temp" ? "r_temp" : "sn_" + x.Substring(2)) == name);
         }
+        internal static bool IsDisk(string group) { string k; lock (Kinds) return Kinds.TryGetValue(group, out k) && k == "d"; }
         internal static bool IsCpu(string group) { string k; lock (Kinds) return group != null && Kinds.TryGetValue(group, out k) && k == "c"; }
         internal static void Kind(string group, string kind) { lock (Kinds) Kinds[group] = kind; }
         static void ReadVram(string gpu)
@@ -101,7 +105,7 @@ namespace Khub
         {
             foreach (object[] r in data)
             {
-                Sensor s = target.FirstOrDefault(x => x.Group == (string)r[0] && x.Name == (string)r[1]); if (s == null) target.Add(s = new Sensor { Group = (string)r[0], Name = (string)r[1], Unit = (string)r[2], IsThread = ((string)r[1]).StartsWith(L.T("sn_thread")), Note = Note((string)r[0], (string)r[1]) });
+                Sensor s = target.FirstOrDefault(x => x.Group == (string)r[0] && x.Name == (string)r[1]); if (s == null) target.Add(s = new Sensor { Group = (string)r[0], Name = (string)r[1], Unit = (string)r[2], IsThread = ((string)r[1]).StartsWith(L.T("sn_thread")), Note = Note((string)r[0], (string)r[1]), Id = IdOf((string)r[0], (string)r[1]) });
                 s.Add((double)r[3]);
             }
         }
