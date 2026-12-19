@@ -53,7 +53,7 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **Keyboard, mouse and sound:** every key and simultaneous presses, double-click faults, polling rate, CPS, left and right speaker, frequency sweep and microphone
 
 ### 🎧 Tools
-- **Game overlay:** FPS, 1% low, usage, temperature and power in a corner of the screen, without adding anything to the game
+- **Game overlay:** a live panel with FPS, frame time, 1% and 0.1% lows, GPU, CPU, memory and network values and six moving graphs, without adding anything to the game. Choose what it shows, its corner, size, darkness and refresh rate, or switch to a short list
 - **Sound:** play on several outputs at once, with separate volume and delay for each, and boost up to 500%
 - **Macro:** record the mouse and keyboard, then repeat at 0.1x to 10x speed
 - **Auto clicker:** any mouse button or key, up to 500 CPS, fixed point, click limit and hold mode
@@ -78,14 +78,16 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 | <img src="docs/sensors.png" alt="Sensors page"/> | <img src="docs/stress-tests.png" alt="Stress tests page"/> |
 | **Keyboard, mouse and sound** | **Motion test** |
 | <img src="docs/input-tests.png" alt="Keyboard, mouse and sound page"/> | <img src="docs/motion-test.png" alt="Motion test with three frame rates"/> |
-| **Benchmark** | **Game overlay** |
-| <img src="docs/benchmark.png" alt="Benchmark page"/> | <img src="docs/game-overlay.png" alt="Game overlay page"/> |
+| **Game overlay settings** | **Overlay panel** |
+| <img src="docs/game-overlay.png" alt="Game overlay page"/> | <img src="docs/overlay-panel.png" alt="The overlay with numbers and graphs" width="300"/> |
 | **Internet test** | **Display tests** |
 | <img src="docs/internet-test.png" alt="Internet test page"/> | <img src="docs/display-tests.png" alt="Display tests page"/> |
+| **Benchmark** | **Sound** |
+| <img src="docs/benchmark.png" alt="Benchmark page"/> | <img src="docs/sound.png" alt="Sound page"/> |
 | **Settings** | **Light theme** |
 | <img src="docs/settings.png" alt="Settings page"/> | <img src="docs/light-theme.png" alt="Overview page in the light theme"/> |
-| **Sound** | **Macro** |
-| <img src="docs/sound.png" alt="Sound page"/> | <img src="docs/macro.png" alt="Macro page"/> |
+| **Macro** | **Auto clicker** |
+| <img src="docs/macro.png" alt="Macro page"/> | <img src="docs/auto-clicker.png" alt="Auto clicker page"/> |
 
 ## 🚀 Getting started
 

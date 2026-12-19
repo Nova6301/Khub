@@ -599,12 +599,51 @@ og_nofps|Açık, ama FPS ölçülemiyor: yönetici izni gerekiyor.|On, but FPS c
 og_admin|Oyunların FPS değerini okumak için Windows yönetici izni istiyor. İzin vermezsen gösterge diğer değerleri yine gösterir.|Windows needs administrator rights to read the FPS of games. Without them the overlay still shows the other values.
 og_items|Gösterilecekler|What to show
 og_fps|FPS|FPS
-og_low|%1 düşük (en kötü anlar)|1% low (worst moments)
+og_low|Kare süresi, ortalama, en düşükler|Frame time, average, lows
 og_cpu|İşlemci kullanımı|CPU usage
 og_gpu|Ekran kartı kullanımı|GPU usage
 og_temp|Ekran kartı sıcaklığı|GPU temperature
 og_ram|Bellek kullanımı|Memory usage
-og_watt|Güç (işlemci + ekran kartı)|Power (CPU + GPU)
+og_watt|Güç (watt)|Power (watts)
+og_vram|Ekran kartı belleği|GPU memory
+og_fan|En sıcak nokta ve fan|Hot spot and fan
+og_core|En yoğun çekirdek|Busiest core
+og_net|İnternet hızı|Network speed
+og_clock|Saat hızları (MHz)|Clock speeds (MHz)
+og_time|Saat|Time of day
+og_graphs|Grafikler|Graphs
+og_gft|Kare süresi (takılmaları gösterir)|Frame time (shows stutters)
+og_gfps|FPS|FPS
+og_ggpu|Ekran kartı kullanımı|GPU usage
+og_gcpu|İşlemci kullanımı|CPU usage
+og_gclk|Ekran kartı hızı|GPU clock
+og_gtemp|Ekran kartı sıcaklığı|GPU temperature
+og_mode|Görünüm türü|Layout
+om_0|Ayrıntılı panel|Detailed panel
+om_1|Sade liste|Simple list
+og_rate|Sayıların yenilenmesi|Number refresh
+or_0|Saniyede 2|2 per second
+or_1|Saniyede 5|5 per second
+or_2|Saniyede 10|10 per second
+og_back|Arka plan koyuluğu|Background darkness
+og_game|Örnek Oyun|Sample Game
+og_ms|Kare|Frame
+og_avg|Ortalama|Average
+og_low1|%1 düşük|1% low
+og_low01|%0,1 düşük|0.1% low
+om_gpu|GPU|GPU
+om_vram|VRAM|VRAM
+om_fan|Nokta/fan|Spot/fan
+om_cpu|CPU|CPU
+om_core|Çekirdek|Core
+om_ram|RAM|RAM
+om_net|Ağ|Net
+ot_gft|Kare süresi|Frame time
+ot_gfps|FPS|FPS
+ot_ggpu|GPU|GPU
+ot_gcpu|CPU|CPU
+ot_gclk|GPU hızı|GPU clock
+ot_gtemp|GPU sıcaklığı|GPU temp
 on_fps|FPS|FPS
 on_low|%1 düşük|1% low
 on_cpu|İşlemci|CPU
