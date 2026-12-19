@@ -65,8 +65,8 @@ namespace Khub
             lock (gate)
             {
                 if (!Open()) return r; ulong v;
-                if (!intel) { if (Call("ioctl_read_smn", 0x59800, out v)) { double t = FromAmd(v); if (t > 0 && t < 130) r.Add(t); } return r; }
-                if (!Call("ioctl_read_msr", 0x1B1, out v)) return r; double p = FromIntel(v, tjMax); if (p <= 0 || p > 130) return r; r.Add(p); UIntPtr old = UIntPtr.Zero;
+                if (!intel) { if (Call("ioctl_read_smn", 0x59800, out v) && v != 0) { double t = FromAmd(v); if (t > 0 && t < 130) r.Add(t); } return r; }
+                if (!Call("ioctl_read_msr", 0x1B1, out v)) return r; if (v == 0) { Error = "no sensor"; return r; }/* virtual machines answer with zero */ double p = FromIntel(v, tjMax); if (p <= 0 || p > 130) return r; r.Add(p); UIntPtr old = UIntPtr.Zero;
                 try { for (int i = 0; i < Math.Min(64, Environment.ProcessorCount); i++) { UIntPtr o = SetThreadAffinityMask(GetCurrentThread(), new UIntPtr(1UL << i)); if (o == UIntPtr.Zero) continue; if (old == UIntPtr.Zero) old = o; if (Call("ioctl_read_msr", 0x19C, out v) && (v & 0x80000000) != 0) r.Add(FromIntel(v, tjMax)); else r.Add(double.NaN); } }
                 finally { if (old != UIntPtr.Zero) SetThreadAffinityMask(GetCurrentThread(), old); }
                 return r;

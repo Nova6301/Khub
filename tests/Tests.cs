@@ -218,7 +218,7 @@ namespace Khub
         static void TempTest()
         {
             Note("driver " + CpuTemp.DriverInstalled + ", admin " + App.Admin); CpuTemp.Download(); Ok(CpuTemp.ModuleReady, "module downloaded and verified"); if (!App.Admin || !CpuTemp.DriverInstalled) return;
-            List<double> t = CpuTemp.Read(); Note("active " + CpuTemp.Active + ", error " + CpuTemp.Error + ", values " + string.Join(" ", t)); Ok(CpuTemp.Active, "driver opened and module loaded");
+            List<double> t = CpuTemp.Read(); Note("active " + CpuTemp.Active + ", error " + CpuTemp.Error + ", values " + string.Join(" ", t)); Ok(CpuTemp.Active, "driver opened and module loaded"); if (Ci) Ok(t.Count == 0, "virtual machine without a sensor gives no temperature");
         }
         static void BenchTests()
         {

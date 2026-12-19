@@ -80,6 +80,8 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 | <img src="docs/input-tests.png" alt="Keyboard, mouse and sound page"/> | <img src="docs/motion-test.png" alt="Motion test with three frame rates"/> |
 | **Benchmark** | **Game overlay** |
 | <img src="docs/benchmark.png" alt="Benchmark page"/> | <img src="docs/game-overlay.png" alt="Game overlay page"/> |
+| **Internet test** | **Display tests** |
+| <img src="docs/internet-test.png" alt="Internet test page"/> | <img src="docs/display-tests.png" alt="Display tests page"/> |
 | **Settings** | **Light theme** |
 | <img src="docs/settings.png" alt="Settings page"/> | <img src="docs/light-theme.png" alt="Overview page in the light theme"/> |
 | **Sound** | **Macro** |
