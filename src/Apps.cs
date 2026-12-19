@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Win32;
+
+namespace Khub
+{
+    public class AppItem : Notify
+    {
+        public string Name { get; set; }
+        public string Publisher { get; set; }
+        public string Version { get; set; }
+        public string Location { get; set; }
+        public string Uninstall { get; set; }
+        public string Package { get; set; }
+        public string Kind { get { return Package != null ? L.T("k_store") : L.T("k_desktop"); } }
+        long size;
+        public long Size { get { return size; } set { size = value; Raise("Size"); Raise("SizeText"); } }
+        public string SizeText { get { return size > 0 ? Util.Size(size) : "—"; } }
+    }
+
+    internal static class Apps
+    {
+        public static List<AppItem> List()
+        {
+            List<AppItem> r = new List<AppItem>();
+            const string key = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+            Read(r, RegistryHive.LocalMachine, RegistryView.Registry64, key);
+            Read(r, RegistryHive.LocalMachine, RegistryView.Registry32, key);
+            Read(r, RegistryHive.CurrentUser, RegistryView.Registry64, key);
+            r = r.GroupBy(a => a.Name + "|" + a.Version).Select(g => g.OrderByDescending(a => a.Location != null).First()).ToList();
+            try { r.AddRange(Store()); } catch { }
+            return r;
+        }
+        static string S(RegistryKey k, string n) { return (Convert.ToString(k.GetValue(n)) ?? "").Trim(); }
+
+        static void Read(List<AppItem> r, RegistryHive hive, RegistryView view, string path)
+        {
+            using (RegistryKey b = RegistryKey.OpenBaseKey(hive, view))
+            using (RegistryKey root = b.OpenSubKey(path))
+            {
+                if (root == null) return;
+                foreach (string n in root.GetSubKeyNames())
+                {
+                    try
+                    {
+                        using (RegistryKey k = root.OpenSubKey(n))
+                        {
+                            string name = S(k, "DisplayName"), un = S(k, "UninstallString");
+                            if (name == "" || un == "" || S(k, "SystemComponent") == "1" || S(k, "ParentKeyName") != "") continue;
+                            long est; long.TryParse(S(k, "EstimatedSize"), out est);
+                            AppItem a = new AppItem { Name = name, Publisher = S(k, "Publisher"), Version = S(k, "DisplayVersion"), Uninstall = un, Size = est * 1024 };
+                            a.Location = Usable(S(k, "InstallLocation").Trim('"'));
+                            r.Add(a);
+                        }
+                    }
+                    catch { }
+                }
+            }
+        }
+        /// Kurulum yeri genel bir klasörse (C:\, Program Files...) boyutu yanlış çıkar; kullanma.
+        static string Usable(string p)
+        {
+            try
+            {
+                if (p == "" || !Path.IsPathRooted(p)) return null;
+                p = Path.GetFullPath(p).TrimEnd('\\');
+                if (p.Length < 4 || !Directory.Exists(p)) return null;
+                foreach (Environment.SpecialFolder f in new Environment.SpecialFolder[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.System,
+                    Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.UserProfile,
+                    Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.CommonApplicationData })
+                {
+                    string s = Environment.GetFolderPath(f);
+                    if (s.Equals(p, StringComparison.OrdinalIgnoreCase) || s.StartsWith(p + "\\", StringComparison.OrdinalIgnoreCase)) return null;
+                }
+                return p;
+            }
+            catch { return null; }
+        }
+        static IEnumerable<AppItem> Store()
+        {
+            string o = PowerShell("[Console]::OutputEncoding=[Text.Encoding]::UTF8; $s=@{}; Get-StartApps | % { $i=$_.AppID.IndexOf('!'); if($i -gt 0){ $s[$_.AppID.Substring(0,$i)]=$_.Name } }; " +
+                "Get-AppxPackage | ? { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -ne 'System' -and $s[$_.PackageFamilyName] } | " +
+                "% { $_.PackageFullName + '|' + $s[$_.PackageFamilyName] + '|' + $_.Version + '|' + $_.InstallLocation + '|' + $_.Publisher }");
+            List<AppItem> r = new List<AppItem>();
+            foreach (string line in o.Split('\n'))
+            {
+                string[] p = line.Trim().Split('|');
+                if (p.Length < 5) continue;
+                Match m = Regex.Match(p[4], "O=\"?([^\",]+)");
+                if (!m.Success) m = Regex.Match(p[4], "CN=\"?([^\",]+)");
+                r.Add(new AppItem { Package = p[0], Name = p[1], Version = p[2], Location = p[3] == "" ? null : p[3], Publisher = m.Groups[1].Value });
+            }
+            return r;
+        }
+        static string PowerShell(string cmd)
+        {
+            ProcessStartInfo si = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+                "-NoProfile -NonInteractive -Command \"" + cmd + "\"");
+            si.UseShellExecute = false; si.CreateNoWindow = true; si.RedirectStandardOutput = true; si.StandardOutputEncoding = Encoding.UTF8;
+            using (Process p = Process.Start(si)) { string o = p.StandardOutput.ReadToEnd(); p.WaitForExit(); return o; }
+        }
+
+        public static void Measure(List<AppItem> apps, CancellationToken ct)
+        {
+            try
+            {
+                Parallel.ForEach(apps.Where(a => a.Location != null), new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, a =>
+                {
+                    long s = Util.DirSize(a.Location, ct);
+                    if (s > 0 && !ct.IsCancellationRequested) a.Size = s;
+                });
+            }
+            catch (OperationCanceledException) { }
+        }
+
+        /// Uygulamanın kendi kaldırıcısını başlatır ve bitmesini bekler.
+        public static void Remove(AppItem a)
+        {
+            if (a.Package != null)
+            {
+                if (!Regex.IsMatch(a.Package, @"^[\w\.\-~]+$")) throw new InvalidOperationException(a.Package);
+                PowerShell("Remove-AppxPackage -Package '" + a.Package + "'");
+                return;
+            }
+            string exe, args; Split(a.Uninstall, out exe, out args);
+            if (Path.GetFileNameWithoutExtension(exe).Equals("msiexec", StringComparison.OrdinalIgnoreCase))
+                args = Regex.Replace(args, @"/I\s*\{", "/X{", RegexOptions.IgnoreCase);
+            using (Process p = Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = true }))
+                if (p != null) p.WaitForExit();
+        }
+        public static void Split(string cmd, out string exe, out string args)
+        {
+            cmd = Environment.ExpandEnvironmentVariables(cmd.Trim());
+            if (cmd.StartsWith("\""))
+            {
+                int e = cmd.IndexOf('"', 1); if (e < 0) e = cmd.Length;
+                exe = cmd.Substring(1, e - 1); args = e < cmd.Length ? cmd.Substring(e + 1).Trim() : ""; return;
+            }
+            // Tırnaksız ve boşluklu yollar: gerçekten var olan ilk .exe'yi bul
+            foreach (Match m in Regex.Matches(cmd, @"\.exe(?=\s|$)", RegexOptions.IgnoreCase))
+            {
+                string c = cmd.Substring(0, m.Index + 4);
+                if (File.Exists(c)) { exe = c; args = cmd.Substring(m.Index + 4).Trim(); return; }
+            }
+            int i = cmd.IndexOf(' ');
+            exe = i < 0 ? cmd : cmd.Substring(0, i); args = i < 0 ? "" : cmd.Substring(i + 1).Trim();
+        }
+    }
+}
