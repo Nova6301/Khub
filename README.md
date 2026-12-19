@@ -53,8 +53,12 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **Macro:** record the mouse and keyboard, then repeat at 0.1x to 10x speed
 - **Auto clicker:** any mouse button or key, up to 500 CPS, fixed point, click limit and hold mode
 
-### 🔄 Updates
-- Khub tells you when a new version is out and installs it with one click
+### ⚙️ Settings and reports
+- **Reports:** a PDF or HTML file with system info, disk health, sensors and test results; serial numbers, addresses and names can be hidden
+- **History:** what Khub cleaned, deleted, closed or changed, with undo for startup apps
+- **Alerts:** drive almost full, poor disk health or a hot graphics card
+- **Themes and background mode:** dark, light or same as Windows, start with Windows, stay in the notification area
+- **Updates:** Khub tells you when a new version is out and installs it with one click
 
 ## 📸 Screenshots
 
@@ -69,6 +73,8 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 | <img src="docs/sensors.png" alt="Sensors page"/> | <img src="docs/stress-tests.png" alt="Stress tests page"/> |
 | **Keyboard, mouse and sound** | **Motion test** |
 | <img src="docs/input-tests.png" alt="Keyboard, mouse and sound page"/> | <img src="docs/motion-test.png" alt="Motion test with three frame rates"/> |
+| **Settings** | **Light theme** |
+| <img src="docs/settings.png" alt="Settings page"/> | <img src="docs/light-theme.png" alt="Overview page in the light theme"/> |
 | **Sound** | **Macro** |
 | <img src="docs/sound.png" alt="Sound page"/> | <img src="docs/macro.png" alt="Macro page"/> |
 
@@ -99,7 +105,7 @@ All hotkeys can be changed in the app.
 
 ## 🔒 Privacy
 
-Khub has no account, ads or telemetry. It asks GitHub for the latest version every 10 minutes while it is open and contacts Windows Update when you open the Drivers page. The system report you can copy includes IP, MAC and serial numbers, so check it before sharing.
+Khub has no account, ads or telemetry. It asks GitHub for the latest version every 10 minutes while it is open, which you can turn off in Settings, and contacts Windows Update when you open the Drivers page. Error logs stay on your PC. The text from "Copy report" includes IP, MAC and serial numbers; use "Create report" to hide them.
 
 ## 🛠️ Build from source
 

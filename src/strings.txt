@@ -529,3 +529,64 @@ it_mic|Mikrofonu dinle|Test microphone
 it_play|Son 5 saniyeyi çal|Play last 5 seconds
 it_micnote|Ses yalnızca bellekte tutulur, kaydedilmez ve gönderilmez.|Sound stays in memory only; it is not saved or sent.
 it_nomic|Mikrofon bulunamadı.|No microphone found.
+n_set|Ayarlar|Settings
+se_general|Genel|General
+se_history|Geçmiş|History
+se_about|Hakkında|About
+se_look|Görünüm|Appearance
+se_theme|Tema (değişince Khub yeniden açılır)|Theme (Khub reopens when you change it)
+se_dark|Koyu|Dark
+se_light|Açık|Light
+se_system|Windows ile aynı|Same as Windows
+se_behave|Çalışma|Behaviour
+se_auto|Windows ile başlat|Start with Windows
+se_auto_s|Pencere açılmadan görev çubuğunda başlar.|Starts in the notification area without opening the window.
+se_tray|Kapatınca arka planda kalsın|Keep running when closed
+se_tray_s|Kapat düğmesi Khub'ı görev çubuğu simgesine küçültür. Tamamen kapatmak için simgeye sağ tıkla.|The close button hides Khub in the notification area. Right-click the icon to exit.
+se_upd|Güncellemeleri kendiliğinden denetle|Check for updates automatically
+se_upd_s|Khub açıkken 10 dakikada bir GitHub'a bakar.|Asks GitHub every 10 minutes while Khub is open.
+se_alerts|Uyarılar|Alerts
+se_adisk|Disk dolmak üzereyse|Drive almost full
+se_adisk_s|Boş yer %10'un altına inince, haftada en çok bir kez.|When free space drops below 10%, at most once a week.
+se_ahealth|Disk sağlığı düşükse|Poor disk health
+se_ahealth_s|SMART sağlığı %80'in altındaysa ya da Windows arıza bildiriyorsa.|When SMART health is below 80% or Windows reports a fault.
+se_agpu|Ekran kartı çok ısınırsa|Graphics card too hot
+se_agpu_s|90 °C ve üzerinde. AMD ve NVIDIA kartlarda çalışır.|At 90 °C or more. Works with AMD and NVIDIA cards.
+se_about_s|Windows için temizlik, test ve araç kutusu. Hesap, reklam ve veri toplama yok.|Cleanup, tests and tools for Windows. No account, ads or data collection.
+se_issue|Sorun bildir|Report a problem
+se_logs|Hata kayıtları|Error logs
+se_logs_s|Bir hata olursa nedeni yalnızca bu bilgisayara yazılır; hiçbir yere gönderilmez. Sorun bildirirken dosyayı ekleyebilirsin.|When something fails, the reason is written to this PC only and never sent. You can attach the file when reporting a problem.
+se_openlogs|Kayıt klasörünü aç|Open log folder
+se_crashes|{0} hata kaydı var.|{0} error logs.
+se_error|Bir şeyler ters gitti: {0}\n\nAyrıntılar hata kayıtlarına yazıldı (Ayarlar > Hakkında).|Something went wrong: {0}\n\nDetails were saved to the error logs (Settings > About).
+se_crashed|Khub geçen sefer beklenmedik şekilde kapandı. Hata kaydını görmek için tıkla.|Khub closed unexpectedly last time. Click to see the error log.
+tr_open|Khub'ı aç|Open Khub
+tr_exit|Çıkış|Exit
+tr_hint|Khub arka planda çalışmaya devam ediyor. Kapatmak için simgeye sağ tıkla.|Khub keeps running in the background. Right-click the icon to exit.
+hy_sub|Khub'ın bu bilgisayarda yaptığı değişiklikler ve test sonuçları.|Changes Khub made on this PC and test results.
+hy_empty|Henüz kayıt yok.|Nothing here yet.
+hy_clear|Geçmişi temizle|Clear history
+hy_clearask|Geçmişteki bütün kayıtlar silinsin mi? Yapılan değişiklikler etkilenmez.|Delete all history entries? The changes themselves are not affected.
+hy_undo|Geri al|Undo
+hy_fail|Geri alınamadı. Yönetici izni gerekebilir.|Could not be undone. Administrator rights may be needed.
+hy_clean|Temizlik|Cleanup
+hy_delete|Silme|Deleted
+hy_uninstall|Kaldırma|Uninstall
+hy_close|Program kapatma|Closed programs
+hy_startup|Açılış programı|Startup app
+hy_driver|Sürücü|Driver
+hy_test|Test|Test
+rp_make|Rapor oluştur…|Create report…
+rp_busy|Hazırlanıyor…|Preparing…
+rp_title|Bilgisayar raporu|PC report
+rp_hidden|kişisel bilgiler gizli|personal details hidden
+rp_tests|Test sonuçları|Test results
+rp_notests|Henüz test yapılmamış.|No tests have been run yet.
+rp_hide|Seri numaraları, IP ve MAC adresleri, bilgisayar ve kullanıcı adı gizlensin mi?\n\nRaporu başkasıyla paylaşacaksan "Devam et" de. "Vazgeç" dersen rapor bu bilgilerle hazırlanır.|Hide serial numbers, IP and MAC addresses, computer and user name?\n\nChoose "Continue" if you will share the report. "Cancel" creates it with these details.
+rp_noedge|PDF için Microsoft Edge gerekiyor. HTML olarak kaydedebilirsin.|PDF needs Microsoft Edge. You can save as HTML instead.
+rp_pdffail|PDF oluşturulamadı. HTML olarak kaydedebilirsin.|The PDF could not be created. You can save as HTML instead.
+al_disk_t|{0} diski dolmak üzere|Drive {0} is almost full
+al_disk_s|{0} boş yer kaldı. Neyin yer kapladığını görmek için tıkla.|{0} left. Click to see what takes the space.
+al_health_t|Disk sağlığı: {0}|Disk health: {0}
+al_gpu_t|Ekran kartı {0} °C|Graphics card at {0} °C
+al_gpu_s|Kart çok ısındı. Fanları ve hava akışını kontrol et.|The card is very hot. Check the fans and airflow.

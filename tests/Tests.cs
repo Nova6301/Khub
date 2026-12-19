@@ -28,7 +28,7 @@ namespace Khub
             try
             {
                 string mode = args.Length > 0 ? args[0] : "unit";
-                if (mode == "unit") { CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); MacroFile(tmp); UpdateTests(tmp); }
+                if (mode == "unit") { if (args.Length > 1) ReportCopy = args[1]; CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); MacroFile(tmp); PrefTests(tmp); UpdateTests(tmp); }
                 else if (mode == "sound") SoundTest();
                 else if (mode == "guard") GuardTest(args[1], tmp);
                 else if (mode == "multi") MultiTest();
@@ -197,6 +197,19 @@ namespace Khub
             for (int k = 0; k + 4800 <= got.Count; k += 4800) { double re = 0, im = 0; for (int i = 0; i < 4800; i++) { double w = 2 * Math.PI * 1000 * i / lr; re += got[k + i] * Math.Cos(w); im += got[k + i] * Math.Sin(w); } a.Add(2 * Math.Sqrt(re * re + im * im) / 4800); }
             a.Sort(); return a.Count == 0 ? 0 : a[a.Count / 2];
         }
+        static void PrefTests(string tmp)
+        {
+            History.Clear(); History.Add("clean", "a\tb\nc", ""); History.Add("test", "CPU", "!"); List<HistoryItem> h = History.Read(); Ok(h.Count == 2 && h[0].Type == "test" && h[1].Text == "a b · c", "history: order and separators"); for (int i = 0; i < 510; i++) History.Add("close", "x" + i, ""); Ok(History.Read().Count == 500, "history: capped at 500");
+            StartItem it = new StartItem { Name = "KhubTest", Key = "KhubTest", Approved = @"Software\KhubTest", on = true }; it.On = false; HistoryItem u = History.Read()[0]; bool undone = History.Undo(u); using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\KhubTest")) Ok(u.UndoVis == "Visible" && undone && ((byte[])k.GetValue("KhubTest"))[0] == 2, "history: startup change undone"); Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\KhubTest"); History.Clear();
+            string me = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); string f = CrashLog.Write(new InvalidOperationException("boom " + me + @"\x.txt"), "test"); string c = File.ReadAllText(f); Ok(c.Contains("boom %USERPROFILE%") && !c.Contains(me) && CrashLog.Count == 1, "crash log: written without the user name");
+            DateTime n = new DateTime(2026, 1, 10); Ok(MainWindow.Due("seen_x", n, 7) && !MainWindow.Due("seen_x", n.AddDays(6), 7) && MainWindow.Due("seen_x", n.AddDays(8), 7), "alerts: once a week");
+            Settings.Set("theme", "light"); string x = Theme.Apply(App.Resource("MainWindow.xaml")); Ok(!x.Contains("#0F1116") && !x.Contains("#171A21") && x.Contains("Foreground=\"#0B0D11\""), "light theme replaces the palette"); Settings.Set("theme", "dark");
+            Report.Data d = new Report.Data { Tiles = SysInfo.Summary(), Sections = SysInfo.Quick(), Disks = SysInfo.Disks(), Sensors = new List<Sensor>(), Tests = new List<HistoryItem> { new HistoryItem { When = n, Type = "test", Text = "CPU <b> ok" } } }; string a = Report.Html(d, true), b = Report.Html(d, false);
+            List<string> ips = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().Where(i => i.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up && i.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback).SelectMany(i => i.GetIPProperties().UnicastAddresses.Select(y => y.Address.ToString()).Concat(new string[] { BitConverter.ToString(i.GetPhysicalAddress().GetAddressBytes()) })).Where(y => y.Length > 4).ToList();
+            Ok(ips.Count > 0 && ips.All(y => !a.Contains(y)) && ips.All(y => b.Contains(y)) && !a.Contains(Environment.UserName) && !a.Contains(">" + Environment.MachineName + "<") && a.Contains("&lt;b&gt;"), "report: addresses and names hidden, text escaped");
+            string pdf = Path.Combine(tmp, "r.pdf"); Report.Pdf(a, pdf); Ok(File.Exists(pdf) && new FileInfo(pdf).Length > 10000 && File.ReadAllText(pdf).StartsWith("%PDF"), "report: PDF created (" + new FileInfo(pdf).Length / 1024 + " KB)"); if (ReportCopy != null) { File.Copy(pdf, ReportCopy, true); File.WriteAllText(ReportCopy + ".html", a); }
+        }
+        static string ReportCopy;
         static void MacroFile(string tmp)
         {
             MacroEngine m = new MacroEngine(); m.Events.Add(new MacroEvent { T = 1.5, Type = Ev.Move, A = -5, B = 7 }); m.Events.Add(new MacroEvent { T = 20, Type = Ev.KeyDown, A = 65, B = 30 }); m.Duration = 50;
@@ -214,7 +227,7 @@ namespace Khub
 
         static void Ui(string shots)
         {
-            App.LoadSettings(); L.Lang = 0; new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            App.LoadSettings(); L.Lang = 0; if (Environment.GetEnvironmentVariable("KHUB_LIGHT") == "1") Settings.Set("theme", "light"); new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             // Input tests use their own target window, so clicks only land there
             if (shots == null) { MacroTest(); ClickerTest(); return; }
             Directory.CreateDirectory(shots); MainWindow.TestMode = true; MainWindow mw = Open("11");
@@ -232,7 +245,7 @@ namespace Khub
             mw.Go(8); Pump(500); Shot(mw.Window, shots + @"\sound.png"); mw.Go(5); Pump(400); Shot(mw.Window, shots + @"\macro.png"); mw.Go(6); Pump(400); Shot(mw.Window, shots + @"\clicker.png");
             mw.Go(12); Pump(4500); Shot(mw.Window, shots + @"\sensors.png"); ListView nl = (ListView)mw.Window.FindName("NList"); List<Sensor> ss = nl.Items.Cast<Sensor>().ToList(); Ok(ss.Count > 20, "sensor count " + ss.Count);
             foreach (Sensor s in ss.Where(x => !x.Name.StartsWith("İş par"))) Console.WriteLine("     " + s.Group + " | " + s.Name + " = " + s.Now); Ok(ss.All(s => s.Unit != "%" || s.Value >= -0.01 && s.Value <= 130), "sensor percentages plausible");
-            mw.Go(13); Pump(1500); Shot(mw.Window, shots + @"\stress.png"); mw.Go(14); Pump(400); Shot(mw.Window, shots + @"\display.png"); mw.Go(15); Pump(600); Shot(mw.Window, shots + @"\input.png");
+            mw.Go(13); Pump(1500); Shot(mw.Window, shots + @"\stress.png"); mw.Go(14); Pump(400); Shot(mw.Window, shots + @"\display.png"); mw.Go(15); Pump(600); Shot(mw.Window, shots + @"\input.png"); mw.Go(16); Pump(400); Shot(mw.Window, shots + @"\settings.png"); ((RadioButton)mw.Window.FindName("PTab3")).IsChecked = true; Pump(300); Shot(mw.Window, shots + @"\about.png");
             foreach (DisplayMode m in new DisplayMode[] { DisplayMode.Motion, DisplayMode.Fixer, DisplayMode.Pixels })
             {
                 DispatcherTimer close = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(m == DisplayMode.Motion ? 2000 : 500) }; double ww = 0; close.Tick += delegate { close.Stop(); Window w = Window.GetWindow(DisplayWindow.Current); ww = w.ActualWidth; w.Close(); }; close.Start();

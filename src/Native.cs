@@ -87,6 +87,7 @@ namespace Khub
         [DllImport("kernel32.dll")] public static extern ulong GetTickCount64();
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int val, int size);
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int pid);
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
 
         public static readonly IntPtr Magic = new IntPtr(0x4B485542); // marks input sent by Khub

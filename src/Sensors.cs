@@ -60,6 +60,8 @@ namespace Khub
                 s.Add((double)r[3]);
             }
         }
+        /// Cheap check for the background alert
+        public static double GpuTempOnly() { lock (gate) { GpuTemp = 0; Action<string, string, string, double> none = delegate { }; if (!Adl.Read("", none)) Nvml.Read("", none); return double.IsNaN(GpuTemp) ? 0 : GpuTemp; } }
         static bool primed;
         public static List<object[]> Poll()
         {

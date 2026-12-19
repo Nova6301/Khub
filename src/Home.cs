@@ -37,7 +37,7 @@ namespace Khub
         static readonly int[] Order = { 11, 0, 10, 7, 1, 2, 3, 4, 9, 12, 13, 14, 15, 8, 5, 6 };
         const int HomePage = 11;
 
-        public void Go(int page) { F<ListBox>("Nav").SelectedIndex = Math.Max(0, Array.IndexOf(Order, page)); }
+        public void Go(int page) { if (page == SettingsPage) { F<ListBox>("Nav").SelectedIndex = -1; ShowPage(page); return; } F<ListBox>("Nav").SelectedIndex = Math.Max(0, Array.IndexOf(Order, page)); }
 
         void InitNav()
         {

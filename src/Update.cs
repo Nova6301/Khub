@@ -97,15 +97,15 @@ namespace Khub
             Txt("VerText").Text = "Khub " + Update.Current.ToString(3);
             Btn("UpdBtn").Click += delegate { DoUpdate(); };
             Btn("VerBtn").Click += async delegate { await CheckNow(true); };
-            Window.Loaded += delegate { CheckUpdate(); };
             // Also check when returning to Khub, but not repeatedly
-            Window.Activated += async delegate { if (!TestMode && lastCheck != default(DateTime) && (DateTime.UtcNow - lastCheck).TotalMinutes > 2) await CheckNow(false); };
+            Window.Activated += async delegate { if (!TestMode && Opt("autoupd", true) && lastCheck != default(DateTime) && (DateTime.UtcNow - lastCheck).TotalMinutes > 2) await CheckNow(false); };
         }
         /// Runs while Khub is open; no restart needed.
+        void StartChecks() { CheckUpdate(); if (!TestMode && CrashLog.LastRunCrashed()) Notify("Khub", L.T("se_crashed"), () => { Go(SettingsPage); Check("PTab3"); }); }
         async void CheckUpdate()
         {
             if (TestMode) return;
-            while (true) { await CheckNow(false); await Task.Delay(TimeSpan.FromMinutes(10)); }
+            while (true) { if (Opt("autoupd", true)) await CheckNow(false); await Task.Delay(TimeSpan.FromMinutes(10)); }
         }
         async Task CheckNow(bool manual)
         {
@@ -119,7 +119,7 @@ namespace Khub
                 if (newer && !updating && (update == null || r.Version > update.Version))
                 {
                     update = r; Txt("UpdText").Text = Fmt("upd_ready", r.Version.ToString(3)); F<FrameworkElement>("UpdCard").Visibility = Visibility.Visible;
-                    if (!Window.IsActive) Notify(Fmt("upd_ready", r.Version.ToString(3)));
+                    if (!Window.IsActive) Notify(Fmt("upd_ready", r.Version.ToString(3)), L.T("upd_toast"), null);
                 }
             }
             catch { result = L.T("upd_offline"); } // stay silent when offline during automatic checks
@@ -130,22 +130,7 @@ namespace Khub
                 Txt("VerText").Text = "Khub " + Update.Current.ToString(3); Btn("VerBtn").IsEnabled = true;
             }
         }
-        bool checking; DateTime lastCheck; System.Windows.Forms.NotifyIcon tray;
-        /// Only when the window is not in front: shows a Windows notification, a click brings Khub forward.
-        void Notify(string text)
-        {
-            try
-            {
-                if (tray == null)
-                {
-                    tray = new System.Windows.Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location), Text = "Khub" };
-                    EventHandler open = delegate { if (Window.WindowState == WindowState.Minimized) Window.WindowState = WindowState.Normal; Window.Activate(); };
-                    tray.BalloonTipClicked += open; tray.Click += open; Window.Activated += delegate { tray.Visible = false; }; Window.Closed += delegate { tray.Dispose(); };
-                }
-                tray.Visible = true; tray.ShowBalloonTip(10000, text, L.T("upd_toast"), System.Windows.Forms.ToolTipIcon.None);
-            }
-            catch { }
-        }
+        bool checking; DateTime lastCheck;
         async void DoUpdate()
         {
             if (updating || update == null) return;
@@ -155,7 +140,7 @@ namespace Khub
                 string dir = Path.Combine(Path.GetTempPath(), "KhubUpdate_" + Guid.NewGuid().ToString("N"));
                 string f = await Task.Run(() => Update.Download(r, dir, p => Window.Dispatcher.BeginInvoke((Action)(() => { if (updating) Txt("UpdText").Text = Fmt("upd_down", p); }))));
                 Txt("UpdText").Text = L.T("upd_apply"); Shutdown();
-                Update.Apply(f, r); Application.Current.Shutdown();
+                Update.Apply(f, r); Exiting = true; Application.Current.Shutdown();
             }
             catch (Exception e)
             {

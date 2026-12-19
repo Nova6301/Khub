@@ -217,7 +217,7 @@
         <Border x:Name="UpdCard" Visibility="Collapsed" Background="{StaticResource Raised}" CornerRadius="8" Padding="12" Margin="0,0,0,12"><StackPanel>
           <TextBlock x:Name="UpdText" TextWrapping="Wrap" Margin="0,0,0,10"/><Button x:Name="UpdBtn" Content="{{upd_btn}}" Style="{StaticResource Primary}"/></StackPanel></Border>
         <TextBlock x:Name="AdminText" Text="{{admin_on}}" Style="{StaticResource Dim}" Margin="12,0,0,10"/>
-        <Button x:Name="AdminBtn" Content="{{admin_btn}}" Margin="0,0,0,10"/>
+        <DockPanel Margin="0,0,0,10"><Button x:Name="SetBtn" DockPanel.Dock="Right" Padding="9,0" Margin="8,0,0,0" ToolTip="{{n_set}}"><TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15"/></Button><Button x:Name="AdminBtn" Content="{{admin_btn}}" Padding="6,0" FontSize="13"/></DockPanel>
                 <DockPanel><Border DockPanel.Dock="Right" Background="{StaticResource Raised}" CornerRadius="7" Padding="3"><StackPanel Orientation="Horizontal">
           <RadioButton x:Name="LangTr" GroupName="lang" Content="TR" Style="{StaticResource Seg}" ToolTip="Türkçe"/><RadioButton x:Name="LangEn" GroupName="lang" Content="EN" Style="{StaticResource Seg}" ToolTip="English"/></StackPanel></Border>
         <Button x:Name="VerBtn" Background="Transparent" Height="26" Padding="6,0" Margin="2,0,0,0" HorizontalAlignment="Left" ToolTip="{{upd_check}}"><StackPanel Orientation="Horizontal">
@@ -359,7 +359,7 @@
 
       <!-- System -->
       <DockPanel x:Name="P3" Visibility="Collapsed">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><Button x:Name="SCopy" DockPanel.Dock="Right" Content="{{copy}}"/><TextBlock Text="{{n_sys}}" Style="{StaticResource H1}"/></DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button x:Name="SCopy" Content="{{copy}}" Margin="0,0,10,0"/><Button x:Name="SReport" Content="{{rp_make}}" Style="{StaticResource Primary}"/></StackPanel><TextBlock Text="{{n_sys}}" Style="{StaticResource H1}"/></DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,14"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
           <StackPanel><DockPanel Margin="0,0,0,8"><TextBlock x:Name="SCpuT" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="{{cpu}}" Style="{StaticResource Dim}"/></DockPanel><ProgressBar x:Name="SCpu"/></StackPanel>
           <StackPanel Grid.Column="2"><DockPanel Margin="0,0,0,8"><TextBlock x:Name="SRamT" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="{{ram}}" Style="{StaticResource Dim}"/></DockPanel><ProgressBar x:Name="SRam"/></StackPanel>
@@ -455,7 +455,7 @@
 
       <!-- Stress tests -->
       <DockPanel x:Name="P13" Visibility="Collapsed">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="{{st_limit}}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox x:Name="TLimit" Width="120" Margin="0,0,10,0"/><Button x:Name="TPower" Content="{{st_power}}" Margin="0,0,10,0"/><Button x:Name="TStop" Content="{{st_stopall}}" IsEnabled="False"/></StackPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="{{st_limit}}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox x:Name="TLimit" Width="120" Margin="0,0,10,0"/><Button x:Name="TPower" Content="{{st_power}}" Margin="0,0,10,0"/><Button x:Name="TStop" Content="{{st_stopall}}" IsEnabled="False" Margin="0,0,10,0"/><Button x:Name="TReport" Content="{{rp_make}}"/></StackPanel>
           <TextBlock Text="{{n_stress}}" Style="{StaticResource H1}"/></DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="18,13" Margin="0,0,0,14"><UniformGrid Rows="1">
           <StackPanel Grid.Column="0"><TextBlock Text="{{cpu}}" Style="{StaticResource Dim}" FontSize="12.5"/><TextBlock x:Name="TsCpu" Text="—" FontSize="22" FontWeight="SemiBold"/><TextBlock x:Name="TsCpuS" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel>
@@ -494,6 +494,33 @@
             <StackPanel Orientation="Horizontal" Margin="0,0,0,16"><Button x:Name="IsL" Content="{{it_left}}" Margin="0,0,8,0"/><Button x:Name="IsR" Content="{{it_right}}" Margin="0,0,8,0"/><Button x:Name="IsB" Content="{{it_both}}" Margin="0,0,8,0"/><Button x:Name="IsS" Content="{{it_sweep}}"/></StackPanel>
             <DockPanel><Button x:Name="IMic" DockPanel.Dock="Left" Content="{{it_mic}}" MinWidth="150" Margin="0,0,8,0"/><Button x:Name="IPlay" DockPanel.Dock="Left" Content="{{it_play}}" IsEnabled="False" Margin="0,0,16,0"/><ProgressBar x:Name="IMicBar" VerticalAlignment="Center"/></DockPanel><TextBlock x:Name="IMicT" Text="{{it_micnote}}" Style="{StaticResource Dim}" Margin="0,10,0,0"/></StackPanel></Border>
         </StackPanel></ScrollViewer></DockPanel>
+
+      <!-- Settings -->
+      <DockPanel x:Name="P16" Visibility="Collapsed">
+        <TextBlock DockPanel.Dock="Top" Text="{{n_set}}" Style="{StaticResource H1}" Margin="0,0,0,14"/>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" CornerRadius="8" Padding="3" HorizontalAlignment="Left" Margin="0,0,0,14"><StackPanel Orientation="Horizontal"><RadioButton x:Name="PTab1" GroupName="set" Content="{{se_general}}" IsChecked="True" Style="{StaticResource Seg}"/><RadioButton x:Name="PTab2" GroupName="set" Content="{{se_history}}" Style="{StaticResource Seg}"/><RadioButton x:Name="PTab3" GroupName="set" Content="{{se_about}}" Style="{StaticResource Seg}"/></StackPanel></Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><Grid Margin="0,0,6,0">
+          <StackPanel x:Name="PGen">
+          <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel><TextBlock Text="{{se_look}}" Style="{StaticResource H2}"/>
+            <DockPanel><Border DockPanel.Dock="Right" Background="{StaticResource Raised}" CornerRadius="7" Padding="3"><StackPanel Orientation="Horizontal"><RadioButton x:Name="PDark" GroupName="theme" Content="{{se_dark}}" Style="{StaticResource Seg}"/><RadioButton x:Name="PLight" GroupName="theme" Content="{{se_light}}" Style="{StaticResource Seg}"/><RadioButton x:Name="PSys" GroupName="theme" Content="{{se_system}}" Style="{StaticResource Seg}"/></StackPanel></Border><TextBlock Text="{{se_theme}}" VerticalAlignment="Center"/></DockPanel></StackPanel></Border>
+          <Border Style="{StaticResource Card}" Padding="18,18,18,4" Margin="0,0,0,12"><StackPanel><TextBlock Text="{{se_behave}}" Style="{StaticResource H2}"/>
+            <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PAuto" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_auto}}"/><TextBlock Text="{{se_auto_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
+            <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PTray" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_tray}}"/><TextBlock Text="{{se_tray_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
+            <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PUpd" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_upd}}"/><TextBlock Text="{{se_upd_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
+          </StackPanel></Border>
+          <Border Style="{StaticResource Card}" Padding="18,18,18,4" Margin="0,0,0,12"><StackPanel><TextBlock Text="{{se_alerts}}" Style="{StaticResource H2}"/>
+            <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PAlDisk" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_adisk}}"/><TextBlock Text="{{se_adisk_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
+            <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PAlHealth" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_ahealth}}"/><TextBlock Text="{{se_ahealth_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
+            <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PAlGpu" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_agpu}}"/><TextBlock Text="{{se_agpu_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
+          </StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="{{m_keys}}" Style="{StaticResource H2}"/><UniformGrid Rows="1" Margin="0,0,-12,0"><StackPanel><TextBlock Text="{{m_hkrec}}" Style="{StaticResource Dim}" Margin="0,0,0,6"/><ComboBox x:Name="PHk1" Margin="0,0,12,0"/></StackPanel><StackPanel><TextBlock Text="{{m_hkplay}}" Style="{StaticResource Dim}" Margin="0,0,0,6"/><ComboBox x:Name="PHk2" Margin="0,0,12,0"/></StackPanel><StackPanel><TextBlock Text="{{n_click}}" Style="{StaticResource Dim}" Margin="0,0,0,6"/><ComboBox x:Name="PHk3" Margin="0,0,12,0"/></StackPanel></UniformGrid></StackPanel></Border></StackPanel>
+          <StackPanel x:Name="PHist" Visibility="Collapsed"><DockPanel Margin="0,0,0,10"><Button x:Name="PClear" DockPanel.Dock="Right" Content="{{hy_clear}}"/><TextBlock Text="{{hy_sub}}" Style="{StaticResource Dim}" VerticalAlignment="Center"/></DockPanel>
+            <TextBlock x:Name="PEmpty" Text="{{hy_empty}}" Style="{StaticResource Dim}" Margin="2,10"/>
+            <ItemsControl x:Name="PList" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,7"><DockPanel><Button DockPanel.Dock="Right" Content="{{hy_undo}}" Visibility="{Binding UndoVis}" Height="28" Margin="14,0,0,0" VerticalAlignment="Center"/>
+              <TextBlock DockPanel.Dock="Left" Text="{Binding WhenText}" Style="{StaticResource Dim}" Width="126"/><TextBlock DockPanel.Dock="Left" Text="{Binding TypeText}" FontWeight="SemiBold" Width="150"/><TextBlock Text="{Binding Text}" TextWrapping="Wrap"/></DockPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel>
+          <StackPanel x:Name="PAbout" Visibility="Collapsed"><Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel><TextBlock x:Name="PVer" FontSize="20" FontWeight="SemiBold"/><TextBlock Text="{{se_about_s}}" Style="{StaticResource Dim}" Margin="0,4,0,14"/><StackPanel Orientation="Horizontal"><Button x:Name="PGit" Content="GitHub" Margin="0,0,10,0"/><Button x:Name="PIssue" Content="{{se_issue}}"/></StackPanel></StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="{{se_logs}}" Style="{StaticResource H2}"/><TextBlock x:Name="PCrash"/><TextBlock Text="{{se_logs_s}}" Style="{StaticResource Dim}" Margin="0,4,0,14"/><Button x:Name="PLogs" Content="{{se_openlogs}}" HorizontalAlignment="Left"/></StackPanel></Border></StackPanel>
+        </Grid></ScrollViewer></DockPanel>
 
       <!-- Macro -->
       <DockPanel x:Name="P5" Visibility="Collapsed">

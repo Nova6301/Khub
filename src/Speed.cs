@@ -41,7 +41,7 @@ namespace Khub
         public bool Machine; public string Approved, Key; // value under StartupApproved
         public bool Can { get { return !Machine || App.Admin; } }
         public string Where { get { return Can ? Command : L.T("need_admin"); } }
-        internal bool on; public bool On { get { return on; } set { if (on == value) return; if (Startup.Set(this, value)) on = value; Raise("On"); } }
+        internal bool on; public bool On { get { return on; } set { if (on == value) return; if (Startup.Set(this, value)) { on = value; History.Startup_(this, value); } Raise("On"); } }
     }
 
     internal static class Speed
@@ -251,7 +251,7 @@ namespace Khub
             if (!Ask(Fmt("sp_ask", names) + (s.Any(p => p.Window) ? "\n\n" + L.T(force ? "sp_warnforce" : "sp_warn") : ""))) return;
             closing = true; Btn("QClose").IsEnabled = false; Txt("QInfo").Text = L.T("sp_closing"); long ram = s.Sum(p => p.Ram);
             int left = await Task.Run(() => s.Sum(p => Speed.Close(p, force)));
-            closing = false; foreach (ProcItem p in s) p.On = false; await RefreshProcs();
+            History.Add("close", string.Join(", ", s.Select(p => p.Name)), ""); closing = false; foreach (ProcItem p in s) p.On = false; await RefreshProcs();
             long still = procs.Where(p => s.Any(x => x.Path == p.Path)).Sum(p => p.Ram);
             Txt("QInfo").Text = Fmt("sp_done", Util.Size(Math.Max(0, ram - still))) + (left > 0 ? " " + Fmt("sp_left", left) : "");
         }

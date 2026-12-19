@@ -12,9 +12,9 @@ namespace Khub
     {
         static void DemoShots(string dir)
         {
-            L.Lang = 1; new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("en-US");
+            L.Lang = 1; if (Environment.GetEnvironmentVariable("KHUB_LIGHT") == "1") Settings.Set("theme", "light"); new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("en-US");
             Directory.CreateDirectory(dir); MainWindow.TestMode = MainWindow.Demo = true; MainWindow mw = Open("11"); mw.Sample();
-            foreach (KeyValuePair<string, int> p in new Dictionary<string, int> { { "overview", 11 }, { "cleanup", 0 }, { "speed-up", 10 }, { "space-usage", 7 }, { "apps", 2 }, { "system-info", 3 }, { "disk-health", 4 }, { "sensors", 12 }, { "stress-tests", 13 }, { "display-tests", 14 }, { "input-tests", 15 }, { "sound", 8 }, { "macro", 5 }, { "auto-clicker", 6 } })
+            foreach (KeyValuePair<string, int> p in new Dictionary<string, int> { { "overview", 11 }, { "cleanup", 0 }, { "speed-up", 10 }, { "space-usage", 7 }, { "apps", 2 }, { "system-info", 3 }, { "disk-health", 4 }, { "sensors", 12 }, { "stress-tests", 13 }, { "display-tests", 14 }, { "input-tests", 15 }, { "sound", 8 }, { "macro", 5 }, { "auto-clicker", 6 }, { "settings", 16 } })
             { mw.Go(p.Value); Pump(450); Shot(mw.Window, Path.Combine(dir, p.Key + ".png")); }
             DisplayCanvas ufo = new DisplayCanvas { Mode = DisplayMode.Motion, Frame = 74, Hz = 165, Width = 1200, Height = 640 }; ufo.Measure(new Size(1200, 640)); ufo.Arrange(new Rect(0, 0, 1200, 640)); System.Windows.Media.Imaging.RenderTargetBitmap rb = new System.Windows.Media.Imaging.RenderTargetBitmap(1200, 640, 96, 96, System.Windows.Media.PixelFormats.Pbgra32); rb.Render(ufo); System.Windows.Media.Imaging.PngBitmapEncoder pe = new System.Windows.Media.Imaging.PngBitmapEncoder(); pe.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rb)); using (FileStream fo = File.Create(Path.Combine(dir, "motion-test.png"))) pe.Save(fo);
             System.Windows.Threading.DispatcherTimer t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };

@@ -16,7 +16,7 @@ namespace Khub
     /// One card on the Stress tests page
     public class StressCard : Notify
     {
-        internal StressTest Test; internal string Id; internal bool Gpu, AdminOnly; internal Action<StressCard> Configure; internal string Stopped;
+        internal StressTest Test; internal string Id; internal bool Gpu, AdminOnly; internal Action<StressCard> Configure; internal string Stopped; internal bool Was;
         public string Glyph { get; set; }
         public string Title { get { return L.T("st_" + Id); } }
         public string Desc { get { return L.T("sd_" + Id); } }
@@ -94,13 +94,15 @@ namespace Khub
         {
             InputTick(); bool run = StressRunning;
             if ((pages[12].IsVisible || pages[13].IsVisible || run || sensorLog != null) && !Demo && !polling && (DateTime.UtcNow - lastPoll).TotalMilliseconds > 950) PollSensors();
-            if (Demo || !(pages[13].IsVisible || run) || tick % 3 != 0) return;
+            if (Demo || !(pages[13].IsVisible || run || stress.Any(c => c.Was)) || tick % 3 != 0) return;
             int[] limits = { 5, 15, 30, 60, int.MaxValue }; int limit = limits[Math.Max(0, Cmb("TLimit").SelectedIndex)];
             foreach (StressCard c in stress)
             {
                 bool timed = c.Id != "disk" && c.Id != "scan"; if (c.Test.Running && timed && c.Test.Elapsed.TotalMinutes >= limit) { c.Stopped = L.T("st_time"); c.Test.Stop(); }
                 if (c.Test.Running && c.Gpu && (SensorHub.GpuHot >= 108 || SensorHub.GpuTemp >= 95)) { c.Stopped = L.T("st_hot"); c.Test.Stop(); }
-                c.Refresh();
+                if (c.Was && !c.Test.Running && c.Test.Elapsed.TotalSeconds >= 5)
+                { bool bad = c.Test.Errors > 0 || c.Test.Fail != null; History.Add("test", c.Title + (c.Options == null ? "" : " (" + c.Options[c.Sel] + ")") + " · " + c.State + " · " + c.Info, bad ? "!" : ""); if (!Window.IsActive) Notify(c.Title, c.State, () => Go(13)); }
+                c.Was = c.Test.Running; c.Refresh();
             }
             Btn("TStop").IsEnabled = run;
         }

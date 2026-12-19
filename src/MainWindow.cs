@@ -45,9 +45,9 @@ namespace Khub
         {
             // The window is created before Application.Run; needed so awaits return to the UI thread
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-            Window = (Window)XamlReader.Parse(L.Xaml(App.Resource("MainWindow.xaml")));
+            Window = (Window)XamlReader.Parse(Theme.Apply(L.Xaml(App.Resource("MainWindow.xaml"))));
             try { Window.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, null); } catch { }
-            pages = Enumerable.Range(0, 16).Select(i => F<FrameworkElement>("P" + i)).ToArray();
+            pages = Enumerable.Range(0, 17).Select(i => F<FrameworkElement>("P" + i)).ToArray();
 
             InitNav();
 
@@ -58,16 +58,20 @@ namespace Khub
             F<RadioButton>("LangTr").Checked += delegate { SetLang("tr"); }; F<RadioButton>("LangEn").Checked += delegate { SetLang("en"); };
 
             Txt("KJitT").Text = L.Pct(0);
-            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitUpdate();
+            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitUpdate();
 
             Window.SourceInitialized += delegate
             {
                 hwnd = new WindowInteropHelper(Window).Handle;
-                int dark = 1; Native.DwmSetWindowAttribute(hwnd, 20, ref dark, 4);
+                int dark = Theme.Light ? 0 : 1; Native.DwmSetWindowAttribute(hwnd, 20, ref dark, 4);
                 HwndSource.FromHwnd(hwnd).AddHook(WndProc);
-                RegisterAll();
+                RegisterAll(); TrayState(); StartChecks();
             };
-            Window.Closing += delegate { Shutdown(); };
+            Window.Closing += (s, e) =>
+            {
+                if (!Exiting && !TestMode && Opt("tray", false)) { e.Cancel = true; Persist(); Window.Hide(); if (Settings.Int("trayhint", 0) == 0) { Settings.Set("trayhint", 1); Settings.Save(); Notify("Khub", L.T("tr_hint"), null); } TrayState(); return; }
+                Shutdown();
+            };
             timer.Tick += delegate { Tick(); }; timer.Start();
             int p; int.TryParse(page, out p); Go(p);
         }
@@ -159,7 +163,7 @@ namespace Khub
                 k.RaiseAll();
             }
             CleanBusy(false, null); UpdateClean(); ShowFiles();
-            Txt("CInfo").Text = Fmt("clean_done", Util.Size(freed)) + (failed > 0 ? " " + Fmt("clean_fail", failed.ToString("N0")) : "");
+            if (freed > 0) History.Add("clean", string.Join(", ", todo.Select(c => c.Title)) + " · " + Util.Size(freed), ""); Txt("CInfo").Text = Fmt("clean_done", Util.Size(freed)) + (failed > 0 ? " " + Fmt("clean_fail", failed.ToString("N0")) : "");
         }
 
         // ================= Large files =================
@@ -203,12 +207,13 @@ namespace Khub
             List<FileItem> s = large.Where(f => f.On).ToList(); Btn("LDelete").IsEnabled = s.Count > 0;
             Txt("LInfo").Text = s.Count > 0 ? Fmt("large_sel", s.Count, Util.Size(s.Sum(f => f.Size))) : Fmt("large_found", large.Count, Util.Size(large.Sum(f => f.Size)));
         }
+        static string Names(IEnumerable<string> paths) { List<string> l = paths.ToList(); return string.Join(", ", l.Take(3)) + (l.Count > 3 ? " +" + (l.Count - 3) : ""); }
         void DeleteLarge()
         {
             List<FileItem> s = large.Where(f => f.On).ToList();
             if (s.Count == 0 || !Ask(Fmt("recycle_ask", s.Count, Util.Size(s.Sum(f => f.Size))))) return;
             Cleaner.Recycle(s.Select(f => f.Path), hwnd);
-            bool left = s.Any(f => File.Exists(f.Path));
+            bool left = s.Any(f => File.Exists(f.Path)); List<FileItem> gone = s.Where(f => !File.Exists(f.Path)).ToList(); if (gone.Count > 0) History.Add("delete", Names(gone.Select(f => f.Path)) + " · " + Util.Size(gone.Sum(f => f.Size)), "");
             large = large.Where(f => File.Exists(f.Path)).ToList();
             F<ListView>("LFiles").ItemsSource = large; UpdateLarge();
             if (left) Warn(L.T("recycle_fail"));
@@ -276,7 +281,7 @@ namespace Khub
         {
             AppItem a = F<ListView>("AList").SelectedItem as AppItem; if (a == null || !Ask(Fmt("apps_ask", a.Name))) return;
             Btn("ARemove").IsEnabled = false; Txt("AInfo").Text = Fmt("apps_wait", a.Name);
-            try { await Task.Run(() => Apps.Remove(a)); }
+            try { await Task.Run(() => Apps.Remove(a)); History.Add("uninstall", a.Name + " " + a.Version, ""); }
             catch (Win32Exception e) { if (e.NativeErrorCode != 1223) Warn(e.Message); }
             catch (Exception e) { Warn(e.Message); }
             LoadApps(); AppButtons();
@@ -493,7 +498,7 @@ namespace Khub
                 {
                     int v = HkChoices[b.SelectedIndex]; if (v == hk[id]) return;
                     if (hk.Contains(v)) { Warn(L.T("hk_same")); b.SelectedIndex = Array.IndexOf(HkChoices, hk[id]); return; }
-                    hk[id] = v; Register(id); MacroState(); ClickState();
+                    hk[id] = v; if (hwnd != IntPtr.Zero) Register(id); MacroState(); ClickState();
                 };
             }
             MacroState(); ClickState();

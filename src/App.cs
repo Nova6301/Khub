@@ -13,8 +13,8 @@ using System.Windows;
 [assembly: AssemblyTitle("Khub")]
 [assembly: AssemblyProduct("Khub")]
 [assembly: AssemblyDescription("PC cleanup, system info, sound, macro and auto clicker")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
 [assembly: ThemeInfo(ResourceDictionaryLocation.None, ResourceDictionaryLocation.None)]
@@ -82,31 +82,40 @@ namespace Khub
 
         static bool Acquire(int ms)
         {
-            mutex = new Mutex(false, "KhubSingleInstance");
+            // An instance running as administrator may refuse access; that also means Khub is running
+            try { mutex = new Mutex(false, "KhubSingleInstance"); } catch (UnauthorizedAccessException) { mutex = null; return false; }
             try { if (mutex.WaitOne(ms)) return true; } catch (AbandonedMutexException) { return true; }
             mutex.Dispose(); mutex = null; return false;
+        }
+        static EventWaitHandle showEvent;
+        static void ShowOther()
+        {
+            try { using (EventWaitHandle e = EventWaitHandle.OpenExisting("KhubShow", System.Security.AccessControl.EventWaitHandleRights.Modify)) { Process[] all = Process.GetProcessesByName("Khub"); foreach (Process p in all) Native.AllowSetForegroundWindow(p.Id); e.Set(); return; } }
+            catch (WaitHandleCannotBeOpenedException) { } catch (UnauthorizedAccessException) { }
+        }
+        /// A second start, also without administrator rights, brings the running window forward.
+        static void ListenForShow(MainWindow w)
+        {
+            System.Security.AccessControl.EventWaitHandleSecurity sec = new System.Security.AccessControl.EventWaitHandleSecurity(); sec.AddAccessRule(new System.Security.AccessControl.EventWaitHandleAccessRule(System.Security.Principal.WindowsIdentity.GetCurrent().User, System.Security.AccessControl.EventWaitHandleRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+            bool made; showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "KhubShow", out made, sec); Thread t = new Thread(delegate() { while (true) { showEvent.WaitOne(); w.Window.Dispatcher.BeginInvoke((Action)w.Reveal); } }) { IsBackground = true }; t.Start();
         }
 
         [STAThread]
         public static int Main(string[] args)
         {
             int guard; if (args.Length >= 2 && args[0] == "--audio-guard" && int.TryParse(args[1], out guard)) { if (args.Length > 2) Settings.Dir = args[2]; Audio.Guard(guard); return 0; }
-            LoadSettings();
-            if (!Acquire(args.Contains("--restart") ? 6000 : 0))
-            {
-                foreach (Process p in Process.GetProcessesByName("Khub"))
-                    if (p.Id != Process.GetCurrentProcess().Id && p.MainWindowHandle != IntPtr.Zero)
-                    { Native.ShowWindow(p.MainWindowHandle, 9); Native.SetForegroundWindow(p.MainWindowHandle); }
-                return 0;
-            }
-            Application app = new Application();
+            LoadSettings(); CrashLog.Hook();
+            if (!Acquire(args.Contains("--restart") ? 6000 : 0)) { ShowOther(); return 0; }
+            Application app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; MainWindow main = null;
             app.DispatcherUnhandledException += (s, e) =>
             {
-                e.Handled = true;
-                MessageBox.Show(e.Exception.Message, "Khub", MessageBoxButton.OK, MessageBoxImage.Error);
+                e.Handled = true; CrashLog.Write(e.Exception, "ui"); string m = string.Format(L.T("se_error"), e.Exception.Message);
+                try { Dialog.Show(main.Window, m, false); } catch { MessageBox.Show(m, "Khub", MessageBoxButton.OK, MessageBoxImage.Error); }
             };
-            app.Run(new MainWindow(args.Contains("--restart") ? Settings.Get("page", "11") : "11").Window);
-            return 0;
+            app.SessionEnding += delegate { MainWindow.Exiting = true; };
+            main = new MainWindow(args.Contains("--restart") ? Settings.Get("page", "11") : "11"); main.Window.Closed += delegate { app.Shutdown(); }; AutoStart.Repair(); ListenForShow(main);
+            if (args.Contains("--tray")) main.StartHidden(); else main.Window.Show();
+            app.Run(); return 0;
         }
 
         public static void Release() { mutex.ReleaseMutex(); mutex.Dispose(); }
@@ -121,7 +130,7 @@ namespace Khub
                 ProcessStartInfo si = new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "--restart") { UseShellExecute = true };
                 if (elevate) si.Verb = "runas";
                 Process.Start(si);
-                Application.Current.Shutdown();
+                MainWindow.Exiting = true; Application.Current.Shutdown();
             }
             catch (System.ComponentModel.Win32Exception) { mutex.WaitOne(0); } // the permission prompt was declined
         }

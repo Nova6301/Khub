@@ -1,7 +1,7 @@
 [Setup]
 AppId={{7B1F0B64-2C0E-4E0A-9B53-6C1D2A4F8E21}
 AppName=Khub
-AppVersion=1.5.0
+AppVersion=1.6.0
 AppPublisher=Khub
 DefaultDirName={autopf}\Khub
 DefaultGroupName=Khub
@@ -34,6 +34,10 @@ Source: "dist\Khub.exe"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\Khub"; Filename: "{app}\Khub.exe"
 Name: "{autodesktop}\Khub"; Filename: "{app}\Khub.exe"; Tasks: desktopicon
+
+[Registry]
+; Remove the "start with Windows" entry on uninstall
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Khub"; Flags: uninsdeletevalue dontcreatekey
 
 [Run]
 Filename: "{app}\Khub.exe"; Description: "{cm:LaunchProgram,Khub}"; Flags: nowait postinstall skipifsilent

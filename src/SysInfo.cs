@@ -20,7 +20,7 @@ namespace Khub
     {
         public string Name { get; set; }
         public string Sub { get; set; }
-        public string Size;
+        public string Size; public int Level; // 0 fine or unknown, 1 warning, 2 failing
         public string Health { get; set; }
         public string Color { get; set; }
         public List<Row> Rows { get; set; }
@@ -104,7 +104,7 @@ namespace Khub
                 it.Health = L.T(h == 0 ? "h_ok" : h == 1 ? "h_warn" : h == 2 ? "h_bad" : "h_unknown");
                 it.Color = h == 0 ? "#35B89F" : h == 1 ? "#E0A84A" : h == 2 ? "#E5675F" : "#8D96A5";
                 Add(it.Rows, "r_fw", S(d, "FirmwareVersion"));
-                SmartInfo s = Smart.Read((int)num, bus == 17, media == 4);
+                it.Level = h == 1 || h == 2 ? (int)h : 0; SmartInfo s = Smart.Read((int)num, bus == 17, media == 4);
                 if (s != null) SmartRows(it, s, h);
                 else
                 {
@@ -122,7 +122,7 @@ namespace Khub
         {
             double p = Math.Max(0, Math.Min(100, s.Health)); int shown = s.Reasons.Count > 0 && p > 99 ? 99 : (int)Math.Round(p);
             int lv = win == 2 || p < 40 ? 2 : win == 1 || p < 80 ? 1 : 0;
-            it.Health = L.Pct(shown) + " · " + L.T(lv == 0 ? "h_ok" : lv == 1 ? "h_warn" : "h_bad"); it.Color = lv == 0 ? "#35B89F" : lv == 1 ? "#E0A84A" : "#E5675F";
+            it.Level = lv; it.Health = L.Pct(shown) + " · " + L.T(lv == 0 ? "h_ok" : lv == 1 ? "h_warn" : "h_bad"); it.Color = lv == 0 ? "#35B89F" : lv == 1 ? "#E0A84A" : "#E5675F";
             Add(it.Rows, "r_why", s.Reasons.Count == 0 ? L.T("why_none") : string.Join(", ", s.Reasons));
             if (s.Temp > 0 && s.Temp < 120) Add(it.Rows, "r_temp", s.Temp + " °C");
             if (s.Hours >= 0) Add(it.Rows, "r_hours", s.Hours.ToString("N0") + " " + L.T("hours") + " (" + (s.Hours / 24).ToString("N0") + " " + L.T("days") + ")");

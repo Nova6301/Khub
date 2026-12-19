@@ -92,6 +92,7 @@ namespace Khub
             string list = string.Join("\n", paths.Take(6)) + (paths.Count > 6 ? "\n…" : "");
             if (!Ask(Fmt("del_ask", list, Util.Size(s.Sum(n => n.Size))) + (warn == "" ? "" : "\n\n" + warn))) { MapDeleteState(); return; }
             Cleaner.Recycle(paths, hwnd); bool left = false;
+            List<string> gone = s.Where(n => !File.Exists(n.Path) && !Directory.Exists(n.Path)).Select(n => n.Path).ToList(); if (gone.Count > 0) History.Add("delete", Names(gone) + " · " + Util.Size(s.Where(n => gone.Contains(n.Path)).Sum(n => n.Size)), "");
             foreach (Node n in s)
             {
                 if (File.Exists(n.Path) || Directory.Exists(n.Path)) { left = true; continue; }
@@ -214,7 +215,7 @@ namespace Khub
             try
             {
                 InstallResult r = await Task.Run(() => Drivers.Install(pick, s => Window.Dispatcher.BeginInvoke((Action)(() => Txt("GInfo").Text = s))));
-                msg = Fmt("drv_done", r.Ok, r.Failed) + (r.Reboot ? "\n\n" + L.T("drv_reboot") : "") + (r.RestorePoint ? "" : "\n\n" + L.T("drv_nopoint"));
+                History.Add("driver", string.Join(", ", pick.Select(u => u.Title)) + " · " + Fmt("drv_done", r.Ok, r.Failed), ""); msg = Fmt("drv_done", r.Ok, r.Failed) + (r.Reboot ? "\n\n" + L.T("drv_reboot") : "") + (r.RestorePoint ? "" : "\n\n" + L.T("drv_nopoint"));
             }
             catch (Exception e) { msg = Fmt("drv_err", e.Message); }
             drvBusy = false; Warn(msg); LoadDrivers();
