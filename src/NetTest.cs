@@ -24,11 +24,13 @@ namespace Khub
         }
         public static string Gateway() { return NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up).SelectMany(n => n.GetIPProperties().GatewayAddresses).Select(g => g.Address).Where(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !a.Equals(IPAddress.Any)).Select(a => a.ToString()).FirstOrDefault(); }
 
+        /// Measured up to the last byte: the server may stop answering very fast connections, and that silence is not their speed
+        public static double Rate(long bytes, long start, double from, double last) { return last - from >= 0.3 && bytes > start ? (bytes - start) * 8 / (last - from) : last > 0 ? bytes * 8 / last : 0; }
         /// Bits per second over several connections; the first second is left out while the connections speed up.
         public static double Speed(bool up, double seconds, int lines, CancellationToken ct, Action<double> progress, out long used)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = Math.Max(32, ServicePointManager.DefaultConnectionLimit); ServicePointManager.Expect100Continue = false;
-            long bytes = 0; int failures = 0; string error = null; Stopwatch sw = Stopwatch.StartNew(); double warm = Math.Min(1.5, seconds / 3); Func<bool> go = () => sw.Elapsed.TotalSeconds < seconds && !ct.IsCancellationRequested; List<HttpWebRequest> open = new List<HttpWebRequest>(); byte[] noise = new byte[65536]; new Random(1).NextBytes(noise);
+            long bytes = 0, last = 0; int failures = 0; string error = null; Stopwatch sw = Stopwatch.StartNew(); double warm = Math.Min(1.5, seconds / 3); Func<bool> go = () => sw.Elapsed.TotalSeconds < seconds && !ct.IsCancellationRequested; List<HttpWebRequest> open = new List<HttpWebRequest>(); byte[] noise = new byte[65536]; new Random(1).NextBytes(noise);
             Thread[] t = Enumerable.Range(0, lines).Select(i => new Thread(delegate()
             {
                 byte[] b = new byte[65536]; const int Up = 25000000;
@@ -36,13 +38,14 @@ namespace Khub
                     try
                     {
                         HttpWebRequest r = (HttpWebRequest)WebRequest.Create(Host + (up ? "__up" : "__down?bytes=25000000")); r.UserAgent = "Khub"; r.Timeout = r.ReadWriteTimeout = 8000; r.Proxy = null; lock (open) open.Add(r);
-                        if (up) { r.Method = "POST"; r.ContentType = "application/octet-stream"; r.AllowWriteStreamBuffering = false; r.ContentLength = Up; using (Stream s = r.GetRequestStream()) { int sent = 0; while (sent < Up && go()) { int n = Math.Min(noise.Length, Up - sent); s.Write(noise, 0, n); sent += n; Interlocked.Add(ref bytes, n); } if (sent < Up) { r.Abort(); return; } } using (r.GetResponse()) { } }
-                        else using (WebResponse w = r.GetResponse()) using (Stream s = w.GetResponseStream()) { int n; while ((n = s.Read(b, 0, b.Length)) > 0) { Interlocked.Add(ref bytes, n); if (!go()) { r.Abort(); return; } } }
+                        if (up) { r.Method = "POST"; r.ContentType = "application/octet-stream"; r.AllowWriteStreamBuffering = false; r.ContentLength = Up; using (Stream s = r.GetRequestStream()) { int sent = 0; while (sent < Up && go()) { int n = Math.Min(noise.Length, Up - sent); s.Write(noise, 0, n); sent += n; Interlocked.Add(ref bytes, n); Interlocked.Exchange(ref last, sw.ElapsedMilliseconds); } if (sent < Up) { r.Abort(); return; } } using (r.GetResponse()) { } }
+                        else using (WebResponse w = r.GetResponse()) using (Stream s = w.GetResponseStream()) { int n; while ((n = s.Read(b, 0, b.Length)) > 0) { Interlocked.Add(ref bytes, n); Interlocked.Exchange(ref last, sw.ElapsedMilliseconds); if (!go()) { r.Abort(); return; } } }
                     }
                     catch (Exception e) { if (!go()) return; error = e.Message; Interlocked.Increment(ref failures); Thread.Sleep(200); }
             }) { IsBackground = true }).ToArray();
             foreach (Thread x in t) x.Start(); long at = -1; double from = 0, result = 0;
-            while (go() && t.Any(x => x.IsAlive)) { Thread.Sleep(100); double now = sw.Elapsed.TotalSeconds; if (at < 0 && now >= warm) { at = Interlocked.Read(ref bytes); from = now; } else if (at >= 0 && now > from) { result = (Interlocked.Read(ref bytes) - at) * 8 / (now - from); progress(result); } }
+            while (go() && t.Any(x => x.IsAlive)) { Thread.Sleep(100); double now = sw.Elapsed.TotalSeconds; if (at < 0 && now >= warm) { at = Interlocked.Read(ref bytes); from = now; } else if (at >= 0 && now > from) { result = Rate(Interlocked.Read(ref bytes), at, from, Interlocked.Read(ref last) / 1000.0); progress(result); } }
+            if (result <= 0) result = Rate(Interlocked.Read(ref bytes), 0, 0, Interlocked.Read(ref last) / 1000.0);
             lock (open) foreach (HttpWebRequest r in open) r.Abort(); foreach (Thread x in t) x.Join(3000); used = Interlocked.Read(ref bytes); if (used == 0 && !ct.IsCancellationRequested) throw new WebException(error ?? L.T("upd_offline")); return result;
         }
         public static string Mbps(double bits) { return bits <= 0 ? "—" : (bits / 1e6).ToString(bits < 1e8 ? "0.0" : "0"); }

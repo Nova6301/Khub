@@ -101,7 +101,7 @@ namespace Khub
         static void UpdateTests(string tmp)
         {
             string a = "{\"tag_name\":\"v9.2.0\",\"assets\":[{\"name\":\"Khub.exe\",\"size\":5,\"digest\":\"sha256:AB\",\"browser_download_url\":\"URL\"}]}";
-            Release r = Update.Parse(a.Replace("URL", "https://github.com/Nova6301/Khub/releases/download/v9.2.0/Khub.exe"), false); Ok(r != null && r.Version > Update.Current && r.Sha256 == "ab", "update: version read");
+            Release r = Update.Parse(a.Replace("URL", "https://github.com/Nova6301/Khub/releases/download/v9.2.0/Khub.exe"), false); Ok(NetTest.Rate(1000, 200, 1, 3) == 3200 && NetTest.Rate(1000, 1000, 1, 0.8) == 10000 && NetTest.Rate(0, 0, 0, 0) == 0, "internet speed: silence after the last byte does not count"); Ok(r != null && r.Version > Update.Current && r.Sha256 == "ab", "update: version read");
             Ok(Update.Parse(a.Replace("URL", "https://example.com/Khub.exe"), false) == null, "update: foreign address rejected");
             string h = new string('a', 64), b = new string('b', 64); Release q = Update.FromSums(h + "  Khub-Setup.exe\n" + b + " *Khub.exe\n", new Version(9, 0, 0, 0), "v9.0.0", false); Ok(q.Sha256 == b && q.Url.EndsWith("/v9.0.0/Khub.exe") && Update.FromSums("x  Khub.exe", new Version(9, 0), "v9", false) == null, "update: checksum file read");
             Release live = Update.Latest(true); Ok(live != null && live.Version >= new Version(1, 7), "update: version on GitHub " + (live == null ? "none" : live.Version.ToString(3)) + ", without the API");
