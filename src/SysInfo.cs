@@ -152,6 +152,10 @@ namespace Khub
             catch { }
         }
 
+        public static double BaseMhz(out string name) { ManagementObject o = Q("SELECT Name,MaxClockSpeed FROM Win32_Processor").FirstOrDefault(); name = o == null ? null : Clean(S(o, "Name")); return o == null ? 0 : N(o, "MaxClockSpeed"); }
+        public static string MainGpu() { ManagementObject o = Q("SELECT Name FROM Win32_VideoController").OrderByDescending(x => Vram(S(x, "Name"))).FirstOrDefault(); return o == null ? null : S(o, "Name"); }
+        public static List<string> DiskNames() { List<string> r = Q("SELECT Index,Model,Size FROM Win32_DiskDrive").Where(o => N(o, "Size") > 0).OrderBy(o => N(o, "Index")).Select(o => S(o, "Index") + "  " + S(o, "Model")).ToList(); if (r.Count == 0) r.Add("0"); return r; }
+
         // ---- Live values ----
         static long pi, pk, pu;
         public static double Cpu()

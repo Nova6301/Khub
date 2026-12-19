@@ -6,7 +6,7 @@ function Run($name, $arg) {
     $p = Start-Process $exe $arg -NoNewWindow -PassThru -RedirectStandardOutput "$o\$name.txt" -RedirectStandardError "$o\$name.err"
     $null = $p.Handle; try { $p.PriorityClass = 'BelowNormal' } catch {}; $p
 }
-$names = @('unit', 'shots', 'guard', 'multi'); $ps = @((Run 'unit' 'unit'), (Run 'shots' "shots `"$Shots`""), (Run 'guard' "guard `"$PSScriptRoot\dist\Khub.exe`""), (Run 'multi' 'multi'))
+$names = @('unit', 'shots', 'guard', 'multi', 'load'); $ps = @((Run 'unit' 'unit'), (Run 'shots' "shots `"$Shots`""), (Run 'guard' "guard `"$PSScriptRoot\dist\Khub.exe`""), (Run 'multi' 'multi'), (Run 'load' 'load'))
 $ps | Wait-Process -Timeout 100
 if ($Full) { foreach ($n in 'input', 'sound') { $p = Run $n $n; $p | Wait-Process -Timeout 60; $names += $n; $ps += $p } }
 foreach ($n in $names) { "== $n"; Get-Content "$o\$n.txt", "$o\$n.err" -Encoding UTF8 }

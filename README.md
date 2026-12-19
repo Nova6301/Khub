@@ -5,7 +5,7 @@
 # Khub
 
 **One small app to clean, speed up and control your Windows PC.**
-Cleanup · Disk space · System info · Sound · Macro · Auto clicker
+Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Macro
 
 <p>
   <a href="https://github.com/Nova6301/Khub/releases/latest/download/Khub-Setup.exe"><img src="https://img.shields.io/badge/Download-Khub%20for%20Windows-6E5CF0?style=for-the-badge&logo=github&logoColor=white" alt="Download Khub for Windows"/></a>
@@ -41,6 +41,13 @@ Cleanup · Disk space · System info · Sound · Macro · Auto clicker
 - **Disk health:** health percentage calculated from SMART data, temperature, wear and bad sectors
 - **Drivers:** search and install driver updates from the official Windows Update catalog
 
+### 🧪 Tests
+- **Sensors:** CPU load, clock and power, GPU temperature, hot spot, clocks, fan and power, memory, disks and network, with minimum, maximum and average, graphs and CSV logging
+- **Stress tests:** CPU, RAM, GPU, video memory and disks, each started on its own or together, with error checking
+- **Disk speed and surface scan:** sequential and random speed, data verification, and a read-only search for bad spots
+- **Display tests:** dead pixels, UFO-style motion, ghosting, gradients, uniformity, black and white level, sharpness, and a stuck pixel fixer
+- **Keyboard, mouse and sound:** every key and simultaneous presses, double-click faults, polling rate, CPS, left and right speaker, frequency sweep and microphone
+
 ### 🎧 Tools
 - **Sound:** play on several outputs at once, with separate volume and delay for each, and boost up to 500%
 - **Macro:** record the mouse and keyboard, then repeat at 0.1x to 10x speed
@@ -58,6 +65,10 @@ Cleanup · Disk space · System info · Sound · Macro · Auto clicker
 | <img src="docs/space-usage.png" alt="Space usage page"/> | <img src="docs/apps.png" alt="Apps page"/> |
 | **System info** | **Disk health** |
 | <img src="docs/system-info.png" alt="System info page"/> | <img src="docs/disk-health.png" alt="Disk health page"/> |
+| **Sensors** | **Stress tests** |
+| <img src="docs/sensors.png" alt="Sensors page"/> | <img src="docs/stress-tests.png" alt="Stress tests page"/> |
+| **Keyboard, mouse and sound** | **Motion test** |
+| <img src="docs/input-tests.png" alt="Keyboard, mouse and sound page"/> | <img src="docs/motion-test.png" alt="Motion test with three frame rates"/> |
 | **Sound** | **Macro** |
 | <img src="docs/sound.png" alt="Sound page"/> | <img src="docs/macro.png" alt="Macro page"/> |
 
@@ -79,6 +90,9 @@ All hotkeys can be changed in the app.
 
 - Files removed on the Cleanup page are deleted permanently. Space usage and Large files use the recycle bin.
 - Some cleanup groups, SMART data of SATA disks and driver installation need administrator rights. The button is at the bottom left.
+- Stress tests heat up the PC and can crash an unstable or overclocked one. Save your work first. The load is somewhat lighter than tools that use AVX.
+- CPU temperature needs a kernel driver on Windows. Khub does not install one, so it shows CPU load, clock and power instead.
+- AMD sensors are tested on a Radeon RX 6000 card. NVIDIA sensors are supported but not tested yet.
 - Boosting needs a spare audio output, such as a monitor with audio or a virtual device.
 - To use the macro or auto clicker in a window that runs as administrator, run Khub as administrator too.
 - Many online games forbid macros and auto clickers.

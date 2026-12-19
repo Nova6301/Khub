@@ -32,6 +32,7 @@ namespace Khub
                 else if (mode == "sound") SoundTest();
                 else if (mode == "guard") GuardTest(args[1], tmp);
                 else if (mode == "multi") MultiTest();
+                else if (mode == "load") LoadTests(tmp);
                 else if (mode == "demo") DemoShots(args[1]);
                 else Ui(mode == "shots" ? args[1] : null);
             }
@@ -229,7 +230,37 @@ namespace Khub
             mw.Go(4); Pump(300); PumpUntil(() => ((Button)mw.Window.FindName("DRefresh")).IsEnabled, 30000); Pump(400); Shot(mw.Window, shots + @"\disk.png");
             mw.Go(9); Pump(500); PumpUntil(() => ((Button)mw.Window.FindName("GScan")).IsEnabled, 45000); Console.WriteLine("     drivers: " + ((TextBlock)mw.Window.FindName("GInfo")).Text); Pump(300); Shot(mw.Window, shots + @"\drivers.png");
             mw.Go(8); Pump(500); Shot(mw.Window, shots + @"\sound.png"); mw.Go(5); Pump(400); Shot(mw.Window, shots + @"\macro.png"); mw.Go(6); Pump(400); Shot(mw.Window, shots + @"\clicker.png");
+            mw.Go(12); Pump(4500); Shot(mw.Window, shots + @"\sensors.png"); ListView nl = (ListView)mw.Window.FindName("NList"); List<Sensor> ss = nl.Items.Cast<Sensor>().ToList(); Ok(ss.Count > 20, "sensor count " + ss.Count);
+            foreach (Sensor s in ss.Where(x => !x.Name.StartsWith("İş par"))) Console.WriteLine("     " + s.Group + " | " + s.Name + " = " + s.Now); Ok(ss.All(s => s.Unit != "%" || s.Value >= -0.01 && s.Value <= 130), "sensor percentages plausible");
+            mw.Go(13); Pump(1500); Shot(mw.Window, shots + @"\stress.png"); mw.Go(14); Pump(400); Shot(mw.Window, shots + @"\display.png"); mw.Go(15); Pump(600); Shot(mw.Window, shots + @"\input.png");
+            foreach (DisplayMode m in new DisplayMode[] { DisplayMode.Motion, DisplayMode.Fixer, DisplayMode.Pixels })
+            {
+                DispatcherTimer close = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(m == DisplayMode.Motion ? 2000 : 500) }; double ww = 0; close.Tick += delegate { close.Stop(); Window w = Window.GetWindow(DisplayWindow.Current); ww = w.ActualWidth; w.Close(); }; close.Start();
+                DisplayWindow.Show(mw.Window, m, new ScreenItem { Bounds = new System.Drawing.Rectangle(-9000, 0, 1280, 720) }); DisplayCanvas c = DisplayWindow.Current; Ok(ww > 400 && (m == DisplayMode.Pixels || c.Frame > 5) && (m != DisplayMode.Motion || c.Hz > 20 && c.Hz < 600), "full screen window: " + m + ", " + c.Frame + " frames, " + c.Hz.ToString("0.0") + " Hz, skipped " + c.Skips);
+            }
+            foreach (DisplayMode m in Enum.GetValues(typeof(DisplayMode)))
+            {
+                DisplayCanvas c = new DisplayCanvas { Mode = m, Frame = 60, Hz = 144, Width = 960, Height = 540 }; c.Measure(new Size(960, 540)); c.Arrange(new Rect(0, 0, 960, 540)); RenderTargetBitmap b = new RenderTargetBitmap(960, 540, 96, 96, PixelFormats.Pbgra32);
+                for (int s = 0; s < c.Steps; s++) { c.Step = s; c.InvalidateVisual(); c.UpdateLayout(); b.Clear(); b.Render(c); if (s == 0) using (FileStream f = File.Create(shots + "\\dt-" + m + ".png")) { PngBitmapEncoder e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(b)); e.Save(f); } }
+                if (m == DisplayMode.Pixels) { c.Step = 2; c.InvalidateVisual(); c.UpdateLayout(); b.Render(c); int[] p = new int[960 * 540]; b.CopyPixels(p, 960 * 4, 0); Ok(p.All(x => x == unchecked((int)0xFFFF0000)), "dead pixel screen is one solid colour"); }
+            }
             mw.Window.Close();
+        }
+        static void Job(StressTest t, int ms, string name, bool expectError)
+        {
+            StressTest.Inject = expectError; t.Start(); Stopwatch s = Stopwatch.StartNew(); while (t.Running && s.ElapsedMilliseconds < ms) Thread.Sleep(50); string info = t.Info; long stopAt = s.ElapsedMilliseconds; t.Stop(); bool ended = t.Wait(6000); StressTest.Inject = false;
+            Ok(ended && t.Fail == null && (t.Errors > 0) == expectError, name + (expectError ? ": planted error found" : ": no errors") + " (" + t.Errors + " errors, stopped in " + (s.ElapsedMilliseconds - stopAt) + " ms) " + info + " " + t.Fail);
+        }
+        static void LoadTests(string tmp)
+        {
+            Job(new CpuStress(), 2000, "cpu", false); Job(new CpuStress { OneByOne = true }, 1000, "cpu core by core", false); Job(new CpuStress(), 600, "cpu", true);
+            Job(new RamStress { MaxBytes = 256 << 20 }, 2500, "ram", false); Job(new RamStress { MaxBytes = 128 << 20 }, 2500, "ram", true);
+            foreach (StressTest st in new StressTest[] { new CpuStress(), new GpuStress() }) { SensorHub.Poll(); st.Start(); Thread.Sleep(2600); SensorHub.Poll(); Thread.Sleep(900); SensorHub.Poll(); st.Stop(); st.Wait(5000); bool g = st is GpuStress; double load = g ? SensorHub.GpuLoad : SensorHub.CpuLoad; Ok(load > 85 && st.Errors == 0, (g ? "gpu" : "cpu") + " load while testing " + load.ToString("0") + "%, " + (g ? SensorHub.GpuWatts : SensorHub.CpuWatts).ToString("0") + " W"); }
+            Job(new GpuStress(), 2500, "gpu", false); Job(new GpuStress(), 1500, "gpu", true); Job(new VramTest { MaxBytes = 600 << 20 }, 2000, "vram", false); Job(new VramTest { MaxBytes = 300 << 20 }, 1200, "vram", true);
+            DiskTest d = new DiskTest { Dir = tmp, Size = 64 << 20 }; Job(d, 30000, "disk", false); Ok(d.Finished && d.SeqRead > 1e7 && d.SeqWrite > 1e6 && d.RndRead > 10 && Directory.GetFiles(tmp, "Khub-disk*").Length == 0, "disk results " + (d.SeqRead / 1e6).ToString("0") + "/" + (d.SeqWrite / 1e6).ToString("0") + " MB/s, " + d.RndRead.ToString("0") + "/" + d.RndReadQ.ToString("0") + "/" + d.RndWrite.ToString("0") + " IOPS, file removed");
+            Job(new DiskTest { Dir = tmp, Size = 64 << 20 }, 30000, "disk", true); string f = Path.Combine(tmp, "surface.bin"); File.WriteAllBytes(f, new byte[20 << 20]); DiskTest sc = new DiskTest { SurfaceFile = f }; Job(sc, 10000, "surface scan", false); Ok(sc.Finished && sc.Progress > 99.9, "surface scan reached the end");
+            KeyboardState k = new KeyboardState(); k.Key(30, true, 0); k.Key(31, true, 5); k.Key(30, false, 50); k.Key(30, true, 60); Ok(k.MaxDown == 2 && k.Bounces == 1 && k.Seen.Count == 2, "keyboard: simultaneous keys and bounce");
+            double peak = 0; for (long i = 0; i < 48000 * 12; i++) peak = Math.Max(peak, Math.Abs(TonePlayer.Sweep(i, 48000, 12))); Ok(peak <= 0.1001, "sweep stays quiet");
         }
         static MainWindow Open(string page)
         {

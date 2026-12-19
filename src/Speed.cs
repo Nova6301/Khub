@@ -76,7 +76,7 @@ namespace Khub
 
         public static List<ProcItem> Snapshot()
         {
-            Dictionary<int, double> gpu = Gpus(); Dictionary<string, ProcItem> r = new Dictionary<string, ProcItem>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<int, double> gpu; lock (gpuGate) gpu = Gpus(); Dictionary<string, ProcItem> r = new Dictionary<string, ProcItem>(StringComparer.OrdinalIgnoreCase);
             Dictionary<int, long> cpuNow = new Dictionary<int, long>(); DateTime now = DateTime.UtcNow; double span = (now - lastAt).Ticks * (double)Environment.ProcessorCount;
             foreach (Process p in Process.GetProcesses())
                 using (p)
@@ -111,6 +111,8 @@ namespace Khub
             return names[path] = string.IsNullOrWhiteSpace(n) ? System.IO.Path.GetFileNameWithoutExtension(path) : n.Trim();
         }
         /// GPU usage per process (busiest engine), from the counters Task Manager uses
+        static readonly object gpuGate = new object();
+        public static double GpuLoad() { lock (gpuGate) { Gpus(); return GpuTotal; } }
         static Dictionary<int, double> Gpus()
         {
             Dictionary<int, double> r = new Dictionary<int, double>(); if (!gpuOk) return r;

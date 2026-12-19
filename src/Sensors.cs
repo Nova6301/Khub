@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+
+namespace Khub
+{
+    /// One sensor row with its history since the last reset.
+    public class Sensor : Notify
+    {
+        public string Group { get; set; }
+        public string Name { get; set; }
+        public string Unit;
+        public List<double> History = new List<double>();
+        double value, min = double.MaxValue, max = double.MinValue, sum; long n;
+        public double Value { get { return value; } }
+        public void Add(double v)
+        {
+            value = v; if (v < min) min = v; if (v > max) max = v; sum += v; n++; History.Add(v); if (History.Count > 300) History.RemoveAt(0);
+            Raise("Now"); Raise("Min"); Raise("Max"); Raise("Avg");
+        }
+        public void Reset() { min = double.MaxValue; max = double.MinValue; sum = 0; n = 0; History.Clear(); }
+        string F(double v)
+        {
+            if (n == 0) return "—";
+            if (Unit == "%") return L.Pct(v.ToString("0")); if (Unit == "B") return Util.Size((long)v); if (Unit == "B/s") return Util.Size((long)v) + "/s";
+            return v.ToString(Unit == "W" || Unit == "V" ? (Unit == "V" ? "0.000" : "0.0") : "0") + " " + Unit;
+        }
+        public string Now { get { return F(value); } }
+        public string Min { get { return F(min); } }
+        public string Max { get { return F(max); } }
+        public string Avg { get { return F(n == 0 ? 0 : sum / n); } }
+    }
+
+    /// Reads everything that is available without a kernel driver. CPU temperature is not, so it is not guessed.
+    internal static class SensorHub
+    {
+        struct Reading { public string Group, Name, Unit; public double Value; }
+        static readonly Dictionary<string, PerformanceCounter> counters = new Dictionary<string, PerformanceCounter>();
+        static readonly HashSet<string> dead = new HashSet<string>(); static string[] cores, nets, rapl; static double baseMhz; static string cpuName, gpuName;
+        static List<KeyValuePair<string, double>> diskTemps = new List<KeyValuePair<string, double>>(); static DateTime diskAt; static readonly object gate = new object();
+        public static double CpuLoad, CpuWatts, CpuMhz, GpuTemp, GpuHot, GpuLoad, GpuWatts, RamLoad;
+
+        static double Counter(string cat, string name, string inst)
+        {
+            string k = cat + "|" + name + "|" + inst; if (dead.Contains(k)) return double.NaN; PerformanceCounter c;
+            try { if (!counters.TryGetValue(k, out c)) { counters[k] = c = new PerformanceCounter(cat, name, inst, true); c.NextValue(); } return c.NextValue(); }
+            catch { dead.Add(k); return double.NaN; }
+        }
+        static string[] Instances(string cat) { try { return new PerformanceCounterCategory(cat).GetInstanceNames(); } catch { return new string[0]; } }
+
+        /// Updates the list in place; new sensors are appended.
+        public static void Apply(List<object[]> data, IList<Sensor> target)
+        {
+            foreach (object[] r in data)
+            {
+                Sensor s = target.FirstOrDefault(x => x.Group == (string)r[0] && x.Name == (string)r[1]); if (s == null) target.Add(s = new Sensor { Group = (string)r[0], Name = (string)r[1], Unit = (string)r[2] });
+                s.Add((double)r[3]);
+            }
+        }
+        static bool primed;
+        public static List<object[]> Poll()
+        {
+            lock (gate)
+            {
+                if (!primed) { primed = true; Poll(); System.Threading.Thread.Sleep(400); } // rates need two samples; the first one is always zero
+                List<object[]> r = new List<object[]>(); Action<string, string, string, double> add = (g, n, u, v) => { if (!double.IsNaN(v) && !double.IsInfinity(v)) r.Add(new object[] { g, n, u, v }); };
+                if (cores == null)
+                {
+                    cores = Instances("Processor Information").Where(x => Regex.IsMatch(x, @"^\d+,\d+$")).OrderBy(x => int.Parse(x.Split(',')[0]) * 1000 + int.Parse(x.Split(',')[1])).ToArray(); nets = Instances("Network Interface"); rapl = Instances("Energy Meter");
+                    baseMhz = SysInfo.BaseMhz(out cpuName); gpuName = null;
+                }
+                string cpu = cpuName ?? L.T("cpu"); double perf = Counter("Processor Information", "% Processor Performance", "_Total");
+                CpuLoad = Counter("Processor Information", "% Processor Time", "_Total"); CpuMhz = perf / 100 * baseMhz; CpuWatts = 0;
+                add(cpu, L.T("sn_load"), "%", CpuLoad); if (baseMhz > 0) add(cpu, L.T("sn_clock"), "MHz", CpuMhz);
+                foreach (string i in rapl.Where(x => x.Contains("PKG"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) { CpuWatts += w; add(cpu, L.T("sn_pkg"), "W", w); } }
+                foreach (string i in rapl.Where(x => x.Contains("PP0"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) add(cpu, L.T("sn_corew"), "W", w); }
+                add(cpu, L.T("sn_limit"), "%", Counter("Processor Information", "% Performance Limit", "_Total"));
+                foreach (string c in cores) { string t = L.T("sn_thread") + " " + c.Split(',')[1]; add(cpu, t, "%", Counter("Processor Information", "% Processor Time", c)); if (baseMhz > 0) add(cpu, t + " " + L.T("sn_clock").ToLower(), "MHz", Counter("Processor Information", "% Processor Performance", c) / 100 * baseMhz); }
+
+                string ram; RamLoad = SysInfo.Ram(out ram); Native.MemStatus m = new Native.MemStatus(); m.len = (uint)Marshal.SizeOf(m); Native.GlobalMemoryStatusEx(ref m);
+                add(L.T("ram"), L.T("sn_load"), "%", RamLoad); add(L.T("ram"), L.T("sn_used"), "B", m.total - m.avail); add(L.T("ram"), L.T("sn_free"), "B", m.avail); add(L.T("ram"), L.T("sn_commit"), "B", m.totalPage - m.availPage);
+
+                GpuTemp = GpuHot = GpuWatts = 0; GpuLoad = double.NaN; string g0 = GpuName();
+                if (!Adl.Read(g0, add) && !Nvml.Read(g0, add)) GpuLoad = double.NaN;
+                if (double.IsNaN(GpuLoad)) { GpuLoad = Speed.GpuLoad(); add(g0, L.T("sn_load"), "%", GpuLoad); }
+                double vram = Instances("GPU Adapter Memory").Select(x => Counter("GPU Adapter Memory", "Dedicated Usage", x)).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Max(); if (vram > 0) add(g0, L.T("sn_vram"), "B", vram);
+
+                foreach (string d in Instances("PhysicalDisk").Where(x => x != "_Total"))
+                {
+                    string g = L.T("disk") + " " + d; add(g, L.T("sn_active"), "%", Math.Min(100, Math.Max(0, 100 - Counter("PhysicalDisk", "% Idle Time", d)))); add(g, L.T("sn_read"), "B/s", Counter("PhysicalDisk", "Disk Read Bytes/sec", d)); add(g, L.T("sn_write"), "B/s", Counter("PhysicalDisk", "Disk Write Bytes/sec", d));
+                    double t = DiskTemp(d); if (t > 0) add(g, L.T("r_temp"), "°C", t);
+                }
+                foreach (string n in nets) { add(n, L.T("sn_down"), "B/s", Counter("Network Interface", "Bytes Received/sec", n)); add(n, L.T("sn_up"), "B/s", Counter("Network Interface", "Bytes Sent/sec", n)); }
+                return r;
+            }
+        }
+        static string GpuName() { if (gpuName == null) gpuName = SysInfo.MainGpu() ?? L.T("s_gpu"); return gpuName; }
+        static double DiskTemp(string inst)
+        {
+            if ((DateTime.UtcNow - diskAt).TotalSeconds > 20)
+            {
+                diskAt = DateTime.UtcNow; diskTemps = new List<KeyValuePair<string, double>>();
+                foreach (string i in Instances("PhysicalDisk").Where(x => x != "_Total")) { int n; if (!int.TryParse(i.Split(' ')[0], out n)) continue; SmartInfo s = Smart.Read(n, true, true) ?? Smart.Read(n, false, false); if (s != null && s.Temp > 0 && s.Temp < 120) diskTemps.Add(new KeyValuePair<string, double>(i, s.Temp)); }
+            }
+            return diskTemps.Where(x => x.Key == inst).Select(x => x.Value).FirstOrDefault();
+        }
+    }
+
+    /// AMD: sensor log of the installed graphics driver.
+    internal static class Adl
+    {
+        delegate IntPtr Malloc(int size); static readonly Malloc malloc = Marshal.AllocCoTaskMem;
+        [DllImport("atiadlxx.dll")] static extern int ADL2_Main_Control_Create(Malloc m, int connected, out IntPtr ctx);
+        [DllImport("atiadlxx.dll")] static extern int ADL2_Adapter_NumberOfAdapters_Get(IntPtr ctx, out int n);
+        [DllImport("atiadlxx.dll")] static extern int ADL2_New_QueryPMLogData_Get(IntPtr ctx, int adapter, int[] data);
+        static IntPtr ctx; static int adapter = -1; static bool off;
+
+        public static bool Read(string g, Action<string, string, string, double> add)
+        {
+            if (off) return false;
+            try
+            {
+                int[] d = new int[1 + 256 * 2];
+                if (ctx == IntPtr.Zero)
+                {
+                    int n; if (ADL2_Main_Control_Create(malloc, 1, out ctx) != 0 || ADL2_Adapter_NumberOfAdapters_Get(ctx, out n) != 0) { off = true; return false; }
+                    for (int i = 0; i < n && adapter < 0; i++) { Array.Clear(d, 0, d.Length); if (ADL2_New_QueryPMLogData_Get(ctx, i, d) == 0 && d[1 + 8 * 2] != 0) adapter = i; }
+                    if (adapter < 0) { off = true; return false; }
+                }
+                Array.Clear(d, 0, d.Length); if (ADL2_New_QueryPMLogData_Get(ctx, adapter, d) != 0) return false;
+                Func<int, double> v = id => d[1 + id * 2] != 0 ? d[2 + id * 2] : double.NaN;
+                SensorHub.GpuTemp = v(8); SensorHub.GpuHot = double.IsNaN(v(27)) ? 0 : v(27); SensorHub.GpuLoad = v(19); SensorHub.GpuWatts = double.IsNaN(v(23)) ? 0 : v(23);
+                add(g, L.T("sn_load"), "%", v(19)); add(g, L.T("r_temp"), "°C", v(8)); add(g, L.T("sn_hot"), "°C", v(27)); add(g, L.T("sn_memtemp"), "°C", v(9)); add(g, L.T("sn_clock"), "MHz", v(1)); add(g, L.T("sn_memclock"), "MHz", v(2));
+                add(g, L.T("sn_power"), "W", v(23)); add(g, L.T("sn_volt"), "V", v(21) / 1000); add(g, L.T("sn_fan"), "RPM", v(14)); add(g, L.T("sn_fan"), "%", double.NaN);
+                return true;
+            }
+            catch (DllNotFoundException) { off = true; return false; } catch (EntryPointNotFoundException) { off = true; return false; }
+        }
+    }
+    /// NVIDIA: management library of the installed graphics driver.
+    internal static class Nvml
+    {
+        [DllImport("nvml.dll")] static extern int nvmlInit_v2();
+        [DllImport("nvml.dll")] static extern int nvmlDeviceGetHandleByIndex_v2(uint i, out IntPtr d);
+        [DllImport("nvml.dll")] static extern int nvmlDeviceGetTemperature(IntPtr d, int type, out uint t);
+        [DllImport("nvml.dll")] static extern int nvmlDeviceGetPowerUsage(IntPtr d, out uint mw);
+        [DllImport("nvml.dll")] static extern int nvmlDeviceGetClockInfo(IntPtr d, int type, out uint mhz);
+        [DllImport("nvml.dll")] static extern int nvmlDeviceGetFanSpeed(IntPtr d, out uint pct);
+        [StructLayout(LayoutKind.Sequential)] struct Util_ { public uint gpu, mem; }
+        [DllImport("nvml.dll")] static extern int nvmlDeviceGetUtilizationRates(IntPtr d, out Util_ u);
+        static IntPtr dev; static bool off;
+        public static bool Read(string g, Action<string, string, string, double> add)
+        {
+            if (off) return false;
+            try
+            {
+                if (dev == IntPtr.Zero && (nvmlInit_v2() != 0 || nvmlDeviceGetHandleByIndex_v2(0, out dev) != 0)) { off = true; return false; }
+                uint x; Util_ u; if (nvmlDeviceGetUtilizationRates(dev, out u) == 0) { SensorHub.GpuLoad = u.gpu; add(g, L.T("sn_load"), "%", u.gpu); }
+                if (nvmlDeviceGetTemperature(dev, 0, out x) == 0) { SensorHub.GpuTemp = x; add(g, L.T("r_temp"), "°C", x); }
+                if (nvmlDeviceGetClockInfo(dev, 0, out x) == 0) add(g, L.T("sn_clock"), "MHz", x); if (nvmlDeviceGetClockInfo(dev, 2, out x) == 0) add(g, L.T("sn_memclock"), "MHz", x);
+                if (nvmlDeviceGetPowerUsage(dev, out x) == 0) { SensorHub.GpuWatts = x / 1000.0; add(g, L.T("sn_power"), "W", x / 1000.0); } if (nvmlDeviceGetFanSpeed(dev, out x) == 0) add(g, L.T("sn_fan"), "%", x);
+                return true;
+            }
+            catch (DllNotFoundException) { off = true; return false; } catch (EntryPointNotFoundException) { off = true; return false; }
+        }
+    }
+}

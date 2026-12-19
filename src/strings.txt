@@ -408,3 +408,124 @@ dlg_ok|Tamam|OK
 dlg_go|Devam et|Continue
 dlg_no|Vazgeç|Cancel
 h_tidy|Temizlenecek bir şey yok|Nothing to clean
+g_tests|Testler|Tests
+n_sens|Sensörler|Sensors
+n_stress|Dayanıklılık testi|Stress tests
+n_disp|Ekran testi|Display tests
+n_input|Klavye, fare ve ses|Input and sound
+sn_hint|Grafiğini görmek için bir satır seç. İşlemci sıcaklığı Windows'ta çekirdek sürücüsü istediği için gösterilmez.|Select a row to see its graph. CPU temperature needs a kernel driver on Windows, so it is not shown.
+sn_reset|Sıfırla|Reset
+sn_log|CSV'ye kaydet…|Log to CSV…
+sn_logstop|Kaydı durdur|Stop logging
+sn_name|Sensör|Sensor
+sn_now|Anlık|Current
+sn_min|En düşük|Minimum
+sn_max|En yüksek|Maximum
+sn_avg|Ortalama|Average
+sn_load|Kullanım|Load
+sn_clock|Hız|Clock
+sn_pkg|Toplam güç|Package power
+sn_corew|Çekirdek gücü|Core power
+sn_limit|Performans sınırı (100 = kısılmıyor)|Performance limit (100 = no throttling)
+sn_thread|İş parçacığı|Thread
+sn_used|Kullanılan|Used
+sn_free|Boş|Available
+sn_commit|Ayrılan (sanal dahil)|Committed
+sn_hot|Sıcak nokta|Hot spot
+sn_memtemp|Bellek sıcaklığı|Memory temperature
+sn_memclock|Bellek hızı|Memory clock
+sn_power|Güç|Power
+sn_volt|Voltaj|Voltage
+sn_fan|Fan|Fan
+sn_vram|Kullanılan ekran belleği|Video memory used
+sn_active|Etkinlik|Activity
+sn_read|Okuma|Read
+sn_write|Yazma|Write
+sn_down|İndirme|Download
+sn_up|Yükleme|Upload
+st_limit|Süre|Duration
+st_min|{0} dk|{0} min
+st_nolimit|Sınırsız|Unlimited
+st_power|İşlemci + ekran kartı|CPU + GPU
+st_stopall|Hepsini durdur|Stop all
+st_gputemp|Ekran kartı sıcaklığı|GPU temperature
+st_cpu|İşlemci|CPU
+sd_cpu|Sonucu bilinen hesapları tekrarlar. Yanlış sonuç, işlemcinin kararsız olduğunu gösterir.|Repeats calculations with a known result. A wrong result means the CPU is unstable.
+st_ram|Bellek (RAM)|Memory (RAM)
+sd_ram|Boş belleğe desenler yazar ve geri okuyup karşılaştırır.|Writes patterns to free memory, reads them back and compares.
+st_gpu|Ekran kartı|Graphics card
+sd_gpu|Ekran kartını tam yükler ve her sonucu denetler.|Puts full load on the graphics card and checks every result.
+st_vram|Ekran belleği (VRAM)|Video memory (VRAM)
+sd_vram|Boş ekran belleğini desenlerle doldurup doğrular.|Fills free video memory with patterns and verifies them.
+st_disk|Disk hızı ve doğruluğu|Disk speed and integrity
+sd_disk|Geçici bir dosyayla okuma ve yazma hızını ölçer, veriyi doğrular, sonra dosyayı siler.|Measures read and write speed with a temporary file, verifies the data, then deletes the file.
+st_scan|Disk yüzey taraması|Disk surface scan
+sd_scan|Diskin tamamını okur, okunamayan ve yavaş yerleri bulur. Hiçbir şey yazmaz; saatler sürebilir.|Reads the whole disk and finds unreadable and slow spots. Writes nothing; can take hours.
+so_all|Tüm çekirdekler|All cores
+so_one|Çekirdek çekirdek|Core by core
+so_free|Boş alanın {0}|{0} of free space
+st_cpu_info|{0} iş parçacığı · {1} hesap/sn|{0} threads · {1} blocks/s
+st_ram_info|{0} test ediliyor · {1}/sn · {2} tur tamam|Testing {0} · {1}/s · {2} passes done
+st_gpu_info|{0} · {1} hesap/sn|{0} · {1} batches/s
+st_vram_info|{0} test ediliyor · {1}/sn · {2} tur tamam|Testing {0} · {1}/s · {2} passes done
+st_scan_info|{0} / {1} · {2}/sn · kalan {3} · {4} yavaş blok|{0} of {1} · {2}/s · {3} left · {4} slow blocks
+st_d_write|Yazılıyor…|Writing…
+st_d_read|Okunuyor ve doğrulanıyor…|Reading and verifying…
+st_d_rnd|Rastgele erişim ölçülüyor…|Measuring random access…
+st_d_done|Tamamlandı|Completed
+st_d_res|Sıralı okuma {0}, yazma {1} · 4K rastgele okuma {2} (16 kuyruk: {3}), yazma {4}|Sequential read {0}, write {1} · 4K random read {2} (queue 16: {3}), write {4}
+st_ok|Hata yok|No errors
+st_okend|Hatasız bitti|Finished without errors
+st_err|{0} hata|{0} errors
+st_failed|Çalışmadı|Did not run
+st_time|Süre doldu|Time is up
+st_hot|Ekran kartı fazla ısındığı için durduruldu|Stopped because the graphics card got too hot
+st_nomem|Bu test için yeterli boş bellek yok.|Not enough free memory for this test.
+st_nospace|Diskte bu test için yeterli boş yer yok.|Not enough free space on the drive for this test.
+st_nogpu|DirectX 11 destekleyen bir ekran kartı bulunamadı.|No graphics card with DirectX 11 support was found.
+st_note|Testler yalnızca başlattığın parçayı yükler; istediğin kadarını birlikte çalıştırabilirsin. Bilgisayar yavaşlayabilir ve ısınır. Yük, AVX kullanan OCCT'den biraz daha hafiftir.|Each test loads only its own part, and you can run several together. The PC may slow down and heat up. The load is somewhat lighter than OCCT, which uses AVX.
+st_warn|Dayanıklılık testleri parçaları tam güçte çalıştırır; bilgisayar ısınır ve yavaşlar. Kararsız ya da hız aşırtılmış bir bilgisayar kapanabilir.\n\nÖnce açık işlerini kaydet. İşlemci sıcaklığı Khub'da görünmediği için uzun testlerde ayrıca takip et.\n\nDevam edilsin mi?|Stress tests run parts at full power; the PC heats up and slows down. An unstable or overclocked PC may shut down.\n\nSave your work first. Khub cannot show the CPU temperature, so watch it separately during long tests.\n\nContinue?
+dt_on|Ekran|Screen
+dt_sub|Testler tam ekran açılır. Çıkmak için Esc'ye bas.|Tests open in full screen. Press Esc to leave.
+dt_screen|{0}. ekran · {1} · {2} Hz|Screen {0} · {1} · {2} Hz
+dt_pix|Ölü piksel|Dead pixels
+dd_pix|Düz renklerde hep siyah, beyaz ya da başka renkte kalan noktaları ara.|Look for dots that stay black, white or another colour on solid screens.
+dt_mot|Hareket (UFO)|Motion (UFO)
+dd_mot|Üç farklı kare hızını yan yana gösterir; yenileme hızını ve atlanan kareleri ölçer.|Compares three frame rates side by side and measures refresh rate and skipped frames.
+dt_gho|Gölgelenme|Ghosting
+dd_gho|Hareket eden karelerin arkasında iz kalıyor mu bak.|Check whether moving blocks leave trails.
+dt_gra|Renk geçişi|Gradient
+dd_gra|Geçişler yumuşak olmalı; basamaklar renk derinliğinin yetersiz olduğunu gösterir.|Transitions should be smooth; visible steps mean limited colour depth.
+dt_uni|Işık eşitliği|Uniformity
+dd_uni|Gri ekranlarda leke, gölge ve kenarlardan ışık sızmasını ara.|Look for stains, shadows and light bleed on grey screens.
+dt_con|Siyah ve beyaz seviyesi|Black and white level
+dd_con|Bütün kareleri görebiliyorsan parlaklık ve kontrast ayarın doğru.|If you can see every square, brightness and contrast are set correctly.
+dt_sha|Keskinlik|Sharpness
+dd_sha|1 piksellik çizgiler ve küçük yazılar net görünmeli.|Lines of 1 pixel and small text should look crisp.
+dt_fix|Takılı piksel düzeltici|Stuck pixel fixer
+dd_fix|Takılı kalan noktanın üstünde renkleri hızla değiştirir. Ölü pikselde işe yaramaz.|Flashes colours over a stuck dot. It does not help with dead pixels.
+dt_flash|Bu araç hızla yanıp sönen renkler gösterir. Işığa duyarlı epilepsin varsa kullanma.\n\nDevam edilsin mi?|This tool shows rapidly flashing colours. Do not use it if you have photosensitive epilepsy.\n\nContinue?
+dt_motion|{0} Hz · {1} piksel/kare · {2} piksel/sn · atlanan kare: {3}|{0} Hz · {1} pixels/frame · {2} pixels/s · skipped frames: {3}
+dt_hint|← → ya da tıklama: değiştir   Esc: çık|← → or click: change   Esc: leave
+dt_hint2|↑ ↓: hız|↑ ↓: speed
+dt_hint3|Sürükle: taşı|Drag: move
+it_key|Klavye|Keyboard
+it_kstart|Testi başlat|Start test
+it_kstop|Testi bitir|End test
+it_khint|Testi başlatıp her tuşa bas. Khub öndeyken tuşlar başka bir şey yapmaz; bitirmek için düğmeye tıkla.|Start the test and press every key. Keys do nothing else while Khub is in front; click the button to finish.
+it_kinfo|{0} / {1} tuş denendi · aynı anda en çok {2} tuş · çift basma: {3}|{0} of {1} keys tested · up to {2} keys at once · double presses: {3}
+it_mouse|Fare|Mouse
+it_mhint|Bu alanda düğmelere bas, tekerleği çevir ve fareyi hızlıca gezdir.|Press the buttons, turn the wheel and move the mouse quickly in this area.
+it_minfo|Tekerlek: {0} · CPS: {1} (en yüksek {2}) · yenileme: {3} Hz (en yüksek {4})|Wheel: {0} · CPS: {1} (best {2}) · polling rate: {3} Hz (best {4})
+it_mshort|İki tıklama arası en kısa süre: {0} ms|Shortest time between two clicks: {0} ms
+it_mfault|{0} kez 60 ms'den kısa: tek basışta çift tıklama arızası olabilir|{0} times under 60 ms: the button may be double clicking on its own
+it_reset|Sıfırla|Reset
+it_sound|Hoparlör ve mikrofon|Speakers and microphone
+it_left|Sol|Left
+it_right|Sağ|Right
+it_both|İkisi|Both
+it_sweep|20 Hz – 20 kHz|20 Hz – 20 kHz
+it_mic|Mikrofonu dinle|Test microphone
+it_play|Son 5 saniyeyi çal|Play last 5 seconds
+it_micnote|Ses yalnızca bellekte tutulur, kaydedilmez ve gönderilmez.|Sound stays in memory only; it is not saved or sent.
+it_nomic|Mikrofon bulunamadı.|No microphone found.

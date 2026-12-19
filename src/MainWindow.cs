@@ -47,7 +47,7 @@ namespace Khub
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             Window = (Window)XamlReader.Parse(L.Xaml(App.Resource("MainWindow.xaml")));
             try { Window.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, null); } catch { }
-            pages = Enumerable.Range(0, 12).Select(i => F<FrameworkElement>("P" + i)).ToArray();
+            pages = Enumerable.Range(0, 16).Select(i => F<FrameworkElement>("P" + i)).ToArray();
 
             InitNav();
 
@@ -58,7 +58,7 @@ namespace Khub
             F<RadioButton>("LangTr").Checked += delegate { SetLang("tr"); }; F<RadioButton>("LangEn").Checked += delegate { SetLang("en"); };
 
             Txt("KJitT").Text = L.Pct(0);
-            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitUpdate();
+            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitUpdate();
 
             Window.SourceInitialized += delegate
             {
@@ -77,7 +77,7 @@ namespace Khub
         {
             for (int i = 0; i < pages.Length; i++) pages[i].Visibility = i == n ? Visibility.Visible : Visibility.Collapsed;
             Fade(pages[n]); Settings.Set("page", n); if (Demo) return;
-            if (n == HomePage) LoadHome();
+            if (n == HomePage) LoadHome(); if (n == 14) LoadScreens();
             if (n == 0 && !cleanLoaded) ScanClean();
             if (n == 10) RefreshProcs();
             if (n == 7) LoadMap(); if (n == 8 && outs == null) LoadSound(); if (n == 9 && drivers == null) LoadDrivers();
@@ -87,7 +87,7 @@ namespace Khub
         }
         void Shutdown()
         {
-            timer.Stop(); clicker.Stop(); boost.Stop();
+            timer.Stop(); clicker.Stop(); boost.Stop(); StopTests();
             if (macro.Recording) macro.StopRecording(false);
             macro.StopPlaying(); Persist();
             for (int i = 1; i <= 3; i++) Native.UnregisterHotKey(hwnd, i);
@@ -507,6 +507,7 @@ namespace Khub
         }
         IntPtr WndProc(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled)
         {
+            if (msg == 0x00FF) moves.Enqueue(mouseClock.Elapsed.TotalMilliseconds);
             if (msg == 0x0312)
             {
                 handled = true; int id = w.ToInt32();
@@ -520,7 +521,7 @@ namespace Khub
         {
             tick++;
             if (macro.Recording || macro.Playing || wasPlaying) MacroState();
-            wasPlaying = macro.Playing; SoundTick();
+            wasPlaying = macro.Playing; SoundTick(); TestTick();
             if (pages[6].IsVisible && !Demo) ClickState();
             if (!Demo && (pages[10].IsVisible || pages[HomePage].IsVisible) && tick % 14 == 0 && Window.WindowState != WindowState.Minimized) RefreshProcs();
             if (pages[HomePage].IsVisible && !Demo) HomeTexts();

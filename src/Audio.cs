@@ -90,6 +90,7 @@ namespace Khub
             }
             return r;
         }
+        public static string DefaultInput() { IMMDevice d; if (Enum().GetDefaultAudioEndpoint(1, 0, out d) != 0) return null; string id; d.GetId(out id); return id; }
         public static string Default(int role)
         {
             IMMDevice d; if (Enum().GetDefaultAudioEndpoint(0, role, out d) != 0) return null;
