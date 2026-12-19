@@ -96,21 +96,55 @@ namespace Khub
         {
             Txt("VerText").Text = "Khub " + Update.Current.ToString(3);
             Btn("UpdBtn").Click += delegate { DoUpdate(); };
+            Btn("VerBtn").Click += async delegate { await CheckNow(true); };
             Window.Loaded += delegate { CheckUpdate(); };
+            // Khub'a dönünce de bak, ama art arda sorma
+            Window.Activated += async delegate { if (!TestMode && lastCheck != default(DateTime) && (DateTime.UtcNow - lastCheck).TotalMinutes > 2) await CheckNow(false); };
         }
+        /// Khub açık kaldığı sürece çalışır; kapatıp açmak gerekmez.
         async void CheckUpdate()
         {
             if (TestMode) return;
-            while (true)
+            while (true) { await CheckNow(false); await Task.Delay(TimeSpan.FromMinutes(10)); }
+        }
+        async Task CheckNow(bool manual)
+        {
+            if (checking || updating) return; checking = true; lastCheck = DateTime.UtcNow;
+            if (manual) { Btn("VerBtn").IsEnabled = false; Txt("VerText").Text = L.T("upd_checking"); }
+            string result;
+            try
             {
-                try
+                Release r = await Task.Run(() => { Update.CleanOld(); return Update.Latest(); });
+                bool newer = r != null && r.Version > Update.Current; result = newer ? "" : L.T("upd_latest");
+                if (newer && !updating && (update == null || r.Version > update.Version))
                 {
-                    Release r = await Task.Run(() => { Update.CleanOld(); return Update.Latest(); });
-                    if (r != null && r.Version > Update.Current && !updating) { update = r; Txt("UpdText").Text = Fmt("upd_ready", r.Version.ToString(3)); F<FrameworkElement>("UpdCard").Visibility = Visibility.Visible; }
+                    update = r; Txt("UpdText").Text = Fmt("upd_ready", r.Version.ToString(3)); F<FrameworkElement>("UpdCard").Visibility = Visibility.Visible;
+                    if (!Window.IsActive) Notify(Fmt("upd_ready", r.Version.ToString(3)));
                 }
-                catch { } // internet yoksa sessizce geç
-                await Task.Delay(TimeSpan.FromHours(6));
             }
+            catch { result = L.T("upd_offline"); } // otomatik denetimde internet yoksa sessizce geç
+            checking = false;
+            if (manual)
+            {
+                if (result != "") { Txt("VerText").Text = result; await Task.Delay(2500); }
+                Txt("VerText").Text = "Khub " + Update.Current.ToString(3); Btn("VerBtn").IsEnabled = true;
+            }
+        }
+        bool checking; DateTime lastCheck; System.Windows.Forms.NotifyIcon tray;
+        /// Pencere öndeyken gerek yok; arkadayken Windows bildirimi gösterir, tıklanınca Khub öne gelir.
+        void Notify(string text)
+        {
+            try
+            {
+                if (tray == null)
+                {
+                    tray = new System.Windows.Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location), Text = "Khub" };
+                    EventHandler open = delegate { if (Window.WindowState == WindowState.Minimized) Window.WindowState = WindowState.Normal; Window.Activate(); };
+                    tray.BalloonTipClicked += open; tray.Click += open; Window.Activated += delegate { tray.Visible = false; }; Window.Closed += delegate { tray.Dispose(); };
+                }
+                tray.Visible = true; tray.ShowBalloonTip(10000, text, L.T("upd_toast"), System.Windows.Forms.ToolTipIcon.None);
+            }
+            catch { }
         }
         async void DoUpdate()
         {

@@ -34,7 +34,7 @@ Hepsi program içinden değiştirilebilir.
 
 - Temizlik sayfasında silinen dosyalar geri alınamaz. Büyük dosyalar sayfası geri dönüşüm kutusunu kullanır.
 - Program imzalı değil; Windows SmartScreen ilk açılışta uyarabilir.
-- Khub açılışta ve 6 saatte bir GitHub'dan son sürümü sorar; başka hiçbir veri göndermez.
+- Khub açıkken 10 dakikada bir GitHub'dan son sürümü sorar; başka hiçbir veri göndermez.
 - Raporu kopyala seçeneği IP, MAC ve seri numaralarını da içerir; paylaşmadan önce kontrol et.
 - Yönetici olarak çalışan bir pencerede makro ve auto clicker kullanmak için Khub'ı da yönetici olarak aç.
 - Bazı çevrimiçi oyunlar makro ve auto clicker kullanımını yasaklar.

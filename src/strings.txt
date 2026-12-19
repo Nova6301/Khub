@@ -387,3 +387,8 @@ v_sync|Yankı duyarsan sesi önden gelen aygıtı geciktir. Kablosuz aygıtlar g
 v_pick|Sesin çıkacağı en az bir aygıt seç.|Select at least one device.
 v_copy|Boş çıkış yok: ses ilk aygıttan normal çıkar, diğerlerine kopyalanır. Yükseltme ve gecikme yalnızca kopyalanan aygıtlarda çalışır.|No spare output: the first device plays normally and the others get a copy. Boost and delay only apply to the copies.
 v_lost|{0} bağlantısı koptu|{0} was disconnected
+upd_check|Güncellemeleri denetle|Check for updates
+upd_checking|Denetleniyor…|Checking…
+upd_latest|En güncel sürüm|Up to date
+upd_offline|Denetlenemedi|Could not check
+upd_toast|Güncellemek için tıkla.|Click to update.

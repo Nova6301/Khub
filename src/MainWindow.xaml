@@ -197,7 +197,8 @@
         <TextBlock x:Name="AdminText" Text="{{admin_on}}" Style="{StaticResource Dim}" Margin="12,0,0,10"/>
         <Button x:Name="AdminBtn" Content="{{admin_btn}}" Margin="0,0,0,10"/>
         <ComboBox x:Name="LangBox"><ComboBoxItem>Türkçe</ComboBoxItem><ComboBoxItem>English</ComboBoxItem></ComboBox>
-        <TextBlock x:Name="VerText" Style="{StaticResource Dim}" FontSize="12" Margin="12,10,0,0"/>
+        <Button x:Name="VerBtn" Background="Transparent" Height="26" Padding="6,0" Margin="5,8,0,0" HorizontalAlignment="Left" ToolTip="{{upd_check}}"><StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="VerText" Style="{StaticResource Dim}" FontSize="12" VerticalAlignment="Center"/><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{StaticResource Muted}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
       </StackPanel>
       <ListBox x:Name="Nav" ItemTemplate="{StaticResource NavT}"/>
     </DockPanel></Border>
