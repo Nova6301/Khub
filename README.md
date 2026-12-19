@@ -13,6 +13,7 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 
 <p>
   <img src="https://img.shields.io/github/v/release/Nova6301/Khub?style=flat-square&color=6E5CF0&label=version" alt="Latest version"/>
+  <a href="https://github.com/Nova6301/Khub/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Nova6301/Khub/build.yml?style=flat-square&label=build" alt="Build status"/></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square" alt="Windows 10 and 11"/>
   <img src="https://img.shields.io/badge/C%23-512BD4?style=flat-square" alt="C#"/>
   <img src="https://img.shields.io/badge/WPF-.NET%20Framework%204.8-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="WPF, .NET Framework 4.8"/>

@@ -1,0 +1,67 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      KHUB_CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Inno Setup if missing
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
+
+      - name: Build app and installer
+        shell: powershell
+        run: .\build.ps1
+
+      - name: Unit tests
+        shell: pwsh
+        run: .\build\KhubTests.exe unit
+
+      - name: Load tests (CPU, RAM, disk)
+        shell: pwsh
+        run: .\build\KhubTests.exe load
+
+      - name: Render every page
+        shell: pwsh
+        run: .\build\KhubTests.exe demo build\demo
+
+      - name: Install and uninstall
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\KhubInstall"
+          $p = Start-Process dist\Khub-Setup.exe "/VERYSILENT /CURRENTUSER /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dir`"" -PassThru -Wait
+          if ($p.ExitCode -ne 0 -or -not (Test-Path "$dir\Khub.exe")) { throw "Install failed ($($p.ExitCode))" }
+          $a = Start-Process "$dir\Khub.exe" -PassThru; Start-Sleep 8
+          if ($a.HasExited) { Get-ChildItem "$env:APPDATA\Khub\logs" -ErrorAction SilentlyContinue | Get-Content; throw "Khub closed on its own ($($a.ExitCode))" }
+          Stop-Process -Id $a.Id; Start-Sleep 2
+          Start-Process "$dir\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait; Start-Sleep 3
+          if (Test-Path "$dir\Khub.exe") { throw 'Uninstall failed' }
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: khub
+          path: |
+            dist
+            build/demo
+          if-no-files-found: warn
+          retention-days: 14
