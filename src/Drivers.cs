@@ -35,7 +35,7 @@ namespace Khub
     }
     internal class InstallResult { public int Ok, Failed; public bool Reboot, RestorePoint; }
 
-    /// Sürücüler yalnızca Microsoft'un imzalı Windows Update kataloğundan gelir.
+    /// Drivers only come from Microsoft's signed Windows Update catalog.
     internal static class Drivers
     {
         static dynamic Session() { dynamic s = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.Session")); s.ClientApplicationID = "Khub"; return s; }
@@ -48,13 +48,13 @@ namespace Khub
                 foreach (ManagementObject o in q.Get())
                 {
                     DateTime d = DateTime.MinValue; try { d = ManagementDateTimeConverter.ToDateTime(Convert.ToString(o["DriverDate"])); } catch { }
-                    // 18.07.1968 (Intel) ve 21.06.2006 (Windows) gerçek tarih değil, yer tutucudur
+                    // 18.07.1968 (Intel) ve 21.06.2006 (Windows) are placeholders, not real dates
                     if (d.Year < 2000 || d.Date == new DateTime(2006, 6, 21)) d = DateTime.MinValue;
                     r.Add(new DriverItem { Name = Convert.ToString(o["DeviceName"]), Provider = Convert.ToString(o["DriverProviderName"]), Version = Convert.ToString(o["DriverVersion"]), Date = d, Hw = Convert.ToString(o["HardWareID"]) });
                 }
             return r;
         }
-        /// Windows'un kendi sürücüleri Windows ile güncellenir; listede yalnızca üretici sürücüleri durur.
+        /// Windows' own drivers are updated with Windows, so only vendor drivers are listed.
         public static List<DriverItem> Vendor(List<DriverItem> all)
         {
             return all.Where(d => d.Provider != "" && d.Provider.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) < 0)
@@ -83,7 +83,7 @@ namespace Khub
             for (int i = 0; i < n; i++)
             {
                 dynamic u = list.Item(i); string id = (string)u.Identity.UpdateID; DriverUpdate want = pick.FirstOrDefault(p => p.Id == id); if (want == null) continue;
-                // Tek tek kurulur: biri başarısız olursa diğerleri etkilenmez
+                // Installed one by one: a failure does not affect the others
                 try
                 {
                     progress(string.Format(L.T("drv_doing"), want.Title));
@@ -104,13 +104,13 @@ namespace Khub
                 using (ManagementClass c = new ManagementClass(@"\\.\root\default:SystemRestore"))
                 using (ManagementBaseObject a = c.GetMethodParameters("CreateRestorePoint"))
                 {
-                    a["Description"] = "Khub: surucu guncellemesi oncesi"; a["RestorePointType"] = 10; a["EventType"] = 100;
+                    a["Description"] = "Khub: before driver update"; a["RestorePointType"] = 10; a["EventType"] = 100;
                     using (ManagementBaseObject o = c.InvokeMethod("CreateRestorePoint", a, null)) return Convert.ToInt32(o["ReturnValue"]) == 0;
                 }
             }
             catch { return false; }
         }
-        /// Ekran kartı gibi sürücülerin en yenisi çoğu zaman önce üreticinin sitesine gelir.
+        /// The newest graphics drivers usually appear first on the vendor's site.
         public static string VendorPage(DriverItem d)
         {
             string p = (d.Provider + " " + d.Name).ToLowerInvariant();

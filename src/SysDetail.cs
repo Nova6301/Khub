@@ -56,7 +56,7 @@ namespace Khub
             Task<Section>[] t = parts.Select(p => Task.Run(() =>
             {
                 Section s = new Section { Title = L.T(p.Key) };
-                try { p.Value(s.All); } catch { } // okunamayan bir bölüm diğerlerini engellemesin
+                try { p.Value(s.All); } catch { } // one unreadable section must not block the rest
                 return s;
             })).ToArray();
             Task.WaitAll(t);
@@ -64,14 +64,14 @@ namespace Khub
         }
         static KeyValuePair<string, Action<List<Row>>> P(string k, Action<List<Row>> a) { return new KeyValuePair<string, Action<List<Row>>>(k, a); }
 
-        /// Hemen okunan bölümler
+        /// Sections that read quickly
         public static List<Section> Quick()
         {
             return Build(P("s_problem", Problems), P("s_os", Windows), P("s_cpu", Cpu), P("s_gpu", Gpu), P("s_ram", Ram), P("s_board", Board), P("s_disk", DiskRows),
                 P("s_mon", Monitors), P("s_net", Network), P("s_sound", l => { foreach (ManagementObject o in Q("SELECT Name,Manufacturer,Status FROM Win32_SoundDevice")) Raw(l, S(o, "Name"), Join(S(o, "Manufacturer"), S(o, "Status"))); }),
                 P("s_batt", Battery), P("s_sec", Security));
         }
-        /// Uzun süren ve uzun liste veren bölümler
+        /// Slow sections with long lists
         public static List<Section> Slow()
         {
             return Build(P("s_dev", Devices), P("s_print", l => { foreach (ManagementObject o in Q("SELECT Name,DriverName,Default FROM Win32_Printer")) Raw(l, S(o, "Name"), Join(S(o, "DriverName"), S(o, "Default") == "True" ? L.T("def") : "")); }),
@@ -87,7 +87,7 @@ namespace Khub
 
         static void Problems(List<Row> l)
         {
-            // 22: kullanıcı kapatmış, 45: şu an takılı değil
+            // 22: disabled by the user, 45: not connected right now
             foreach (ManagementObject o in Q("SELECT Name,DeviceID,ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode<>0"))
                 if (N(o, "ConfigManagerErrorCode") != 45)
                     Raw(l, S(o, "Name") == "" ? S(o, "DeviceID") : S(o, "Name"), N(o, "ConfigManagerErrorCode") == 22 ? L.T("dev_off") : string.Format(L.T("dev_err"), S(o, "ConfigManagerErrorCode")));
@@ -185,7 +185,7 @@ namespace Khub
         }
         static void Battery(List<Row> l)
         {
-            foreach (ManagementObject o in Q("SELECT Name,EstimatedChargeRemaining FROM Win32_Battery")) Raw(l, S(o, "Name"), "%" + S(o, "EstimatedChargeRemaining"));
+            foreach (ManagementObject o in Q("SELECT Name,EstimatedChargeRemaining FROM Win32_Battery")) Raw(l, S(o, "Name"), L.Pct(S(o, "EstimatedChargeRemaining")));
         }
         static void Security(List<Row> l)
         {
@@ -200,7 +200,7 @@ namespace Khub
                 Raw(l, S(o, "Name"), Join(S(o, "PNPClass"), S(o, "Manufacturer")));
         }
 
-        // ---- Üstteki özet kartları ----
+        // ---- Summary cards ----
         public static List<Tile> Summary()
         {
             List<Tile> r = new List<Tile>();

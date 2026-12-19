@@ -9,7 +9,7 @@ namespace Khub
 {
     internal static class Native
     {
-        // ---- Dosya tarama ----
+        // ---- File scanning ----
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         public struct FindData
         {
@@ -29,7 +29,7 @@ namespace Khub
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool SetFileAttributes(string path, uint attr);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern uint GetFileAttributes(string path);
 
-        // ---- Geri dönüşüm kutusu ----
+        // ---- Recycle bin ----
         [StructLayout(LayoutKind.Sequential)]
         public struct RBInfo { public int cb; public long Size; public long Count; }
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SHQueryRecycleBin(string root, ref RBInfo info);
@@ -42,7 +42,7 @@ namespace Khub
         }
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SHFileOperation(ref FileOp op);
 
-        // ---- Girdi gönderme ----
+        // ---- Sending input ----
         [StructLayout(LayoutKind.Sequential)]
         public struct MouseIn { public int dx, dy; public uint data, flags, time; public IntPtr extra; }
         [StructLayout(LayoutKind.Sequential)]
@@ -62,7 +62,7 @@ namespace Khub
         [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint code, uint type);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetKeyNameText(int lParam, StringBuilder sb, int size);
 
-        // ---- Kancalar ve kısayollar ----
+        // ---- Hooks and hotkeys ----
         public delegate IntPtr HookProc(int code, IntPtr w, IntPtr l);
         [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr mod, uint thread);
         [DllImport("user32.dll")] public static extern bool UnhookWindowsHookEx(IntPtr h);
@@ -79,7 +79,7 @@ namespace Khub
         [DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint ms);
         [DllImport("winmm.dll")] public static extern uint timeEndPeriod(uint ms);
 
-        // ---- Sistem ----
+        // ---- System ----
         [StructLayout(LayoutKind.Sequential)]
         public struct MemStatus { public uint len, load; public ulong total, avail, totalPage, availPage, totalVirt, availVirt, ext; }
         [DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref MemStatus m);
@@ -89,7 +89,7 @@ namespace Khub
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
 
-        public static readonly IntPtr Magic = new IntPtr(0x4B485542); // kendi gönderdiğimiz girdiler
+        public static readonly IntPtr Magic = new IntPtr(0x4B485542); // marks input sent by Khub
 
         static Input Mouse(uint flags, int dx, int dy, int data)
         {
@@ -103,11 +103,11 @@ namespace Khub
         {
             int vx = GetSystemMetrics(76), vy = GetSystemMetrics(77), vw = GetSystemMetrics(78), vh = GetSystemMetrics(79);
             x = Math.Max(vx, Math.Min(vx + vw - 1, x)); y = Math.Max(vy, Math.Min(vy + vh - 1, y));
-            // Yarım piksel eklemek yuvarlamada 1 piksel kaymayı önler
+            // Adding half a pixel avoids a 1 px rounding shift
             int ax = (int)(((x - vx) * 65536L + 32768L) / vw), ay = (int)(((y - vy) * 65536L + 32768L) / vh);
             Send(Mouse(0x0001 | 0x8000 | 0x4000, ax, ay, 0));
         }
-        // Düğme: 0 sol, 1 sağ, 2 orta, 3 X1, 4 X2
+        // Button: 0 left, 1 right, 2 middle, 3 X1, 4 X2
         public static void Button(int b, bool down)
         {
             uint f; int data = 0;
@@ -124,7 +124,7 @@ namespace Khub
             i.u.k.vk = (ushort)vk; i.u.k.scan = (ushort)(scan & 0xFF); i.u.k.extra = Magic;
             uint f = down ? 0u : 2u;
             if (ext) f |= 1;
-            // Oyunlar donanım kodunu okur; Pause/NumLock aynı kodu paylaştığı için sanal tuşla gider
+            // Games read scan codes; Pause and NumLock share one, so they go as virtual keys
             if ((scan & 0xFF) != 0 && vk != 0x13 && vk != 0x90) f |= 8;
             i.u.k.flags = f;
             Send(i);
@@ -147,7 +147,7 @@ namespace Khub
         static readonly uint MyPid = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
         public static bool IsMine(IntPtr h) { uint pid; GetWindowThreadProcessId(h, out pid); return pid == MyPid; }
 
-        /// Hassas bekleme. İptal edilirse false döner.
+        /// Precise wait. Returns false when cancelled.
         public static bool WaitUntil(System.Diagnostics.Stopwatch sw, double targetMs, ManualResetEvent stop)
         {
             while (true)
@@ -184,7 +184,7 @@ namespace Khub
 
         public delegate void FileCb(string path, long size, DateTime newestUtc, uint attr);
 
-        /// Klasörü gezer. Bağlantı noktalarına (junction/symlink) asla girmez.
+        /// Walks a folder. Never follows junctions or symlinks.
         public static void Walk(string root, Func<string, bool> enterDir, FileCb onFile, Action<string> onDir, CancellationToken ct)
         {
             Stack<string> st = new Stack<string>(); st.Push(root.TrimEnd('\\'));
@@ -201,7 +201,7 @@ namespace Khub
                     {
                         if (d.Name == "." || d.Name == "..") continue;
                         string full = dir + "\\" + d.Name;
-                        // 0x400: reparse, 0x20000000: başka yere işaret eden ad (junction/symlink)
+                        // 0x400: reparse, 0x20000000: name surrogate (junction/symlink)
                         bool link = (d.Attr & 0x400) != 0 && (d.Tag & 0x20000000) != 0;
                         if ((d.Attr & 0x10) != 0)
                         {

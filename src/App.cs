@@ -12,20 +12,20 @@ using System.Windows;
 
 [assembly: AssemblyTitle("Khub")]
 [assembly: AssemblyProduct("Khub")]
-[assembly: AssemblyDescription("PC temizlik, sistem bilgisi, makro ve auto clicker")]
-[assembly: AssemblyVersion("1.3.1.0")]
-[assembly: AssemblyFileVersion("1.3.1.0")]
+[assembly: AssemblyDescription("PC cleanup, system info, sound, macro and auto clicker")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
 [assembly: ThemeInfo(ResourceDictionaryLocation.None, ResourceDictionaryLocation.None)]
 
 namespace Khub
 {
-    /// Arayüz metinleri: strings.txt içinde "anahtar|Türkçe|English"
+    /// UI texts: strings.txt holds "key|Turkish|English"
     internal static class L
     {
         static readonly Dictionary<string, string[]> d = new Dictionary<string, string[]>();
-        public static int Lang; // 0 Türkçe, 1 English
+        public static int Lang; // 0 Turkish, 1 English
         static L()
         {
             foreach (string line in App.Resource("strings.txt").Split('\n'))
@@ -35,6 +35,8 @@ namespace Khub
             }
         }
         public static string T(string k) { string[] v; return d.TryGetValue(k, out v) ? v[Lang] : "[" + k + "]"; }
+        /// Turkish writes %18, English writes 18%
+        public static string Pct(object v) { return Lang == 0 ? "%" + v : v + "%"; }
         public static string Xaml(string x) { return Regex.Replace(x, @"\{\{(\w+)\}\}", m => SecurityElement.Escape(T(m.Groups[1].Value))); }
     }
 
@@ -75,6 +77,7 @@ namespace Khub
             Settings.Load();
             string sys = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "tr" : "en";
             L.Lang = Settings.Get("lang", sys) == "tr" ? 0 : 1;
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo(L.Lang == 0 ? "tr-TR" : "en-US");
         }
 
         static bool Acquire(int ms)
@@ -102,14 +105,14 @@ namespace Khub
                 e.Handled = true;
                 MessageBox.Show(e.Exception.Message, "Khub", MessageBoxButton.OK, MessageBoxImage.Error);
             };
-            app.Run(new MainWindow(Settings.Get("page", "0")).Window);
+            app.Run(new MainWindow(args.Contains("--restart") ? Settings.Get("page", "11") : "11").Window);
             return 0;
         }
 
         public static void Release() { mutex.ReleaseMutex(); mutex.Dispose(); }
         public static void Reacquire() { Acquire(2000); }
 
-        /// Dil değişince ya da yönetici izni istenince programı yeniden açar.
+        /// Reopens the app after a language change or to run as administrator.
         public static void Restart(bool elevate)
         {
             mutex.ReleaseMutex();
@@ -120,7 +123,7 @@ namespace Khub
                 Process.Start(si);
                 Application.Current.Shutdown();
             }
-            catch (System.ComponentModel.Win32Exception) { mutex.WaitOne(0); } // izin penceresi reddedildi
+            catch (System.ComponentModel.Win32Exception) { mutex.WaitOne(0); } // the permission prompt was declined
         }
     }
 }

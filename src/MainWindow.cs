@@ -38,33 +38,26 @@ namespace Khub
         bool Checked(string n) { return F<ToggleButton>(n).IsChecked == true; }
         void Check(string n) { F<ToggleButton>(n).IsChecked = true; }
         static string Fmt(string key, params object[] a) { return string.Format(L.T(key), a); }
-        void Warn(string m) { MessageBox.Show(Window, m, "Khub", MessageBoxButton.OK, MessageBoxImage.Warning); }
-        bool Ask(string m) { return MessageBox.Show(Window, m, "Khub", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes; }
+        void Warn(string m) { Dialog.Show(Window, m, false); }
+        bool Ask(string m) { return Dialog.Show(Window, m, true); }
 
         public MainWindow(string page)
         {
-            // Pencere Application.Run'dan önce kurulur; await sonrası arayüz iş parçacığına dönmek için gerekli
+            // The window is created before Application.Run; needed so awaits return to the UI thread
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             Window = (Window)XamlReader.Parse(L.Xaml(App.Resource("MainWindow.xaml")));
             try { Window.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, null); } catch { }
-            pages = Enumerable.Range(0, 11).Select(i => F<FrameworkElement>("P" + i)).ToArray();
+            pages = Enumerable.Range(0, 12).Select(i => F<FrameworkElement>("P" + i)).ToArray();
 
-            ListBox nav = F<ListBox>("Nav");
-            string[] icons = { "\uE74D", "\uE945", "\uEB05", "\uE7C3", "\uE71D", "\uE7F8", "\uEDA2", "\uE90F", "\uE995", "\uE7C8", "\uE962" };
-            string[] keys = { "n_clean", "n_speed", "n_map", "n_large", "n_apps", "n_sys", "n_disk", "n_drv", "n_sound", "n_macro", "n_click" };
-            nav.ItemsSource = keys.Select((k, i) => new Row { Key = icons[i], Value = L.T(k) }).ToList();
-            nav.SelectionChanged += delegate { ShowPage(Order[nav.SelectedIndex]); };
+            InitNav();
 
             Txt("AdminText").Visibility = App.Admin ? Visibility.Visible : Visibility.Collapsed;
             Btn("AdminBtn").Visibility = App.Admin ? Visibility.Collapsed : Visibility.Visible;
             Btn("AdminBtn").Click += delegate { Persist(); App.Restart(true); };
-            ComboBox lang = Cmb("LangBox"); lang.SelectedIndex = L.Lang;
-            lang.SelectionChanged += delegate
-            {
-                if (lang.SelectedIndex == L.Lang) return;
-                Settings.Set("lang", lang.SelectedIndex == 0 ? "tr" : "en"); Persist(); App.Restart(false);
-            };
+            (L.Lang == 0 ? F<RadioButton>("LangTr") : F<RadioButton>("LangEn")).IsChecked = true;
+            F<RadioButton>("LangTr").Checked += delegate { SetLang("tr"); }; F<RadioButton>("LangEn").Checked += delegate { SetLang("en"); };
 
+            Txt("KJitT").Text = L.Pct(0);
             InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitUpdate();
 
             Window.SourceInitialized += delegate
@@ -76,21 +69,21 @@ namespace Khub
             };
             Window.Closing += delegate { Shutdown(); };
             timer.Tick += delegate { Tick(); }; timer.Start();
-            int p; int.TryParse(page, out p); nav.SelectedIndex = Math.Max(0, Array.IndexOf(Order, p));
+            int p; int.TryParse(page, out p); Go(p);
         }
 
-        // Menü sırası -> sayfa numarası (7: yer kullanımı)
-        static readonly int[] Order = { 0, 10, 7, 1, 2, 3, 4, 9, 8, 5, 6 };
+        void SetLang(string l) { Settings.Set("lang", l); Persist(); App.Restart(false); }
         public void ShowPage(int n)
         {
             for (int i = 0; i < pages.Length; i++) pages[i].Visibility = i == n ? Visibility.Visible : Visibility.Collapsed;
+            Fade(pages[n]); Settings.Set("page", n); if (Demo) return;
+            if (n == HomePage) LoadHome();
             if (n == 0 && !cleanLoaded) ScanClean();
             if (n == 10) RefreshProcs();
             if (n == 7) LoadMap(); if (n == 8 && outs == null) LoadSound(); if (n == 9 && drivers == null) LoadDrivers();
             if (n == 2 && apps == null) LoadApps();
             if (n == 3 && sections == null) LoadSystem();
             if (n == 4 && F<ItemsControl>("DDisks").ItemsSource == null) LoadDisks();
-            Settings.Set("page", n);
         }
         void Shutdown()
         {
@@ -100,7 +93,7 @@ namespace Khub
             for (int i = 1; i <= 3; i++) Native.UnregisterHotKey(hwnd, i);
         }
 
-        // ================= Temizlik =================
+        // ================= Cleanup =================
         List<Category> cats; bool cleanLoaded, cleanBusy;
 
         void InitClean()
@@ -169,7 +162,7 @@ namespace Khub
             Txt("CInfo").Text = Fmt("clean_done", Util.Size(freed)) + (failed > 0 ? " " + Fmt("clean_fail", failed.ToString("N0")) : "");
         }
 
-        // ================= Büyük dosyalar =================
+        // ================= Large files =================
         CancellationTokenSource largeCts; List<FileItem> large;
 
         void InitLarge()
@@ -222,7 +215,7 @@ namespace Khub
         }
         static void Reveal(string path) { Process.Start("explorer.exe", "/select,\"" + path + "\""); }
 
-        // ================= Uygulamalar =================
+        // ================= Apps =================
         List<AppItem> apps; CancellationTokenSource appCts;
 
         void InitApps()
@@ -267,7 +260,7 @@ namespace Khub
             appsBusy = false; v.Refresh(); AppInfo();
         }
         List<DriveCard> appCards; bool appsBusy;
-        // Aynı klasörü paylaşan uygulamalar toplamda bir kez sayılır
+        // Apps sharing a folder are counted once in the total
         static long Total(IEnumerable<AppItem> l) { return l.GroupBy(a => a.Location ?? a.Name + a.Version).Sum(g => g.Max(a => a.Size)); }
         void AppInfo()
         {
@@ -288,7 +281,7 @@ namespace Khub
             catch (Exception e) { Warn(e.Message); }
             LoadApps(); AppButtons();
         }
-        /// Sütun başlığına tıklayınca sıralar; Tag özelliği hangi alana göre olduğunu söyler.
+        /// Sorts on header click; the Tag names the property to sort by.
         void Sortable(string list)
         {
             ListView v = F<ListView>(list); string last = "Size"; bool desc = true;
@@ -302,7 +295,7 @@ namespace Khub
             }));
         }
 
-        // ================= Sistem ve disk =================
+        // ================= System and disks =================
         List<Section> sections;
         void InitSystem()
         {
@@ -340,7 +333,7 @@ namespace Khub
             Btn("DRefresh").IsEnabled = true;
         }
 
-        // ================= Makro =================
+        // ================= Macro =================
         string LastMacro { get { return Path.Combine(Settings.Dir, "last.khub"); } }
         int playRepeat; bool wasPlaying;
 
@@ -370,7 +363,7 @@ namespace Khub
             try { if (File.Exists(LastMacro)) macro.Load(LastMacro); } catch { }
             RefreshMacro();
         }
-        /// Kaydırıcı -10..10 -> 0.1x..10x (logaritmik, ortası 1x)
+        /// Slider -10..10 -> 0.1x..10x (logarithmic, 1x in the middle)
         public static double SpeedOf(double v)
         {
             double s = Math.Pow(10, v / 10);
@@ -389,7 +382,7 @@ namespace Khub
             t.Text = rec ? Fmt("m_recording", (macro.Elapsed / 1000).ToString("0.0"), macro.Count.ToString("N0"))
                 : play ? (playRepeat == 0 ? Fmt("m_playing", macro.Loop) : Fmt("m_playing_of", macro.Loop, playRepeat))
                 : macro.Count == 0 ? Fmt("m_empty", HkName(1)) : L.T("m_idle") + " · " + Fmt("m_info", macro.Count.ToString("N0"), (macro.Duration / 1000).ToString("0.0"));
-            t.Foreground = (Brush)Window.FindResource(rec ? "Danger" : play ? "Accent" : "Muted");
+            t.Foreground = (Brush)Window.FindResource(rec ? "Danger" : play ? "AccentText" : "Muted");
             Btn("MRec").Content = L.T(rec ? "m_stoprec" : "m_rec") + "  (" + HkName(1) + ")";
             Btn("MPlay").Content = L.T(play ? "m_stop" : "m_play") + "  (" + HkName(2) + ")";
         }
@@ -440,7 +433,7 @@ namespace Khub
             cs.ValueChanged += delegate { if (!sync) ct.Text = Math.Round(cs.Value).ToString(); };
             ct.TextChanged += delegate { double v; if (Parse(ct.Text, out v)) { sync = true; cs.Value = v; sync = false; } };
             ct.Text = Settings.Get("cps", "10");
-            Slider j = F<Slider>("KJit"); j.ValueChanged += delegate { Txt("KJitT").Text = "%" + j.Value.ToString("0"); }; j.Value = Settings.Int("jit", 0);
+            Slider j = F<Slider>("KJit"); j.ValueChanged += delegate { Txt("KJitT").Text = L.Pct(j.Value.ToString("0")); }; j.Value = Settings.Int("jit", 0);
             Box("KLimit").Text = Settings.Get("limit", "0");
             if (Settings.Int("dbl", 0) == 1) Check("KDouble"); if (Settings.Int("hold", 0) == 1) Check("KHold"); if (Settings.Int("fix", 0) == 1) Check("KFixed");
             Box("KX").Text = Settings.Get("x", "0"); Box("KY").Text = Settings.Get("y", "0");
@@ -478,13 +471,13 @@ namespace Khub
         {
             bool r = clicker.Running; TextBlock t = Txt("KState");
             t.Text = L.T(r ? "a_run" : "a_idle") + (r || clicker.Count > 0 ? " · " + Fmt("a_count", clicker.Count.ToString("N0"), clicker.Measured.ToString("0.0")) : "");
-            t.Foreground = (Brush)Window.FindResource(r ? "Accent" : "Muted");
+            t.Foreground = (Brush)Window.FindResource(r ? "AccentText" : "Muted");
             Btn("KStart").Content = L.T(r ? "m_stop" : "a_start") + "  (" + HkName(3) + ")";
         }
 
-        // ================= Kısayollar =================
-        readonly int[] hk = new int[4]; // 1 kayıt, 2 oynat, 3 clicker
-        // F12 Windows tarafından hata ayıklayıcıya ayrıldığı için listede yok
+        // ================= Hotkeys =================
+        readonly int[] hk = new int[4]; // 1 record, 2 play, 3 clicker
+        // F12 is reserved for the debugger by Windows, so it is not offered
         static readonly int[] HkChoices = { 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7A, 0x2D, 0x24, 0x23, 0x21, 0x22, 0x13 };
         string HkName(int i) { return Native.KeyName(hk[i]); }
 
@@ -522,18 +515,19 @@ namespace Khub
             return IntPtr.Zero;
         }
 
-        // ================= Ortak =================
+        // ================= Shared =================
         void Tick()
         {
             tick++;
             if (macro.Recording || macro.Playing || wasPlaying) MacroState();
             wasPlaying = macro.Playing; SoundTick();
-            if (pages[6].IsVisible) ClickState();
-            if (pages[10].IsVisible && tick % 14 == 0 && Window.WindowState != WindowState.Minimized) RefreshProcs();
-            if (pages[3].IsVisible && tick % 7 == 0)
+            if (pages[6].IsVisible && !Demo) ClickState();
+            if (!Demo && (pages[10].IsVisible || pages[HomePage].IsVisible) && tick % 14 == 0 && Window.WindowState != WindowState.Minimized) RefreshProcs();
+            if (pages[HomePage].IsVisible && !Demo) HomeTexts();
+            if (!Demo && pages[3].IsVisible && tick % 7 == 0)
             {
                 double c = SysInfo.Cpu(); string ram; double r = SysInfo.Ram(out ram);
-                F<ProgressBar>("SCpu").Value = c; Txt("SCpuT").Text = "%" + c.ToString("0"); F<ProgressBar>("SRam").Value = r; Txt("SRamT").Text = ram;
+                F<ProgressBar>("SCpu").Value = c; Txt("SCpuT").Text = L.Pct(c.ToString("0")); F<ProgressBar>("SRam").Value = r; Txt("SRamT").Text = ram;
                 TimeSpan u = TimeSpan.FromMilliseconds(Native.GetTickCount64()); Txt("SUp").Text = Fmt("uptime_f", (int)u.TotalDays, u.Hours, u.Minutes);
             }
         }

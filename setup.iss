@@ -1,7 +1,7 @@
 [Setup]
 AppId={{7B1F0B64-2C0E-4E0A-9B53-6C1D2A4F8E21}
 AppName=Khub
-AppVersion=1.3.1
+AppVersion=1.4.0
 AppPublisher=Khub
 DefaultDirName={autopf}\Khub
 DefaultGroupName=Khub
@@ -37,7 +37,7 @@ Name: "{autodesktop}\Khub"; Filename: "{app}\Khub.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Khub.exe"; Description: "{cm:LaunchProgram,Khub}"; Flags: nowait postinstall skipifsilent
-; Program icinden guncelleme: bitince Khub'i yeniden ac
+; In-app update: reopen Khub when done
 Filename: "{app}\Khub.exe"; Parameters: "--restart"; Flags: nowait runasoriginaluser; Check: Relaunch
 
 [Code]
@@ -50,7 +50,7 @@ function InitializeSetup: Boolean;
 var
   I: Integer;
 begin
-  // Guncellemeyi baslatan Khub kapanana kadar bekle
+  // Wait for the Khub that started the update to close
   if Relaunch then begin
     for I := 1 to 50 do begin
       if not CheckForMutexes('KhubSingleInstance') then Break;

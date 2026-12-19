@@ -27,10 +27,10 @@ namespace Khub
     {
         public string Id;
         public List<string> Roots = new List<string>();
-        public string Pattern;          // yalnızca bu ön ekle başlayan dosyalar
+        public string Pattern;          // only files starting with this prefix
         public double MinAgeHours;
         public bool NeedsAdmin, Bin, DefaultOn, PruneDirs;
-        public string Proc;             // açıkken atlanacak program
+        public string Proc;             // skipped while this program runs
         public List<FileItem> Files = new List<FileItem>();
         public long BinSize, BinCount;
         public Action Changed;
@@ -84,7 +84,7 @@ namespace Khub
             Add(r, "dumps", false, 0, true, null, win + @"\Minidump", win + @"\LiveKernelReports",
                 pd + @"\Microsoft\Windows\WER\ReportArchive", pd + @"\Microsoft\Windows\WER\ReportQueue");
             Add(r, "logs", true, 168, true, null, win + @"\Logs\CBS");
-            // Bilgisayarda bulunmayan programlar listeyi kalabalıklaştırmasın
+            // Keep programs that are not on this PC out of the list
             return r.Where(c => c.Bin || c.NeedsAdmin || c.Roots.Any(Directory.Exists)).ToList();
         }
         static Category Add(List<Category> l, string id, bool def, double age, bool admin, string proc, params string[] roots)
@@ -163,13 +163,13 @@ namespace Khub
                 if (IsLink(root)) continue;
                 List<string> dirs = new List<string>();
                 Util.Walk(root, null, delegate { }, dirs.Add, CancellationToken.None);
-                // Derinden başa: RemoveDirectory yalnızca boş klasörü siler
+                // Deepest first: RemoveDirectory only removes empty folders
                 for (int i = dirs.Count - 1; i >= 0; i--)
                     try { if (Directory.GetCreationTimeUtc(dirs[i]) < limit) Native.RemoveDirectory(Util.Long(dirs[i])); } catch { }
             }
         }
 
-        // ---- Büyük dosyalar ----
+        // ---- Large files ----
         public static List<FileItem> FindLarge(string root, long min, CancellationToken ct, Action<int> progress)
         {
             HashSet<string> skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -186,7 +186,7 @@ namespace Khub
             }, delegate(string p, long s, DateTime w, uint a)
             {
                 if ((++n & 4095) == 0) progress(n);
-                // Sistem dosyaları (pagefile vb.) ve diskte yer kaplamayan bulut dosyaları hariç
+                // Skip system files (pagefile etc.) and cloud files that take no disk space
                 if (s < min || (a & 0x4) != 0 || (a & 0x401000) != 0) return;
                 r.Add(new FileItem(p, s, w, false));
             }, null, ct);
@@ -196,7 +196,7 @@ namespace Khub
         {
             Native.FileOp op = new Native.FileOp();
             op.hwnd = owner; op.func = 3; op.from = string.Join("\0", paths) + "\0\0";
-            op.flags = 0x40 | 0x10 | 0x4000; // geri al, onay sorma, kalıcı silinecekse uyar
+            op.flags = 0x40 | 0x10 | 0x4000; // allow undo, no confirmation, warn before a permanent delete
             return Native.SHFileOperation(ref op) == 0 && !op.aborted;
         }
     }

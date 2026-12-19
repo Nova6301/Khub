@@ -16,7 +16,7 @@ using Microsoft.Win32;
 
 namespace Khub
 {
-    /// Aynı programın tüm işlemleri tek satırda
+    /// All processes of one program in a single row
     public class ProcItem : Notify
     {
         public string Path { get; set; }
@@ -30,15 +30,15 @@ namespace Khub
         public double Gpu { get { return gpu; } set { gpu = value; Raise("GpuText"); } }
         public long Ram { get { return ram; } set { ram = value; Raise("RamText"); } }
         public ImageSource Icon { get { return icon; } set { icon = value; Raise("Icon"); } }
-        public string CpuText { get { return "%" + cpu.ToString("0.0"); } }
-        public string GpuText { get { return "%" + gpu.ToString("0.0"); } }
+        public string CpuText { get { return L.Pct(cpu.ToString("0.0")); } }
+        public string GpuText { get { return L.Pct(gpu.ToString("0.0")); } }
         public string RamText { get { return Util.Size(ram); } }
     }
     public class StartItem : Notify
     {
         public string Name { get; set; }
         public string Command { get; set; }
-        public bool Machine; public string Approved, Key; // StartupApproved altındaki kayıt
+        public bool Machine; public string Approved, Key; // value under StartupApproved
         public bool Can { get { return !Machine || App.Admin; } }
         public string Where { get { return Can ? Command : L.T("need_admin"); } }
         internal bool on; public bool On { get { return on; } set { if (on == value) return; if (Startup.Set(this, value)) on = value; Raise("On"); } }
@@ -51,7 +51,7 @@ namespace Khub
         [DllImport("kernel32.dll")] static extern bool GetProcessTimes(IntPtr h, out long c, out long e, out long k, out long u);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder sb, ref int size);
 
-        // Arka planda sürekli çalışması gerekmeyen, ihtiyaç olunca yeniden açılan programlar
+        // Programs that need not stay in the background and reopen when needed
         static readonly Dictionary<string, string> Known = Make("sp_launcher", "epicgameslauncher epicwebhelper steam steamwebhelper eadesktop eabackgroundservice ealauncher origin battle.net agent upc ubisoftconnect uplaywebcore galaxyclient riotclientservices riotclientux rockstarservice launcher socialclubhelper playnite.desktopapp",
             "sp_updater", "googleupdate googleupdater microsoftedgeupdate braveupdate braveupdater jusched jucheck adobearm adobeupdateservice opera_autoupdate updater update squirrel",
             "sp_helper", "ccxprocess cclibrary creative cloud adobeipcbroker adobenotificationclient coresync phoneexperiencehost yourphone widgets widgetservice gamebar gamebarftserver gamebarpresencewriter xboxpcappft skypeapp cortana msteamsupdate");
@@ -62,7 +62,7 @@ namespace Khub
         }
         static readonly string Win = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\";
         static readonly string[] Guarded = { "windows defender", "\\kaspersky", "\\eset", "\\avast", "\\avg\\", "\\bitdefender", "\\malwarebytes", "\\norton", "\\mcafee", "easyanticheat", "\\riot vanguard" };
-        /// Windows'a, güvenlik yazılımlarına ve Khub'a ait işlemler hiç listelenmez.
+        /// Processes of Windows, security software and Khub are never listed.
         public static bool Protected(string path, int session)
         {
             if (string.IsNullOrEmpty(path) || session == 0) return true;
@@ -110,7 +110,7 @@ namespace Khub
             try { n = FileVersionInfo.GetVersionInfo(path).FileDescription; } catch { n = null; }
             return names[path] = string.IsNullOrWhiteSpace(n) ? System.IO.Path.GetFileNameWithoutExtension(path) : n.Trim();
         }
-        /// İşlem başına ekran kartı kullanımı (en yoğun motor), Görev Yöneticisi'nin sayaçlarından
+        /// GPU usage per process (busiest engine), from the counters Task Manager uses
         static Dictionary<int, double> Gpus()
         {
             Dictionary<int, double> r = new Dictionary<int, double>(); if (!gpuOk) return r;
@@ -132,7 +132,7 @@ namespace Khub
             return r;
         }
 
-        /// Önce nazikçe kapatır; force verilirse kapanmayanı sonlandırır. Kapanmayan işlem sayısını döndürür.
+        /// Closes politely first; with force, ends what remains. Returns the number still running.
         public static int Close(ProcItem it, bool force)
         {
             List<Process> ps = new List<Process>(); bool asked = false;
@@ -140,7 +140,7 @@ namespace Khub
                 try
                 {
                     Process p = Process.GetProcessById(id);
-                    // Numara bu arada başka bir programa geçmiş olabilir
+                    // The id may belong to another program by now
                     if (!SamePath(id, it.Path)) { p.Dispose(); continue; }
                     ps.Add(p); if (p.MainWindowHandle != IntPtr.Zero) asked |= p.CloseMainWindow();
                 }
@@ -161,7 +161,7 @@ namespace Khub
         }
     }
 
-    /// Görev Yöneticisi'nin "Başlangıç uygulamaları" ile aynı kayıt kullanılır; istenince geri açılır.
+    /// Uses the same registry values as Task Manager's "Startup apps", so it is reversible.
     internal static class Startup
     {
         const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run", Appr = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
@@ -187,7 +187,7 @@ namespace Khub
         static void Add(List<StartItem> r, StartItem i)
         {
             using (RegistryKey b = Base(i.Machine)) using (RegistryKey k = b.OpenSubKey(i.Approved))
-            { byte[] v = k == null ? null : k.GetValue(i.Key) as byte[]; i.on = v == null || v.Length == 0 || (v[0] & 1) == 0; } // tek sayı: kapalı
+            { byte[] v = k == null ? null : k.GetValue(i.Key) as byte[]; i.on = v == null || v.Length == 0 || (v[0] & 1) == 0; } // odd: disabled
             r.Add(i);
         }
         public static bool Set(StartItem i, bool on)
@@ -232,7 +232,7 @@ namespace Khub
                     else { o.Pids = n.Pids; o.Cpu = n.Cpu; o.Gpu = n.Gpu; o.Ram = n.Ram; o.Window = n.Window; o.Suggested = n.Suggested; if (o.Why != n.Why) { o.Why = n.Why; o.Raise("Why"); } }
                 }
                 string ram; double c = SysInfo.Cpu(), r = SysInfo.Ram(out ram);
-                F<ProgressBar>("QCpu").Value = c; Txt("QCpuT").Text = "%" + c.ToString("0"); F<ProgressBar>("QRam").Value = r; Txt("QRamT").Text = ram; F<ProgressBar>("QGpu").Value = Speed.GpuTotal; Txt("QGpuT").Text = "%" + Speed.GpuTotal.ToString("0");
+                Meters(c, r, ram, Speed.GpuTotal);
                 if (first) SpeedButtons();
             }
             finally { procBusy = false; }

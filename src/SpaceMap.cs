@@ -11,16 +11,17 @@ using System.Windows.Media;
 
 namespace Khub
 {
-    /// Üstteki disk kartları (Uygulamalar ve Yer kullanımı sayfaları)
+    /// Drive cards (Overview, Apps and Space usage pages)
     public class DriveCard : Notify
     {
-        public string Letter { get; set; }   // "C:" ya da null (tümü)
+        public string Letter { get; set; }   // "C:" or null (all)
         public string Title { get; set; }
         public string Sub { get; set; }
         public double Percent { get; set; }
         public string BarVis { get { return Letter == null ? "Collapsed" : "Visible"; } }
-        public string Color { get { return Percent >= 90 ? "#E5675F" : Percent >= 75 ? "#E0A84A" : "#35B89F"; } }
-        string extra; public string Extra { get { return extra; } set { extra = value; Raise("Extra"); } }
+        public string Color { get { return Percent >= 90 ? "#E5675F" : Percent >= 75 ? "#E0A84A" : "#6E5CF0"; } }
+        string extra; public string Extra { get { return extra; } set { extra = value; Raise("Extra"); Raise("ExtraVis"); } }
+        public string ExtraVis { get { return string.IsNullOrEmpty(extra) ? "Collapsed" : "Visible"; } }
         public long Used;
 
         public static List<DriveCard> All(bool withAll)
@@ -40,7 +41,7 @@ namespace Khub
         }
     }
 
-    /// Klasör ağacındaki bir öge
+    /// One item in the folder tree
     public class Node
     {
         public string Name { get; set; }
@@ -53,7 +54,7 @@ namespace Khub
         public bool CanOpen { get { return Kids != null && Kids.Count > 0; } }
         public string SizeText { get { return Util.Size(Size); } }
         public double Percent { get { return Parent == null || Parent.Size == 0 ? 0 : 100.0 * Size / Parent.Size; } }
-        public string PercentText { get { return "%" + Percent.ToString(Percent < 10 ? "0.0" : "0"); } }
+        public string PercentText { get { return L.Pct(Percent.ToString(Percent < 10 ? "0.0" : "0")); } }
         public ImageSource Icon { get { return Virtual ? null : Icons.ForFile(Path, IsDir); } }
         public string Letter { get { return Virtual ? "…" : ""; } }
         public string What { get { return Virtual ? L.T("w_" + Name) : Known(Path, IsDir, Files); } }
@@ -77,7 +78,7 @@ namespace Khub
 
     internal static class SpaceMap
     {
-        const long Small = 10L << 20; // bundan küçük dosyalar tek satırda toplanır
+        const long Small = 10L << 20; // smaller files are grouped into one row
 
         public static Node Scan(string drive, long used, CancellationToken ct, Action<long, long> progress)
         {
@@ -87,7 +88,7 @@ namespace Khub
                 long f = Interlocked.Add(ref files, n), t = Interlocked.Add(ref bytes, b);
                 if (f / 20000 != (f - n) / 20000) progress(f, t);
             });
-            // Yönetici izni isteyen klasörler okunamaz; farkı gizlemek yerine göster
+            // Folders that need administrator rights cannot be read; show the gap instead of hiding it
             long gap = used - root.Size;
             if (used > 0 && gap > used / 100) { root.Kids.Add(new Node { Name = "unread", Virtual = true, Size = gap, Parent = root }); root.Size += gap; root.Kids.Sort(BySize); }
             return root;
@@ -100,20 +101,20 @@ namespace Khub
             List<Node> kids = new List<Node>(); List<string> subs = new List<string>(); long smallSize = 0, smallCount = 0, here = 0;
             Util.Walk(path, delegate(string d) { subs.Add(d); return false; }, delegate(string f, long s, DateTime w, uint a)
             {
-                if ((a & 0x401000) != 0) return; // yalnızca bulutta duran dosya diskte yer kaplamaz
+                if ((a & 0x401000) != 0) return; // cloud-only files take no disk space
                 n.Files++; here += s;
                 if (s >= Small) kids.Add(new Node { Name = f.Substring(f.LastIndexOf('\\') + 1), Size = s, Files = 1, Parent = n }); else { smallSize += s; smallCount++; }
             }, null, ct);
             count(n.Files, here); n.Size = here;
             Node[] ds = new Node[subs.Count];
-            // Üst seviyelerde paralel: büyük klasörler birbirini beklemesin
+            // Parallel near the top so large folders do not wait for each other
             if (depth < 3 && subs.Count > 1)
                 Parallel.For(0, subs.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { if (!ct.IsCancellationRequested) ds[i] = Dir(subs[i], n, depth + 1, ct, count); });
             else for (int i = 0; i < ds.Length && !ct.IsCancellationRequested; i++) ds[i] = Dir(subs[i], n, depth + 1, ct, count);
             foreach (Node d in ds) if (d != null) { n.Size += d.Size; n.Files += d.Files; if (d.Size > 0) kids.Add(d); }
             if (smallCount > 0) kids.Add(new Node { Name = "small", Virtual = true, Size = smallSize, Files = smallCount, Parent = n });
             kids.Sort(BySize);
-            if (n.Size >= 1 << 20 || parent == null) n.Kids = kids; // 1 MB altındaki klasörlerin içi bellekte tutulmaz
+            if (n.Size >= 1 << 20 || parent == null) n.Kids = kids; // contents of folders under 1 MB are not kept
             return n;
         }
     }
@@ -172,7 +173,7 @@ namespace Khub
             Btn("XUp").IsEnabled = mapNode != null && mapNode.Parent != null; Btn("XEnter").IsEnabled = n != null && n.CanOpen; Btn("XOpen").IsEnabled = mapNode != null; MapDeleteState();
         }
 
-        /// Seçilen sütunu boş kalan genişliğe yayar; yatay kaydırma çubuğuna gerek kalmaz.
+        /// Stretches one column over the free width, so no horizontal scroll bar is needed.
         void Fill(string list, int col)
         {
             ListView v = F<ListView>(list); ScrollViewer.SetHorizontalScrollBarVisibility(v, ScrollBarVisibility.Disabled);

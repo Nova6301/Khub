@@ -9,17 +9,17 @@ using System.Windows.Media;
 
 namespace Khub
 {
-    /// Yer kullanımı sayfasında neyin silinebileceğine karar verir.
+    /// Decides what may be deleted on the Space usage page.
     internal static class Protect
     {
         static string Sp(Environment.SpecialFolder f) { return Environment.GetFolderPath(f); }
-        /// İçi dahil hiç dokunulmayacak klasörler
+        /// Folders that are off limits, contents included
         static IEnumerable<string> Trees()
         {
             yield return Sp(Environment.SpecialFolder.Windows); yield return Sp(Environment.SpecialFolder.ProgramFiles); yield return Sp(Environment.SpecialFolder.ProgramFilesX86);
             yield return Sp(Environment.SpecialFolder.CommonApplicationData); yield return Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
         }
-        /// Kendisi silinemeyen ama içindekiler silinebilen klasörler
+        /// Folders that cannot be deleted themselves, but their contents can
         static IEnumerable<string> Roots()
         {
             string u = Sp(Environment.SpecialFolder.UserProfile); yield return u; yield return Path.GetDirectoryName(u); yield return u + @"\AppData"; yield return u + @"\AppData\LocalLow"; yield return u + @"\Downloads";
@@ -31,11 +31,11 @@ namespace Khub
         static bool Inside(string p, string root) { return p.Equals(root, StringComparison.OrdinalIgnoreCase) || p.StartsWith(root.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
         public static bool Blocked(string p)
         {
-            p = p.TrimEnd('\\'); if (p.Length < 4) return true; // sürücünün kendisi
+            p = p.TrimEnd('\\'); if (p.Length < 4) return true; // the drive itself
             string top = p.Substring(3).Split('\\')[0].ToLowerInvariant(); bool isTop = p.IndexOf('\\', 3) < 0;
             if (new string[] { "$recycle.bin", "system volume information", "recovery", "boot", "efi", "$winreagent", "config.msi", "documents and settings", "perflogs" }.Contains(top)) return true;
             if (isTop && (top.EndsWith(".sys") || top.StartsWith("bootmgr") || top == "bootnxt")) return true;
-            // Korunan bir klasörü içinde barındıran üst klasör de silinemez
+            // A parent of a protected folder cannot be deleted either
             return Trees().Where(x => !string.IsNullOrEmpty(x)).Any(t => Inside(p, t) || Inside(t, p)) || Roots().Where(x => !string.IsNullOrEmpty(x)).Any(t => Inside(t, p));
         }
         public static string Warning(List<string> paths, List<AppItem> apps)
@@ -49,7 +49,7 @@ namespace Khub
         }
     }
 
-    /// Ses sayfasındaki bir çıkış satırı
+    /// One output row on the Sound page
     public class OutRow : Notify
     {
         internal readonly AudioDevice Device; internal readonly OutputSpec Spec; internal Action Changed; bool on, free = true; double vol;
@@ -58,22 +58,23 @@ namespace Khub
         public bool On { get { return on; } set { if (on == value) return; on = value; Raise("On"); Raise("MoreVis"); if (Changed != null) Changed(); } }
         public string MoreVis { get { return on ? "Visible" : "Collapsed"; } }
         public bool Free { get { return free; } }
+        internal void Sample(double v) { vol = v; Raise("Volume"); Raise("VolumeText"); }
         internal void Lock(bool f) { if (free == f) return; free = f; Raise("Free"); }
         public double Volume
         {
             get { return vol; }
             set { if (Math.Abs(vol - value) < 0.5) return; vol = value; Raise("Volume"); Raise("VolumeText"); try { Audio.Volume(Spec.Id).SetMasterVolumeLevelScalar((float)(value / 100), IntPtr.Zero); } catch { } }
         }
-        public string VolumeText { get { return "%" + Math.Round(vol); } }
+        public string VolumeText { get { return L.Pct(Math.Round(vol)); } }
         public int Delay { get { return Spec.Delay; } set { Spec.Delay = value; Raise("Delay"); Raise("DelayText"); } }
         public string DelayText { get { return Spec.Delay + " ms"; } }
-        /// Ses başka yerden değişmiş olabilir
+        /// The volume may have changed elsewhere
         internal void Pull() { try { float v; Audio.Volume(Spec.Id).GetMasterVolumeLevelScalar(out v); if (Math.Abs(v * 100 - vol) >= 0.5) { vol = v * 100; Raise("Volume"); Raise("VolumeText"); } } catch { } }
     }
 
     internal partial class MainWindow
     {
-        // ================= Yer kullanımı: silme =================
+        // ================= Space usage: deleting =================
         static bool Deletable(Node n) { return !n.Virtual && !Protect.Blocked(n.Path); }
         List<Node> MapPick() { return F<ListView>("XList").SelectedItems.Cast<Node>().ToList(); }
         void MapDeleteState()
@@ -105,17 +106,17 @@ namespace Khub
             for (Node p = n.Parent; p != null; p = p.Parent) { p.Size -= n.Size; p.Files -= n.Files; if (p.Parent != null && p.Parent.Kids != null) p.Parent.Kids.Sort((a, b) => b.Size.CompareTo(a.Size)); }
         }
 
-        // ================= Ses: yükseltme ve çoklu çıkış =================
+        // ================= Sound: boost and multiple outputs =================
         readonly Booster boost = new Booster(); List<OutRow> outs; bool wasBoost; int soundTick;
 
         void InitSound()
         {
             Task.Run(() => { try { Audio.Restore(); } catch { } });
-            Slider s = F<Slider>("VGain"); s.ValueChanged += delegate { boost.Gain = Math.Round(s.Value) / 100; Txt("VGainT").Text = "%" + Math.Round(s.Value); };
-            s.Value = Math.Max(100, Math.Min(500, Settings.Int("boost", 150))); boost.Gain = s.Value / 100; Txt("VGainT").Text = "%" + s.Value;
+            Slider s = F<Slider>("VGain"); s.ValueChanged += delegate { boost.Gain = Math.Round(s.Value) / 100; Txt("VGainT").Text = L.Pct(Math.Round(s.Value)); };
+            s.Value = Math.Max(100, Math.Min(500, Settings.Int("boost", 150))); boost.Gain = s.Value / 100; Txt("VGainT").Text = L.Pct(s.Value);
             foreach (int x in new int[] { 100, 150, 200, 300, 500 })
             {
-                int v = x; Button b = new Button { Content = "%" + x, Margin = new Thickness(0, 0, 8, 0) }; b.Click += delegate { s.Value = v; }; F<StackPanel>("VPre").Children.Add(b);
+                int v = x; Button b = new Button { Content = L.Pct(x), Margin = new Thickness(0, 0, 8, 0) }; b.Click += delegate { s.Value = v; }; F<StackPanel>("VPre").Children.Add(b);
             }
             Btn("VRefresh").Click += delegate { LoadSound(); };
             Btn("VStart").Click += delegate { ToggleSound(); };
@@ -130,7 +131,7 @@ namespace Khub
                 if (on.Count > 0 && (via != null || on.Count > 1))
                 {
                     bool guard = !TestMode; List<OutputSpec> specs = on.Select(o => o.Spec).ToList(); string def = Audio.Default(0);
-                    // Boş çıkış yoksa: ses ilk aygıttan normal gelir, diğerlerine kopyalanır
+                    // No spare output: the first device plays normally and the others get a copy
                     OutRow main = on.FirstOrDefault(o => o.Spec.Id == def) ?? on[0];
                     await Task.Run(() => via != null ? boost.Start(specs, via.Id, true, true, guard) : boost.Start(specs.Where(x => x != main.Spec).ToList(), main.Spec.Id, false, true, guard));
                     if (!boost.Running) Warn(Fmt("v_fail", boost.Error));
@@ -168,17 +169,17 @@ namespace Khub
             bool r = boost.Running; int n = outs == null ? 0 : outs.Count(o => o.On); bool via = Cmb("VVia").SelectedItem != null, can = n > 0 && (via || n > 1); TextBlock t = Txt("VState");
             t.Text = r ? Fmt("v_on", string.Join(" + ", outs.Where(o => o.On).Select(o => o.Spec.Name))) + (boost.Limiting ? " · " + L.T("v_lim") : "") + (boost.Lost != null ? " · " + Fmt("v_lost", boost.Lost) : "")
                 : outs == null ? "" : n == 0 ? L.T("v_pick") : !can ? L.T("v_none") : !via ? L.T("v_copy") : L.T("a_idle");
-            t.Foreground = (Brush)Window.FindResource(r ? "Accent" : "Muted");
+            t.Foreground = (Brush)Window.FindResource(r ? "AccentText" : "Muted");
             Btn("VStart").Content = L.T(r ? "m_stop" : "a_start"); Btn("VStart").IsEnabled = r || can; Cmb("VVia").IsEnabled = Btn("VRefresh").IsEnabled = !r;
             if (outs != null) foreach (OutRow o in outs) o.Lock(!r);
         }
         void SoundTick()
         {
             if (boost.Running || wasBoost) SoundState(); wasBoost = boost.Running;
-            if (pages[8].IsVisible && outs != null && ++soundTick % 7 == 0) foreach (OutRow o in outs) o.Pull();
+            if (!Demo && pages[8].IsVisible && outs != null && ++soundTick % 7 == 0) foreach (OutRow o in outs) o.Pull();
         }
 
-        // ================= Sürücüler =================
+        // ================= Drivers =================
         List<DriverItem> drivers; List<DriverUpdate> updates; bool drvBusy;
 
         void InitDrivers()
@@ -216,7 +217,7 @@ namespace Khub
                 msg = Fmt("drv_done", r.Ok, r.Failed) + (r.Reboot ? "\n\n" + L.T("drv_reboot") : "") + (r.RestorePoint ? "" : "\n\n" + L.T("drv_nopoint"));
             }
             catch (Exception e) { msg = Fmt("drv_err", e.Message); }
-            drvBusy = false; MessageBox.Show(Window, msg, "Khub"); LoadDrivers();
+            drvBusy = false; Warn(msg); LoadDrivers();
         }
     }
 }

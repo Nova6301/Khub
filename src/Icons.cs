@@ -40,7 +40,7 @@ namespace Khub
             uint n = PrivateExtractIcons(file, index, 48, 48, h, id, 1, 0);
             return n == 0 || n == 0xFFFFFFFF ? null : FromHandle(h[0]);
         }
-        /// "C:\x\app.exe,0" biçimini ayırır.
+        /// "C:\x\app.exe,0" is split into path and index.
         public static void Split(string s, out string file, out int index)
         {
             s = Environment.ExpandEnvironmentVariables((s ?? "").Trim()); index = 0;
@@ -57,7 +57,7 @@ namespace Khub
                 string f; int i; Split(a.IconPath, out f, out i);
                 ImageSource r = f == "" ? null : Extract(f, i) ?? Extract(f, 0);
                 if (r != null || a.Location == null) return r;
-                // Simge bildirilmemişse klasördeki en büyük programın simgesi
+                // No icon reported: use the icon of the largest program in the folder
                 foreach (FileInfo e in new DirectoryInfo(a.Location).GetFiles("*.exe").Where(x => !x.Name.StartsWith("unins", StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x.Length).Take(3))
                     if ((r = Extract(e.FullName, 0)) != null) return r;
             }
@@ -71,7 +71,7 @@ namespace Khub
             Match m = Regex.Match(xml, "Square44x44Logo=\"([^\"]+)\""); if (!m.Success) m = Regex.Match(xml, "<Logo>([^<]+)</Logo>");
             if (!m.Success) return null;
             string logo = Path.Combine(dir, m.Groups[1].Value), name = Path.GetFileNameWithoutExtension(logo);
-            // Dosyalar "Logo.targetsize-48_altform-unplated.png" ya da "Logo.scale-200.png" gibi adlarla durur
+            // Files are named like "Logo.targetsize-48_altform-unplated.png" or "Logo.scale-200.png"
             string best = Directory.GetFiles(Path.GetDirectoryName(logo), name + "*.png")
                 .Where(f => f.IndexOf("contrast-", StringComparison.OrdinalIgnoreCase) < 0 && f.IndexOf("lightunplated", StringComparison.OrdinalIgnoreCase) < 0)
                 .OrderByDescending(f => Score(Path.GetFileName(f).ToLowerInvariant())).FirstOrDefault();
@@ -88,14 +88,14 @@ namespace Khub
         }
 
         static readonly Dictionary<string, ImageSource> cache = new Dictionary<string, ImageSource>();
-        /// Dosya türüne göre Windows simgesi (yalnızca arayüz iş parçacığından çağrılır).
+        /// Windows icon by file type (call from the UI thread only).
         public static ImageSource ForFile(string path, bool dir)
         {
             string ext = dir ? "<dir>" : Path.GetExtension(path).ToLowerInvariant(); bool own = ext == ".exe" || ext == ".ico";
             string key = own ? path : ext; ImageSource r;
             if (cache.TryGetValue(key, out r)) return r;
             FileInfoW i = new FileInfoW();
-            SHGetFileInfo(own ? path : dir ? "klasor" : "x" + ext, dir ? 0x10u : 0x80u, ref i, (uint)Marshal.SizeOf(i), own ? 0x100u : 0x110u);
+            SHGetFileInfo(own ? path : dir ? "folder" : "x" + ext, dir ? 0x10u : 0x80u, ref i, (uint)Marshal.SizeOf(i), own ? 0x100u : 0x110u);
             return cache[key] = FromHandle(i.hIcon);
         }
     }

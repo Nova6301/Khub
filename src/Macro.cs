@@ -14,9 +14,9 @@ namespace Khub
 
     public class MacroEvent
     {
-        public double T;         // başlangıçtan itibaren ms
+        public double T;         // ms since the start
         public Ev Type;
-        public int A, B, C;      // Move: x,y | Down/Up: x,y,düğme | Wheel: x,y,delta | Key: vk,scan,ext
+        public int A, B, C;      // Move: x,y | Down/Up: x,y,button | Wheel: x,y,delta | Key: vk,scan,ext
         public string Time { get { return (T / 1000).ToString("0.000") + " s"; } }
         public string What { get { return L.T("ev_" + Type); } }
         public string Detail
@@ -41,18 +41,18 @@ namespace Khub
         public int Count { get { lock (gate) return Events.Count; } }
         public double Elapsed { get { return clock.Elapsed.TotalMilliseconds; } }
 
-        // Oynatırken de değiştirilebilir
+        // Can be changed during playback
         double speed = 1; public double Speed { get { return Volatile.Read(ref speed); } set { Volatile.Write(ref speed, Math.Max(0.05, value)); } }
         public bool RecordMoves = true;
-        public HashSet<int> IgnoreKeys = new HashSet<int>(); // kısayol tuşları makroya girmez
+        public HashSet<int> IgnoreKeys = new HashSet<int>(); // hotkeys are not recorded
 
         readonly object gate = new object();
         readonly Stopwatch clock = new Stopwatch();
         readonly ManualResetEvent stop = new ManualResetEvent(false);
         Thread hookThread, playThread; uint hookTid;
-        Native.HookProc kbProc, msProc; // GC toplamasın diye alanda tutulur
+        Native.HookProc kbProc, msProc; // kept in fields so the GC does not collect them
 
-        // ---- Kayıt ----
+        // ---- Recording ----
         public bool StartRecording()
         {
             if (Recording) return false;
@@ -78,7 +78,7 @@ namespace Khub
             }
             return ok;
         }
-        /// viaButton: kayıt ekrandaki düğmeyle durdurulduysa o son tıklama makrodan çıkarılır.
+        /// viaButton: when recording is stopped with the on-screen button, that last click is dropped.
         public void StopRecording(bool viaButton)
         {
             if (!Recording) return;
@@ -104,7 +104,7 @@ namespace Khub
             if (code >= 0)
             {
                 Native.KbHook k = (Native.KbHook)Marshal.PtrToStructure(l, typeof(Native.KbHook));
-                // 0x200: AltGr'ın ürettiği sahte Ctrl; oynatırken Windows bunu kendisi üretir
+                // 0x200: the fake Ctrl produced by AltGr; Windows produces it again on playback
                 if (k.extra != Native.Magic && (k.scan & 0x200) == 0 && !IgnoreKeys.Contains((int)k.vk))
                     Add((k.flags & 0x80) != 0 ? Ev.KeyUp : Ev.KeyDown, (int)k.vk, (int)k.scan, (int)(k.flags & 1));
             }
@@ -137,8 +137,8 @@ namespace Khub
             return Native.CallNextHookEx(IntPtr.Zero, code, w, l);
         }
 
-        // ---- Oynatma ----
-        /// repeat 0 ise durdurulana kadar sürer.
+        // ---- Playback ----
+        /// repeat 0 runs until stopped.
         public bool Play(int repeat, double gapMs)
         {
             if (Recording || Playing || Count == 0) return false;
@@ -188,7 +188,7 @@ namespace Khub
             }
             finally { Release(buttons, keys); Native.timeEndPeriod(1); Playing = false; }
         }
-        /// Yarıda kesilince hiçbir tuş basılı kalmasın.
+        /// Leave no key or button pressed when interrupted.
         static void Release(HashSet<int> buttons, Dictionary<int, MacroEvent> keys)
         {
             foreach (int b in buttons) Native.Button(b, false);
@@ -196,7 +196,7 @@ namespace Khub
             buttons.Clear(); keys.Clear();
         }
 
-        // ---- Liste ve dosya ----
+        // ---- List and file ----
         public List<MacroEvent> Snapshot() { lock (gate) return Events.ToList(); }
         public void Remove(IEnumerable<MacroEvent> items)
         {
@@ -234,10 +234,10 @@ namespace Khub
 
     internal class ClickerOptions
     {
-        public bool Keyboard; public int Code;   // fare düğmesi ya da sanal tuş
+        public bool Keyboard; public int Code;   // mouse button or virtual key
         public double Cps = 10; public bool Double; public int Limit; public double Jitter;
         public bool Fixed; public int X, Y;
-        public int HoldKey;                      // 0: aç/kapa; değilse bu tuş basılı olduğu sürece
+        public int HoldKey;                      // 0: toggle; otherwise while this key is held
     }
 
     internal class ClickerEngine
@@ -268,7 +268,7 @@ namespace Khub
                 {
                     if (!Native.WaitUntil(sw, next, stop)) return;
                     if (o.HoldKey != 0 && (Native.GetAsyncKeyState(o.HoldKey) & 0x8000) == 0) return;
-                    // Khub'ın kendi penceresine tıklama: yoksa Başlat düğmesi kendini kapatırdı
+                    // Never click Khub's own window, or the Start button would stop itself
                     if (!OverSelf(o))
                     {
                         if (o.Fixed && !o.Keyboard) Native.MoveTo(o.X, o.Y);
@@ -285,7 +285,7 @@ namespace Khub
                     double now = sw.Elapsed.TotalMilliseconds;
                     if (now - winStart >= 1000) { Volatile.Write(ref measured, winCount * 1000.0 / (now - winStart)); winStart = now; winCount = 0; }
                     next += interval * (1 + (rnd.NextDouble() * 2 - 1) * o.Jitter);
-                    if (now - next > 200) next = now; // geride kalınca patlama yapma
+                    if (now - next > 200) next = now; // no burst after falling behind
                 }
             }
             finally { Native.timeEndPeriod(1); Running = false; }

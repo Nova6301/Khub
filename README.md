@@ -1,49 +1,99 @@
+<div align="center">
+
+<img src="docs/logo.png" width="110" alt="Khub logo"/>
+
 # Khub
 
-Windows 10/11 için temizlik, sistem bilgisi, makro ve auto clicker programı. Türkçe ve İngilizce.
+**One small app to clean, speed up and control your Windows PC.**
+Cleanup · Disk space · System info · Sound · Macro · Auto clicker
 
-## Özellikler
+<p>
+  <a href="https://github.com/Nova6301/Khub/releases/latest/download/Khub-Setup.exe"><img src="https://img.shields.io/badge/Download-Khub%20for%20Windows-6E5CF0?style=for-the-badge&logo=github&logoColor=white" alt="Download Khub for Windows"/></a>
+</p>
 
-- **Temizlik:** geçici dosyalar, tarayıcı önbellekleri, hata raporları, geri dönüşüm kutusu. Her grubun boyutunu gösterir, dosyaları tek tek seçebilirsin.
-- **Hızlandırıcı:** uygulama başına CPU, RAM ve GPU kullanımını gösterir, gereksizleri kapatır, açılışta başlayanları yönetir.
-- **Yer kullanımı:** diski klasör klasör gezip neyin ne kadar yer kapladığını gösterir ve siler; sistem klasörleri korunur.
-- **Büyük dosyalar:** seçtiğin konumdaki en büyük dosyaları bulur ve geri dönüşüm kutusuna taşır.
-- **Uygulamalar:** program, oyun ve mağaza uygulamalarını simgesi, konumu, diski ve boyutuyla listeler ve kaldırır.
-- **Sistem bilgisi:** üstte özet, altta donanım, sürücü, hizmet ve güncelleme ayrıntıları; içinde arama yapılır.
-- **Disk sağlığı:** SMART verisinden hesaplanan sağlık yüzdesi, sıcaklık, bozuk sektörler, aşınma (SATA diskler yönetici izni ister).
-- **Sürücüler:** Windows Update kataloğunda yeni sürücü arar ve yükler, kurulu sürücülerin yaşını gösterir.
-- **Ses:** sesi aynı anda birden fazla çıkışa verir (örneğin iki kulaklık ya da kulaklık ve hoparlör), her biri için ses ve gecikme ayarlanır; %500'e kadar yükseltir. Yükseltme için boşta bir ses çıkışı gerekir (monitör ya da sanal aygıt).
-- **Makro:** fare ve klavyeyi kaydeder; tekrar sayısı, hız (0.1x–10x) ve bekleme süresi ayarlanır.
-- **Auto clicker:** istediğin fare ya da klavye tuşu, 500 CPS'ye kadar, sabit nokta, tıklama sınırı, basılı tut kipi.
-- **Güncelleme:** yeni sürüm çıkınca program içinde bildirir, tek tıkla kurar.
+<p>
+  <img src="https://img.shields.io/github/v/release/Nova6301/Khub?style=flat-square&color=6E5CF0&label=version" alt="Latest version"/>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square" alt="Windows 10 and 11"/>
+  <img src="https://img.shields.io/badge/C%23-512BD4?style=flat-square" alt="C#"/>
+  <img src="https://img.shields.io/badge/WPF-.NET%20Framework%204.8-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="WPF, .NET Framework 4.8"/>
+  <img src="https://img.shields.io/badge/UI-English%20%7C%20Turkish-2D3341?style=flat-square" alt="English and Turkish UI"/>
+</p>
 
-![Makro](docs/makro.png)
-![Auto clicker](docs/auto-clicker.png)
+<img src="docs/overview.png" width="90%" alt="Khub overview page"/>
 
-## Kısayollar
+<sub>Screenshots show sample data.</sub>
 
-| Tuş | İş |
-| --- | --- |
-| F6 | Auto clicker başlat / durdur |
-| F8 | Makroyu oynat / durdur |
-| F9 | Kaydı başlat / durdur |
+</div>
 
-Hepsi program içinden değiştirilebilir.
+---
 
-## Bilinmesi gerekenler
+## ✨ Features
 
-- Temizlik sayfasında silinen dosyalar geri alınamaz. Büyük dosyalar sayfası geri dönüşüm kutusunu kullanır.
-- Program imzalı değil; Windows SmartScreen ilk açılışta uyarabilir.
-- Khub açıkken 10 dakikada bir GitHub'dan son sürümü sorar; başka hiçbir veri göndermez.
-- Raporu kopyala seçeneği IP, MAC ve seri numaralarını da içerir; paylaşmadan önce kontrol et.
-- Yönetici olarak çalışan bir pencerede makro ve auto clicker kullanmak için Khub'ı da yönetici olarak aç.
-- Bazı çevrimiçi oyunlar makro ve auto clicker kullanımını yasaklar.
+### 🧹 Clean and speed
+- **Cleanup:** temporary files, browser caches, error reports, old update downloads and the recycle bin, with sizes and a per-file choice
+- **Speed up:** CPU, memory and GPU usage per program, close what you do not need, choose what starts with the PC
+- **Space usage:** walk through a drive folder by folder, see what fills it and delete it; Windows and program folders are protected
+- **Large files:** find the biggest files in any location
+- **Apps:** programs, games and Store apps with icon, location, drive and size; sort, filter by drive and uninstall
 
-## Derleme
+### 🖥️ System
+- **System info:** the essentials on top, every detail below, with search
+- **Disk health:** health percentage calculated from SMART data, temperature, wear and bad sectors
+- **Drivers:** search and install driver updates from the official Windows Update catalog
+
+### 🎧 Tools
+- **Sound:** play on several outputs at once, with separate volume and delay for each, and boost up to 500%
+- **Macro:** record the mouse and keyboard, then repeat at 0.1x to 10x speed
+- **Auto clicker:** any mouse button or key, up to 500 CPS, fixed point, click limit and hold mode
+
+### 🔄 Updates
+- Khub tells you when a new version is out and installs it with one click
+
+## 📸 Screenshots
+
+| Cleanup | Speed up |
+|---|---|
+| <img src="docs/cleanup.png" alt="Cleanup page"/> | <img src="docs/speed-up.png" alt="Speed up page"/> |
+| **Space usage** | **Apps** |
+| <img src="docs/space-usage.png" alt="Space usage page"/> | <img src="docs/apps.png" alt="Apps page"/> |
+| **System info** | **Disk health** |
+| <img src="docs/system-info.png" alt="System info page"/> | <img src="docs/disk-health.png" alt="Disk health page"/> |
+| **Sound** | **Macro** |
+| <img src="docs/sound.png" alt="Sound page"/> | <img src="docs/macro.png" alt="Macro page"/> |
+
+## 🚀 Getting started
+
+1. Download **[Khub-Setup.exe](https://github.com/Nova6301/Khub/releases/latest/download/Khub-Setup.exe)**, or the portable **[Khub.exe](https://github.com/Nova6301/Khub/releases/latest/download/Khub.exe)** that needs no installation.
+2. Khub is not code signed yet, so Windows SmartScreen may show a warning on the first start.
+3. Switch between English and Turkish with the **TR / EN** buttons at the bottom left.
+
+| Hotkey | Action |
+|---|---|
+| `F6` | Start or stop the auto clicker |
+| `F8` | Play or stop the macro |
+| `F9` | Start or stop recording |
+
+All hotkeys can be changed in the app.
+
+## ⚠️ Good to know
+
+- Files removed on the Cleanup page are deleted permanently. Space usage and Large files use the recycle bin.
+- Some cleanup groups, SMART data of SATA disks and driver installation need administrator rights. The button is at the bottom left.
+- Boosting needs a spare audio output, such as a monitor with audio or a virtual device.
+- To use the macro or auto clicker in a window that runs as administrator, run Khub as administrator too.
+- Many online games forbid macros and auto clickers.
+
+## 🔒 Privacy
+
+Khub has no account, ads or telemetry. It asks GitHub for the latest version every 10 minutes while it is open and contacts Windows Update when you open the Drivers page. The system report you can copy includes IP, MAC and serial numbers, so check it before sharing.
+
+## 🛠️ Build from source
 
 ```powershell
+git clone https://github.com/Nova6301/Khub.git
+cd Khub
 powershell -ExecutionPolicy Bypass -File build.ps1
 powershell -ExecutionPolicy Bypass -File test.ps1
 ```
 
-.NET Framework 4.8 (Windows 11'de hazır gelir) ve setup için [Inno Setup 6](https://jrsoftware.org/isinfo.php) gerekir. Çıktılar `dist` klasörüne yazılır. `test.ps1` arka planda çalışır; `-Full` eklenirse fare, klavye ve ses çıkışını da birkaç saniye kullanır.
+You need .NET Framework 4.8, which ships with Windows 11, and [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the installer. The results are written to `dist`. The tests run in the background; `-Full` adds the ones that use the mouse, keyboard and speakers.

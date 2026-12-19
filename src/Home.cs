@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+
+namespace Khub
+{
+    public class NavItem { public string Key { get; set; } public string Value { get; set; } public string Group { get; set; } }
+
+    /// Dark in-app dialog that replaces the system message box.
+    internal static class Dialog
+    {
+        public static bool Show(Window owner, string text, bool ask)
+        {
+            Window w = new Window { WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight, ShowInTaskbar = false,
+                Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner, Resources = owner.Resources, FontFamily = owner.FontFamily, FontSize = owner.FontSize, Foreground = owner.Foreground, UseLayoutRounding = true, Title = "Khub", ShowActivated = !MainWindow.TestMode };
+            TextBlock t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, LineHeight = 20 };
+            Button ok = new Button { Content = L.T(ask ? "dlg_go" : "dlg_ok"), MinWidth = 110, Style = (Style)owner.FindResource("Primary"), IsDefault = !ask }, no = new Button { Content = L.T("dlg_no"), MinWidth = 110, Margin = new Thickness(0, 0, 10, 0), IsCancel = true };
+            ok.Click += delegate { w.DialogResult = true; };
+            StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 22, 0, 0) }; if (ask) buttons.Children.Add(no); else ok.IsCancel = true; buttons.Children.Add(ok);
+            StackPanel body = new StackPanel(); body.Children.Add(new ScrollViewer { Content = t, MaxHeight = 400, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }); body.Children.Add(buttons);
+            w.Content = new Border { Width = 480, Padding = new Thickness(26), CornerRadius = new CornerRadius(14), Background = (Brush)owner.FindResource("Panel"), BorderBrush = (Brush)owner.FindResource("Line"), BorderThickness = new Thickness(1), Child = body };
+            w.Loaded += delegate { (ask ? no : ok).Focus(); }; // the safe answer has focus
+            double old = ((UIElement)owner.Content).Opacity; ((UIElement)owner.Content).Opacity = 0.45;
+            try { return w.ShowDialog() == true; } finally { ((UIElement)owner.Content).Opacity = old; }
+        }
+    }
+
+    internal partial class MainWindow
+    {
+        public static bool Demo; // sample data for screenshots, nothing is read from the PC
+        static readonly int[] Order = { 11, 0, 10, 7, 1, 2, 3, 4, 9, 8, 5, 6 };
+        const int HomePage = 11;
+
+        public void Go(int page) { F<ListBox>("Nav").SelectedIndex = Math.Max(0, Array.IndexOf(Order, page)); }
+
+        void InitNav()
+        {
+            string[] icons = { "\uE80F", "\uE74D", "\uE945", "\uEB05", "\uE7C3", "\uE71D", "\uE7F8", "\uEDA2", "\uE90F", "\uE995", "\uE7C8", "\uE962" };
+            string[] keys = { "n_home", "n_clean", "n_speed", "n_map", "n_large", "n_apps", "n_sys", "n_disk", "n_drv", "n_sound", "n_macro", "n_click" };
+            string[] groups = { "", "g_clean", "g_clean", "g_clean", "g_clean", "g_clean", "g_sys", "g_sys", "g_sys", "g_tools", "g_tools", "g_tools" };
+            ListCollectionView v = new ListCollectionView(keys.Select((k, i) => new NavItem { Key = icons[i], Value = L.T(k), Group = groups[i] == "" ? "" : L.T(groups[i]) }).ToList());
+            v.GroupDescriptions.Add(new PropertyGroupDescription("Group")); ListBox nav = F<ListBox>("Nav"); nav.ItemsSource = v; nav.SelectedIndex = -1;
+            nav.SelectionChanged += delegate { if (nav.SelectedIndex >= 0) ShowPage(Order[nav.SelectedIndex]); };
+            foreach (string[] a in new string[][] { new string[] { "HGoClean", "0" }, new string[] { "HGoSpeed", "10" }, new string[] { "HGoMap", "7" }, new string[] { "HGoApps", "2" }, new string[] { "HGoSound", "8" }, new string[] { "HGoMacro", "5" } })
+            { int p = int.Parse(a[1]); Btn(a[0]).Click += delegate { Go(p); }; }
+            ListBox d = F<ListBox>("HDrives");
+            d.SelectionChanged += delegate
+            {
+                DriveCard c = d.SelectedItem as DriveCard; if (c == null) return; d.SelectedIndex = -1; Go(7);
+                ListBox x = F<ListBox>("XDrives"); if (x.ItemsSource != null) x.SelectedItem = x.Items.Cast<DriveCard>().FirstOrDefault(k => k.Letter == c.Letter);
+            };
+        }
+        void Fade(FrameworkElement page)
+        {
+            if (!SystemParameters.ClientAreaAnimation || TestMode) return;
+            page.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.5, 1, TimeSpan.FromMilliseconds(140)));
+        }
+        async void LoadHome()
+        {
+            F<ListBox>("HDrives").ItemsSource = DriveCard.All(false); RefreshProcs(); if (!cleanLoaded) ScanClean();
+            if (F<ItemsControl>("HDisks").ItemsSource == null) F<ItemsControl>("HDisks").ItemsSource = await Task.Run(() => SysInfo.Disks());
+        }
+        void Meters(double cpu, double ram, string ramText, double gpu)
+        {
+            foreach (string p in new string[] { "Q", "H" })
+            {
+                F<ProgressBar>(p + "Cpu").Value = cpu; Txt(p + "CpuT").Text = L.Pct(cpu.ToString("0")); F<ProgressBar>(p + "Ram").Value = ram; F<ProgressBar>(p + "Gpu").Value = gpu; Txt(p + "GpuT").Text = L.Pct(gpu.ToString("0"));
+            }
+            Txt("QRamT").Text = ramText; Txt("HRamT").Text = L.Pct(ram.ToString("0")); Txt("HRamS").Text = ramText;
+        }
+        void HomeTexts()
+        {
+            if (cats != null && !cleanBusy) { long s = cats.Sum(c => c.Selected); Txt("HClean").Text = s < 1 << 20 ? L.T("h_tidy") : Fmt("h_canclean", Util.Size(s)); }
+            int n = procs.Count(p => p.Suggested); if (procs.Count > 0) Txt("HSpeed").Text = n == 0 ? L.T("h_nosug") : Fmt("sp_info", n);
+        }
+    }
+}

@@ -21,7 +21,7 @@ namespace Khub
         public string Package { get; set; }
         public string Kind { get { return Package != null ? L.T("k_store") : L.T("k_desktop"); } }
         public string IconPath;
-        public bool Guessed;  // konum, simge ya da kaldırıcı yolundan çıkarıldı
+        public bool Guessed;  // location was derived from the icon or uninstaller path
         public string Drive { get { return Location == null ? "" : Location.Substring(0, 2).ToUpperInvariant(); } }
         public string DriveText { get { return Location == null ? "?" : Drive; } }
         public string Where { get { return Location ?? L.T("loc_unknown"); } }
@@ -78,7 +78,7 @@ namespace Khub
                 }
             }
         }
-        /// Kurulum yeri genel bir klasörse (C:\, Program Files...) boyutu yanlış çıkar; kullanma.
+        /// A generic install location (C:\, Program Files...) would give a wrong size, so ignore it.
         static string Usable(string p)
         {
             try
@@ -157,7 +157,7 @@ namespace Khub
             catch (OperationCanceledException) { }
         }
 
-        /// Uygulamanın kendi kaldırıcısını başlatır ve bitmesini bekler.
+        /// Starts the app's own uninstaller and waits for it.
         public static void Remove(AppItem a)
         {
             if (a.Package != null)
@@ -180,7 +180,7 @@ namespace Khub
                 int e = cmd.IndexOf('"', 1); if (e < 0) e = cmd.Length;
                 exe = cmd.Substring(1, e - 1); args = e < cmd.Length ? cmd.Substring(e + 1).Trim() : ""; return;
             }
-            // Tırnaksız ve boşluklu yollar: gerçekten var olan ilk .exe'yi bul
+            // Unquoted paths with spaces: find the first .exe that really exists
             foreach (Match m in Regex.Matches(cmd, @"\.exe(?=\s|$)", RegexOptions.IgnoreCase))
             {
                 string c = cmd.Substring(0, m.Index + 4);

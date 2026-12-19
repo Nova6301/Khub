@@ -13,8 +13,8 @@ namespace Khub
         public string Name { get; set; }
         public string Text { get; set; }
         public double Percent { get; set; }
-        public string PercentText { get { return "%" + Percent.ToString("0"); } }
-        public string Color { get { return Percent >= 90 ? "#E5675F" : Percent >= 75 ? "#E0A84A" : "#35B89F"; } }
+        public string PercentText { get { return L.Pct(Percent.ToString("0")); } }
+        public string Color { get { return Percent >= 90 ? "#E5675F" : Percent >= 75 ? "#E0A84A" : "#6E5CF0"; } }
     }
     public class DiskItem
     {
@@ -52,7 +52,7 @@ namespace Khub
 
         static void Add(List<Row> l, string k, string v) { if (!string.IsNullOrWhiteSpace(v)) l.Add(new Row { Key = L.T(k), Value = v.Trim() }); }
 
-        /// WMI 4 GB üzerini gösteremediği için ekran belleği kayıt defterinden okunur.
+        /// WMI cannot report more than 4 GB, so video memory is read from the registry.
         static long Vram(string name)
         {
             for (int i = 0; i < 12; i++)
@@ -108,7 +108,7 @@ namespace Khub
                 if (s != null) SmartRows(it, s, h);
                 else
                 {
-                    // SMART okunamadıysa Windows'un genel durumunu yüzdeymiş gibi gösterme
+                    // Without SMART data, do not present Windows' general status as if it were a percentage
                     it.Health = "Windows: " + it.Health; if (h == 0) it.Color = "#8D96A5";
                     if (App.Admin) Counters(it.Rows, d, type);
                     it.Note = L.T(App.Admin ? "smart_none" : "smart_admin");
@@ -122,7 +122,7 @@ namespace Khub
         {
             double p = Math.Max(0, Math.Min(100, s.Health)); int shown = s.Reasons.Count > 0 && p > 99 ? 99 : (int)Math.Round(p);
             int lv = win == 2 || p < 40 ? 2 : win == 1 || p < 80 ? 1 : 0;
-            it.Health = "%" + shown + " · " + L.T(lv == 0 ? "h_ok" : lv == 1 ? "h_warn" : "h_bad"); it.Color = lv == 0 ? "#35B89F" : lv == 1 ? "#E0A84A" : "#E5675F";
+            it.Health = L.Pct(shown) + " · " + L.T(lv == 0 ? "h_ok" : lv == 1 ? "h_warn" : "h_bad"); it.Color = lv == 0 ? "#35B89F" : lv == 1 ? "#E0A84A" : "#E5675F";
             Add(it.Rows, "r_why", s.Reasons.Count == 0 ? L.T("why_none") : string.Join(", ", s.Reasons));
             if (s.Temp > 0 && s.Temp < 120) Add(it.Rows, "r_temp", s.Temp + " °C");
             if (s.Hours >= 0) Add(it.Rows, "r_hours", s.Hours.ToString("N0") + " " + L.T("hours") + " (" + (s.Hours / 24).ToString("N0") + " " + L.T("days") + ")");
@@ -133,7 +133,7 @@ namespace Khub
             if (s.Uncorrectable >= 0) Add(it.Rows, "r_uncorr", s.Uncorrectable.ToString("N0"));
             if (s.Crc >= 0) Add(it.Rows, "r_crc", s.Crc.ToString("N0") + (s.Crc > 0 ? " · " + L.T("crc_note") : ""));
             if (s.MediaErrors >= 0) Add(it.Rows, "r_media", s.MediaErrors.ToString("N0"));
-            if (s.Spare >= 0) Add(it.Rows, "r_spare", "%" + s.Spare);
+            if (s.Spare >= 0) Add(it.Rows, "r_spare", L.Pct(s.Spare));
             if (s.Unsafe >= 0) Add(it.Rows, "r_unsafe", s.Unsafe.ToString("N0"));
             it.Note = L.T("smart_note");
         }
@@ -144,7 +144,7 @@ namespace Khub
                 foreach (ManagementObject c in d.GetRelated("MSFT_StorageReliabilityCounter"))
                 {
                     long wear = N(c, "Wear"), temp = N(c, "Temperature"), hours = N(c, "PowerOnHours");
-                    if (wear >= 0 && type != "HDD") Add(l, "r_life", "%" + Math.Max(0, 100 - wear));
+                    if (wear >= 0 && type != "HDD") Add(l, "r_life", L.Pct(Math.Max(0, 100 - wear)));
                     if (temp > 0) Add(l, "r_temp", temp + " °C");
                     if (hours > 0) Add(l, "r_hours", hours.ToString("N0") + " " + L.T("hours"));
                 }
@@ -152,7 +152,7 @@ namespace Khub
             catch { }
         }
 
-        // ---- Canlı değerler ----
+        // ---- Live values ----
         static long pi, pk, pu;
         public static double Cpu()
         {

@@ -22,7 +22,7 @@ namespace Khub
         const string Prefix = "https://github.com/Nova6301/Khub/releases/download/";
         public static Version Current { get { return Assembly.GetExecutingAssembly().GetName().Version; } }
         static string Exe { get { return Assembly.GetExecutingAssembly().Location; } }
-        /// Setup ile kurulduysa yanında kaldırıcı vardır; yoksa tek dosyalık sürümdür.
+        /// The installed version has an uninstaller next to it; otherwise this is the portable one.
         static bool Installed { get { return File.Exists(Path.Combine(Path.GetDirectoryName(Exe), "unins000.exe")); } }
 
         static WebClient Client()
@@ -42,7 +42,7 @@ namespace Khub
             {
                 if (Convert.ToString(a["name"]) != want) continue;
                 object dig; a.TryGetValue("digest", out dig); string url = Convert.ToString(a["browser_download_url"]), sha = Convert.ToString(dig);
-                // Yalnızca Khub'ın kendi deposundan ve özeti bilinen dosya kabul edilir
+                // Only accept files from Khub's own repository with a known hash
                 if (!url.StartsWith(Prefix, StringComparison.Ordinal) || !sha.StartsWith("sha256:")) return null;
                 return new Release { Version = v, Url = url, Sha256 = sha.Substring(7).ToLowerInvariant(), Size = Convert.ToInt64(a["size"]) };
             }
@@ -61,14 +61,14 @@ namespace Khub
         }
         public static string Hash(string file) { using (SHA256 h = SHA256.Create()) using (FileStream s = File.OpenRead(file)) return BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant(); }
 
-        /// İndirilen dosyayı uygular. Dönünce program kapanmalıdır; yeni sürüm kendiliğinden açılır.
+        /// Applies the download. The app must exit afterwards; the new version opens by itself.
         public static void Apply(string file, Release r)
         {
             string exe = Exe, dir = Path.GetDirectoryName(exe);
             if (Installed)
             {
                 string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles); bool all = dir.StartsWith(pf, StringComparison.OrdinalIgnoreCase);
-                // Dosya açık tutulur: denetimden sonra çalışana kadar değiştirilemez
+                // Keep the file open so it cannot be swapped between the check and the start
                 using (FileStream hold = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
                     using (SHA256 h = SHA256.Create()) if (BitConverter.ToString(h.ComputeHash(hold)).Replace("-", "").ToLowerInvariant() != r.Sha256) throw new InvalidDataException(L.T("upd_hash"));
@@ -78,7 +78,7 @@ namespace Khub
                 }
                 return;
             }
-            // Çalışan exe silinemez ama yeniden adlandırılabilir
+            // A running exe cannot be deleted, but it can be renamed
             string old = exe + ".old"; if (File.Exists(old)) File.Delete(old);
             string next = exe + ".new"; File.Copy(file, next, true);
             File.Move(exe, old);
@@ -98,10 +98,10 @@ namespace Khub
             Btn("UpdBtn").Click += delegate { DoUpdate(); };
             Btn("VerBtn").Click += async delegate { await CheckNow(true); };
             Window.Loaded += delegate { CheckUpdate(); };
-            // Khub'a dönünce de bak, ama art arda sorma
+            // Also check when returning to Khub, but not repeatedly
             Window.Activated += async delegate { if (!TestMode && lastCheck != default(DateTime) && (DateTime.UtcNow - lastCheck).TotalMinutes > 2) await CheckNow(false); };
         }
-        /// Khub açık kaldığı sürece çalışır; kapatıp açmak gerekmez.
+        /// Runs while Khub is open; no restart needed.
         async void CheckUpdate()
         {
             if (TestMode) return;
@@ -122,7 +122,7 @@ namespace Khub
                     if (!Window.IsActive) Notify(Fmt("upd_ready", r.Version.ToString(3)));
                 }
             }
-            catch { result = L.T("upd_offline"); } // otomatik denetimde internet yoksa sessizce geç
+            catch { result = L.T("upd_offline"); } // stay silent when offline during automatic checks
             checking = false;
             if (manual)
             {
@@ -131,7 +131,7 @@ namespace Khub
             }
         }
         bool checking; DateTime lastCheck; System.Windows.Forms.NotifyIcon tray;
-        /// Pencere öndeyken gerek yok; arkadayken Windows bildirimi gösterir, tıklanınca Khub öne gelir.
+        /// Only when the window is not in front: shows a Windows notification, a click brings Khub forward.
         void Notify(string text)
         {
             try

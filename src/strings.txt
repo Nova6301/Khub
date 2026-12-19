@@ -392,3 +392,19 @@ upd_checking|Denetleniyor…|Checking…
 upd_latest|En güncel sürüm|Up to date
 upd_offline|Denetlenemedi|Could not check
 upd_toast|Güncellemek için tıkla.|Click to update.
+n_home|Genel bakış|Overview
+g_clean|Temizlik ve hız|Clean and speed
+g_sys|Sistem|System
+g_tools|Araçlar|Tools
+h_drives|Diskler|Drives
+h_actions|Ne yapmak istersin?|What would you like to do?
+h_canclean|{0} temizlenebilir|{0} can be cleaned
+h_nosug|Kapatılması önerilen yok|Nothing suggested to close
+h_map|Diskini neyin doldurduğunu gör|See what fills your drive
+h_apps|Boyutuna göre sırala, kaldır|Sort by size, uninstall
+h_sound|Yükselt ya da iki yerden çal|Boost or play on two devices
+h_macro|Kaydet ve tekrar ettir|Record and repeat
+dlg_ok|Tamam|OK
+dlg_go|Devam et|Continue
+dlg_no|Vazgeç|Cancel
+h_tidy|Temizlenecek bir şey yok|Nothing to clean

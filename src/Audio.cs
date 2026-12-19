@@ -8,7 +8,7 @@ using System.Threading;
 
 namespace Khub
 {
-    // ---- Windows Core Audio arayüzleri (yalnızca kullanılan kısımlar, sıra önemlidir) ----
+    // ---- Windows Core Audio interfaces (only the used parts, order matters) ----
     [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumeratorCom { }
     [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")] class PolicyConfigCom { }
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -96,11 +96,11 @@ namespace Khub
             string id; d.GetId(out id); return id;
         }
         public static IMMDevice Open(string id) { IMMDevice d; int hr = Enum().GetDevice(id, out d); if (hr != 0) Marshal.ThrowExceptionForHR(hr); return d; }
-        /// 0: genel, 1: çoklu ortam. İletişim (2) aygıtına dokunulmaz.
+        /// 0: console, 1: multimedia. The communications device (2) is left alone.
         public static void SetDefault(string id, int role) { ((IPolicyConfig)new PolicyConfigCom()).SetDefaultEndpoint(id, role); }
         public static IAudioEndpointVolume Volume(string id) { object o; Open(id).Activate(typeof(IAudioEndpointVolume).GUID, 23, IntPtr.Zero, out o); return (IAudioEndpointVolume)o; }
 
-        /// Aygıtın kendi biçiminde akış açar. Windows'a stereoya çevirtmek 7.1 aygıtlarda sesi kıstığı için kanallar burada eşlenir.
+        /// Opens a stream in the device's own format. Letting Windows convert to stereo attenuates 7.1 devices, so channels are mapped here.
         public static IAudioClient Client(string id, bool loopback, out int ch, out int rate)
         {
             object o; Open(id).Activate(typeof(IAudioClient).GUID, 23, IntPtr.Zero, out o); IAudioClient c = (IAudioClient)o;
@@ -114,13 +114,13 @@ namespace Khub
             finally { Marshal.FreeCoTaskMem(f); }
             return c;
         }
-        /// Bir örneği giriş kanallarından çıkış kanallarına taşır. Stereo ses değişmeden geçer.
+        /// Maps one sample frame from input to output channels. Stereo passes through unchanged.
         public static void Map(float[] a, int ai, int inCh, float[] b, int bi, int outCh)
         {
             if (inCh == outCh) { Array.Copy(a, ai, b, bi, inCh); return; }
             float l = a[ai], r = inCh > 1 ? a[ai + 1] : l;
             if (inCh == 4) { l += 0.707f * a[ai + 2]; r += 0.707f * a[ai + 3]; }
-            else if (inCh >= 6) // sıra: ön sol/sağ, orta, bas, arka sol/sağ, yan sol/sağ
+            else if (inCh >= 6) // order: front left/right, center, LFE, back left/right, side left/right
             {
                 float c = 0.707f * a[ai + 2]; l += c + 0.707f * a[ai + 4]; r += c + 0.707f * a[ai + 5];
                 if (inCh >= 8) { l += 0.707f * a[ai + 6]; r += 0.707f * a[ai + 7]; }
@@ -130,7 +130,7 @@ namespace Khub
         }
         public static T Service<T>(IAudioClient c) { object o; c.GetService(typeof(T).GUID, out o); return (T)o; }
 
-        /// Sesi taşıyacak boş çıkışı seçer: önce sanal aygıtlar, sonra monitör çıkışları.
+        /// Picks the spare output that carries the sound: virtual devices first, then monitor outputs.
         public static AudioDevice Carrier(List<AudioDevice> all, params string[] targets)
         {
             bool fx = Process.GetProcessesByName("FxSound").Length > 0;
@@ -145,9 +145,9 @@ namespace Khub
             return all.Where(d => !targets.Contains(d.Id) && score(d) >= 0).OrderByDescending(score).FirstOrDefault();
         }
 
-        // ---- Çökme güvencesi: varsayılan aygıt ve ses düzeyi dosyada tutulur, gerekirse geri alınır ----
+        // ---- Crash safety: the default device and volume are stored in a file and restored when needed ----
         static string StateFile { get { return Path.Combine(Settings.Dir, "audio-restore.txt"); } }
-        static string[] memory; // dosya silinse bile bu oturumda geri alınabilsin
+        static string[] memory; // still restorable in this session if the file is deleted
         public static void SaveState(string def0, string def1, string carrier, float vol, bool mute)
         {
             memory = new string[] { def0, def1, carrier, vol.ToString(System.Globalization.CultureInfo.InvariantCulture), mute ? "1" : "0" };
@@ -158,7 +158,7 @@ namespace Khub
             string[] s = memory; memory = null; if (s == null) try { if (!File.Exists(StateFile)) return; s = File.ReadAllLines(StateFile); } catch { return; }
             if (s.Length >= 5)
             {
-                // Kullanıcı bu arada aygıtı kendisi değiştirdiyse seçimine dokunma
+                // Respect the choice if the user switched the device meanwhile
                 for (int r = 0; r < 2; r++) try { if (Default(r) == s[2] && s[r] != "") SetDefault(s[r], r); } catch { }
                 try
                 {
@@ -170,7 +170,7 @@ namespace Khub
             }
             try { File.Delete(StateFile); } catch { }
         }
-        /// Ayrı süreçte çalışır: Khub beklenmedik biçimde kapanırsa ses ayarını geri alır.
+        /// Runs in a separate process: restores the sound settings if Khub dies unexpectedly.
         public static void Guard(int pid) { try { using (Process p = Process.GetProcessById(pid)) p.WaitForExit(); } catch (ArgumentException) { } Restore(); }
     }
 }

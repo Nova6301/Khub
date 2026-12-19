@@ -1,5 +1,5 @@
-# Arka plan testleri: fareye, klavyeye ve ses cikisina dokunmaz, dusuk oncelikle calisir.
-# -Full: fare/klavye ve ses testlerini de calistirir; bu sirada bilgisayari kullanmayin.
+# Background tests: they leave the mouse, keyboard and default sound output alone and run at low priority.
+# -Full also runs the mouse/keyboard and sound tests; do not use the PC meanwhile.
 param([string]$Shots = "$PSScriptRoot\build\shots", [switch]$Full)
 $exe = "$PSScriptRoot\build\KhubTests.exe"; $o = "$PSScriptRoot\build"
 function Run($name, $arg) {
@@ -11,4 +11,4 @@ $ps | Wait-Process -Timeout 100
 if ($Full) { foreach ($n in 'input', 'sound') { $p = Run $n $n; $p | Wait-Process -Timeout 60; $names += $n; $ps += $p } }
 foreach ($n in $names) { "== $n"; Get-Content "$o\$n.txt", "$o\$n.err" -Encoding UTF8 }
 $sum = ($ps | ForEach-Object { [Math]::Abs($_.ExitCode) } | Measure-Object -Sum).Sum
-"Basarisiz: $sum"; exit $(if ($sum) { 1 } else { 0 })
+"Failed:$sum"; exit $(if ($sum) { 1 } else { 0 })

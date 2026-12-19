@@ -9,7 +9,7 @@ namespace Khub
 {
     internal class OutputSpec { public string Id, Name; int delay; public int Delay { get { return Volatile.Read(ref delay); } set { Volatile.Write(ref delay, value); } } }
 
-    /// Bir çıkışın hesap kısmı: halkadan okur, yükseltir, sınırlar, geciktirir. Aygıta bağlı değildir, tek başına sınanabilir.
+    /// The signal path of one output: reads the ring, boosts, limits, delays. Device independent, so it can be tested alone.
     internal class SinkCore
     {
         readonly int inCh, inRate, outCh, outRate; double rp, env = 1; bool primed, started; readonly double[] mix; readonly float[] a, b; public bool Limited;
@@ -19,8 +19,8 @@ namespace Khub
         {
             float[] o = new float[want * outCh]; int basis = inRate / 50; double target = basis + delayMs * (double)inRate / 1000, ratio = (double)inRate / outRate; Limited = false;
             if (!started) { rp = wp; started = true; }
-            if (wp - rp > target + basis * 4) rp = wp - target;         // çok geride kaldıysa yetiş
-            if (primed && wp - rp < target - basis * 3) primed = false; // gecikme artırıldı: tampon dolana kadar bekle
+            if (wp - rp > target + basis * 4) rp = wp - target;         // catch up when too far behind
+            if (primed && wp - rp < target - basis * 3) primed = false; // delay was raised: wait until the buffer fills
             for (int i = 0; i < want; i++)
             {
                 double fill = wp - rp;
@@ -29,22 +29,22 @@ namespace Khub
                 long f = (long)rp; double t = rp - f; int km = (int)(Math.Max(0, f - 1) % cap) * inCh, k0 = (int)(f % cap) * inCh, k1 = (int)((f + 1) % cap) * inCh, k2 = (int)((f + 2) % cap) * inCh;
                 for (int k = 0; k < inCh; k++)
                 {
-                    // Kübik ara değer: doğrusal olan tizleri kısar
+                    // Cubic interpolation: linear would dull the highs
                     double y0 = ring[km + k], y1 = ring[k0 + k], y2 = ring[k1 + k], y3 = ring[k2 + k];
                     a[k] = (float)(y1 + 0.5 * t * (y2 - y0 + t * (2 * y0 - 5 * y1 + 4 * y2 - y3 + t * (3 * (y1 - y2) + y3 - y0))));
                 }
                 Audio.Map(a, 0, inCh, b, 0, outCh); double peak = 0; for (int k = 0; k < outCh; k++) peak = Math.Max(peak, Math.Abs(b[k] * gain));
-                // Sınırlayıcı: tepe 0.97'yi aşarsa cızırtı yerine kısar, yavaşça bırakır
+                // Limiter: turns peaks above 0.97 down instead of clipping, then releases slowly
                 double need = peak > 0.97 ? 0.97 / peak : 1; env = Math.Min(need, Math.Min(1, env + (1 - env) * 0.0003)); if (env < 0.95) Limited = true;
                 for (int k = 0; k < outCh; k++) o[i * outCh + k] = (float)(b[k] * gain * env);
-                // Aygıtların saatleri tam aynı değildir; okuma hızını binde birkaç oynatarak tamponu dengede tut
+                // Device clocks never match exactly; nudge the read speed by up to 0.3% to keep the buffer steady
                 rp += ratio * (1 + Math.Max(-0.003, Math.Min(0.003, (fill - target) / basis * 0.002)));
             }
             return o;
         }
     }
 
-    /// Taşıyıcı çıkışa giden sesi alır, yükseltir ve seçilen bütün aygıtlara verir.
+    /// Captures the sound sent to the carrier output, boosts it and plays it on every selected device.
     internal class Booster
     {
         class Sink { public OutputSpec Spec; public IAudioClient Client; public IAudioRenderClient Ren; public IAudioEndpointVolume Vol; public SinkCore Core; public int Ch, Target; }
@@ -52,7 +52,7 @@ namespace Khub
         public volatile bool Running, Limiting; public volatile string Error, Lost;
         Thread th; readonly ManualResetEvent stop = new ManualResetEvent(false); Process guard;
 
-        /// mute: taşıyıcı susturulsun mu (hayırsa taşıyıcının kendisinden de ses gelir). takeDefault: sistem sesi taşıyıcıya yönlendirilsin mi.
+        /// mute: silence the carrier (otherwise it is audible too). takeDefault: route the system sound to the carrier.
         public bool Start(List<OutputSpec> outs, string carrier, bool mute, bool takeDefault, bool withGuard)
         {
             if (Running) return true;
@@ -81,7 +81,7 @@ namespace Khub
                 IAudioEndpointVolume vc = Audio.Volume(carrier); float vol; vc.GetMasterVolumeLevelScalar(out vol);
                 if (takeDefault)
                 {
-                    Audio.Restore(); // önceki çökmeden kalan varsa
+                    Audio.Restore(); // leftovers of an earlier crash
                     float oldVol; bool oldMute; vc.GetMasterVolumeLevelScalar(out oldVol); vc.GetMute(out oldMute);
                     Audio.SaveState(Audio.Default(0) ?? "", Audio.Default(1) ?? "", carrier, oldVol, oldMute); saved = true;
                     if (withGuard) guard = Process.Start(new ProcessStartInfo(System.Reflection.Assembly.GetExecutingAssembly().Location, "--audio-guard " + Process.GetCurrentProcess().Id) { UseShellExecute = false, CreateNoWindow = true });
@@ -91,7 +91,7 @@ namespace Khub
                 if (takeDefault) { Audio.SetDefault(carrier, 0); Audio.SetDefault(carrier, 1); }
                 Running = true; ready();
 
-                int size = ir; float[] ring = new float[size * ic], tmp = new float[0]; long wp = 0; Stopwatch poll = Stopwatch.StartNew(); // halka 1 sn
+                int size = ir; float[] ring = new float[size * ic], tmp = new float[0]; long wp = 0; Stopwatch poll = Stopwatch.StartNew(); // 1 s ring
                 while (!stop.WaitOne(3))
                 {
                     int n, flags; long x, y; IntPtr p; cap.GetNextPacketSize(out n);
@@ -112,7 +112,7 @@ namespace Khub
                             float[] o = s.Core.Process(ring, size, wp, want, Gain, s.Spec.Delay); lim |= s.Core.Limited;
                             s.Ren.GetBuffer(want, out p); Marshal.Copy(o, 0, p, want * s.Ch); s.Ren.ReleaseBuffer(want, 0);
                         }
-                        catch (COMException) { sinks.RemoveAt(i); Lost = s.Spec.Name; } // kapanan ya da çıkarılan aygıt diğerlerini susturmasın
+                        catch (COMException) { sinks.RemoveAt(i); Lost = s.Spec.Name; } // a removed device must not silence the others
                     }
                     if (sinks.Count == 0) { Error = Lost; break; }
                     Limiting = lim;
@@ -121,7 +121,7 @@ namespace Khub
                         poll.Restart();
                         if (mute)
                         {
-                            // Ses tuşları taşıyıcıyı değiştirir; aygıtlar arası denge korunarak hepsine yansıtılır
+                            // Volume keys change the carrier; mirror that to all devices while keeping their balance
                             float v; bool m; vc.GetMasterVolumeLevelScalar(out v); vc.GetMute(out m);
                             if (Math.Abs(v - vol) > 0.001)
                             {
@@ -130,7 +130,7 @@ namespace Khub
                             }
                             if (!m) vc.SetMute(true, IntPtr.Zero);
                         }
-                        if (Audio.Default(0) != carrier) break; // kullanıcı çıkışı değiştirdi
+                        if (Audio.Default(0) != carrier) break; // the user switched the output
                     }
                 }
             }

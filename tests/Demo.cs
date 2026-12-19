@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Khub
+{
+    /// Screenshots for the README: English UI with made-up sample data, nothing is read from the PC.
+    internal static partial class Tests
+    {
+        static void DemoShots(string dir)
+        {
+            L.Lang = 1; new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("en-US");
+            Directory.CreateDirectory(dir); MainWindow.TestMode = MainWindow.Demo = true; MainWindow mw = Open("11"); mw.Sample();
+            foreach (KeyValuePair<string, int> p in new Dictionary<string, int> { { "overview", 11 }, { "cleanup", 0 }, { "speed-up", 10 }, { "space-usage", 7 }, { "apps", 2 }, { "system-info", 3 }, { "disk-health", 4 }, { "sound", 8 }, { "macro", 5 }, { "auto-clicker", 6 } })
+            { mw.Go(p.Value); Pump(450); Shot(mw.Window, Path.Combine(dir, p.Key + ".png")); }
+            System.Windows.Threading.DispatcherTimer t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+            t.Tick += delegate { t.Stop(); Window d = mw.Window.OwnedWindows[0]; Shot(d, Path.Combine(dir, "dialog.png")); d.Close(); }; t.Start();
+            Ok(!Dialog.Show(mw.Window, Fmt("clean_ask", "4.8 GB"), true), "dialog: closing it means no"); mw.Window.Close();
+        }
+        static string Fmt(string k, params object[] a) { return string.Format(L.T(k), a); }
+    }
+
+    internal partial class MainWindow
+    {
+        const long GB = 1L << 30, MB = 1L << 20;
+        static Row R(string k, string v) { return new Row { Key = L.T(k), Value = v }; }
+        static DriveCard Card(string l, string label, long used, long total, string extra)
+        { return new DriveCard { Letter = l, Title = Fmt("drive_t", l) + "  " + label, Used = used * GB, Percent = 100.0 * used / total, Sub = Fmt("drive_free", Util.Size((total - used) * GB), Util.Size(total * GB)), Extra = extra }; }
+        static AppItem App_(string n, string pub, string loc, double gb, bool store) { return new AppItem { Name = n, Publisher = pub, Location = loc, Size = (long)(gb * GB), Package = store ? "x" : null, Share = gb / 84 * 100 }; }
+        static ProcItem Proc(string n, string why, double cpu, double ram, double gpu, bool on) { return new ProcItem { Name = n, Path = @"C:\Program Files\" + n, Why = L.T(why), Cpu = cpu, Ram = (long)(ram * MB), Gpu = gpu, Suggested = on, On = on, Icon = Icons.ForFile("x.com", false) }; }
+        static Node N(string n, double gb, int files, params Node[] kids) { Node x = new Node { Name = n, Size = (long)(gb * GB), Files = files, IsDir = !n.Contains("."), Kids = kids.ToList() }; foreach (Node k in kids) k.Parent = x; return x; }
+
+        public void Sample()
+        {
+            Meters(18, 46, "14.7 GB / 32.0 GB", 31);
+            List<DiskItem> disks = new List<DiskItem> {
+                new DiskItem { Name = "Sample NVMe 1TB", Sub = "NVMe SSD · 1.0 TB · C:", Health = L.Pct(97) + " · " + L.T("h_ok"), Color = "#35B89F", Note = L.T("smart_note"), Rows = new List<Row> { R("r_why", Fmt("why_wear", 3)), R("r_temp", "41 °C"), R("r_hours", "3,280 hours (136 days)"), R("r_written", "12.4 TB"), R("r_media", "0"), R("r_spare", L.Pct(100)) } },
+                new DiskItem { Name = "Sample HDD 2TB", Sub = "HDD · SATA · 1.8 TB · D:", Health = L.Pct(74) + " · " + L.T("h_warn"), Color = "#E0A84A", Note = L.T("smart_note"), Rows = new List<Row> { R("r_why", Fmt("why_realloc", 24)), R("r_temp", "36 °C"), R("r_hours", "18,940 hours (789 days)"), R("r_realloc", "24"), R("r_pending", "0") } } };
+            F<ItemsControl>("HDisks").ItemsSource = disks; F<ItemsControl>("DDisks").ItemsSource = disks; Txt("DInfo").Visibility = Visibility.Collapsed;
+            F<ListBox>("HDrives").ItemsSource = new List<DriveCard> { Card("C:", "System", 612, 931, null), Card("D:", "Games", 1480, 1863, null) };
+            Txt("HClean").Text = Fmt("h_canclean", "4.8 GB"); Txt("HSpeed").Text = Fmt("sp_info", 3);
+
+            string[] ids = { "temp", "bin", "chrome", "edge", "discord", "wer", "shader", "thumb", "update" }; double[] mb = { 1840, 620, 1310, 480, 270, 96, 540, 38, 910 }; string tmp = @"C:\Users\User\AppData\Local\Temp";
+            cats = ids.Select((id, i) => { Category c = new Category { Id = id, Bin = id == "bin", BinSize = 620 * MB, BinCount = 42 }; c.Files.Add(new FileItem(tmp + @"\setup_cache.tmp", (long)(mb[i] * MB), DateTime.UtcNow, true)); for (int k = 1; k < 30 + i * 47; k++) c.Files.Add(new FileItem("x", 0, DateTime.UtcNow, true)); c.On = id != "bin" && id != "shader" && id != "thumb"; return c; }).ToList();
+            string[] f = { "installer_4821.tmp", "video_render.tmp", "archive_part1.tmp", "download.partial", "app_update.msi", "old_logs.zip", "preview.cache", "setup.log" }; long[] fs = { 640, 412, 288, 190, 124, 88, 61, 37 };
+            cats[0].Files = f.Select((n, i) => new FileItem(tmp + "\\" + n, fs[i] * MB, DateTime.UtcNow, true)).ToList();
+            F<ListBox>("CList").ItemsSource = cats; F<ListBox>("CList").SelectedIndex = 0; Btn("CScan").Content = L.T("rescan"); UpdateClean(); Txt("CWhere").Text = tmp; Txt("CWhere").Visibility = Visibility.Visible;
+
+            foreach (ProcItem p in new ProcItem[] { Proc("Web Browser", "sp_open", 3.1, 1480, 4.2, false), Proc("Game Launcher", "sp_launcher", 0.6, 512, 0.3, true), Proc("Chat", "sp_open", 1.2, 430, 1.1, false), Proc("Photo Editor", "sp_open", 5.4, 396, 12.5, false), Proc("Launcher Helper", "sp_launcher", 0.2, 214, 0, true), Proc("Music Player", "sp_back", 0.9, 188, 0, false), Proc("Update Service", "sp_updater", 0.1, 74, 0, true), Proc("Cloud Sync", "sp_back", 0.4, 66, 0, false) }) procs.Add(p);
+            SpeedButtons();
+
+            F<ListBox>("XDrives").ItemsSource = new List<DriveCard> { Card("C:", "System", 612, 931, null), Card("D:", "Games", 1480, 1863, null) };
+            Node root = N("C:", 612, 842310, N("Games", 236, 48211), N("Users", 188, 301442), N("Program Files", 74, 92110), N("Windows", 38, 214380), N("Videos", 31, 412), N("ProgramData", 19, 40212), N("pagefile.sys", 16, 1), N("Program Files (x86)", 10, 21098)); ShowNode(root, null);
+
+            appCards = new List<DriveCard> { new DriveCard { Title = L.T("all_drives"), Sub = L.T("all_drives_sub"), Extra = Fmt("card_apps", 64, "412 GB") }, Card("C:", "System", 612, 931, Fmt("card_apps", 51, "168 GB")), Card("D:", "Games", 1480, 1863, Fmt("card_apps", 13, "244 GB")) };
+            F<ListBox>("ADrives").ItemsSource = appCards; F<ListBox>("ADrives").SelectedIndex = 0;
+            F<ListView>("AList").ItemsSource = new List<AppItem> { App_("Sky Racer", "", @"D:\Games\Sky Racer", 84, false), App_("Castle Builder", "", @"D:\Games\Castle Builder", 52.3, false), App_("Photo Studio", "", @"C:\Program Files\Photo Studio", 8.6, false), App_("Video Editor", "", @"C:\Program Files\Video Editor", 5.1, false), App_("Web Browser", "", @"C:\Program Files\Web Browser", 1.2, false), App_("Music Player", "", @"C:\Users\User\AppData\Local\Music Player", 0.7, false), App_("Notes", "", @"C:\Program Files\WindowsApps\Notes", 0.2, true) };
+            Txt("AInfo").Text = Fmt("apps_done", 64, "412 GB");
+
+            F<ProgressBar>("SCpu").Value = 18; Txt("SCpuT").Text = L.Pct(18); F<ProgressBar>("SRam").Value = 46; Txt("SRamT").Text = "14.7 GB / 32.0 GB"; Txt("SUp").Text = Fmt("uptime_f", 0, 5, 12);
+            string[] g = { "\uE950", "\uE7F4", "\uE9D9", "\uE964", "\uEDA2", "\uE770" }, tt = { "cpu", "s_gpu", "ram", "s_board", "s_disk", "s_os" }, mm = { "8-Core Processor", "Graphics Card 12 GB", "32.0 GB DDR5", "B650 Mainboard", "NVMe SSD 1.0 TB + HDD 1.8 TB", "Windows 11 Pro" }, ss = { "8 cores, 16 threads", "12.0 GB · Driver 32.0.1", "2 modules, 6000 MT/s", "BIOS 1.20", "Healthy, Warning", "25H2 · 26200" };
+            F<ItemsControl>("STiles").ItemsSource = g.Select((x, i) => new Tile { Glyph = x, Title = L.T(tt[i]), Main = mm[i], Sub = ss[i] }).ToList();
+            Section os = new Section { Title = L.T("s_os"), Open = true }; os.All.AddRange(new Row[] { R("r_os", "Microsoft Windows 11 Pro 25H2"), R("r_build", "26200 · 64-bit"), R("r_installed", "14.02.2026"), R("r_pcname", "DESKTOP-SAMPLE") }); Section cpu = new Section { Title = L.T("cpu") }; cpu.All.Add(R("r_model", "8-Core Processor"));
+            F<ItemsControl>("SList").ItemsSource = new List<Section> { os, cpu }; Txt("SMore").Visibility = Visibility.Collapsed; Btn("SCopy").IsEnabled = true;
+            F<ItemsControl>("DVols").ItemsSource = new List<Volume>();
+
+            outs = new string[] { "Wireless Headset", "Desk Speakers", "Monitor (HDMI)" }.Select((n, i) => new OutRow(new AudioDevice { Id = "demo" + i, Name = n }, i < 2, i == 1 ? 80 : 0)).ToList(); foreach (OutRow o in outs) o.Sample(o.Name.StartsWith("W") ? 72 : 55);
+            F<ItemsControl>("VOuts").ItemsSource = outs; AudioDevice via = outs[2].Device; Cmb("VVia").ItemsSource = new AudioDevice[] { via }; Cmb("VVia").SelectedItem = via; SoundState();
+
+            double t = 0; Action<double, Ev, int, int, int> e = (dt, ty, a, b, c) => { t += dt; macro.Events.Add(new MacroEvent { T = t, Type = ty, A = a, B = b, C = c }); };
+            e(0, Ev.Move, 640, 360, 0); e(180, Ev.Move, 812, 402, 0); e(95, Ev.Down, 812, 402, 0); e(70, Ev.Up, 812, 402, 0); foreach (int vk in new int[] { 0x4B, 0x48, 0x55, 0x42 }) { int sc; bool ex; Native.ScanOf(vk, out sc, out ex); e(140, Ev.KeyDown, vk, sc, 0); e(60, Ev.KeyUp, vk, sc, 0); } e(420, Ev.Wheel, 812, 402, -120); e(300, Ev.Down, 960, 540, 1); e(80, Ev.Up, 960, 540, 1);
+            macro.Duration = t + 200; F<CheckBox>("MInf").IsChecked = false; Box("MRepeat").Text = "25"; F<Slider>("MSpeed").Value = 3; RefreshMacro(); Box("KCps").Text = "20";
+        }
+    }
+}
