@@ -38,14 +38,18 @@ namespace Khub
     {
         public static List<AppItem> List()
         {
+            List<AppItem> r = Desktop();
+            try { r.AddRange(Store()); } catch { }
+            return r;
+        }
+        public static List<AppItem> Desktop()
+        {
             List<AppItem> r = new List<AppItem>();
             const string key = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
             Read(r, RegistryHive.LocalMachine, RegistryView.Registry64, key);
             Read(r, RegistryHive.LocalMachine, RegistryView.Registry32, key);
             Read(r, RegistryHive.CurrentUser, RegistryView.Registry64, key);
-            r = r.GroupBy(a => a.Name + "|" + a.Version).Select(g => g.OrderByDescending(a => a.Location != null).First()).ToList();
-            try { r.AddRange(Store()); } catch { }
-            return r;
+            return r.GroupBy(a => a.Name + "|" + a.Version).Select(g => g.OrderByDescending(a => a.Location != null).First()).ToList();
         }
         static string S(RegistryKey k, string n) { return (Convert.ToString(k.GetValue(n)) ?? "").Trim(); }
 

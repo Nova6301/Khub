@@ -262,16 +262,41 @@
         </GridView></ListView.View></ListView></Border>
       </DockPanel>
 
+      <!-- Hızlandırıcı -->
+      <DockPanel x:Name="P10" Visibility="Collapsed">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14"><TextBlock Text="{{n_speed}}" Style="{StaticResource H1}"/><TextBlock Text="{{sp_sub}}" Style="{StaticResource Dim}" Margin="0,4,0,0"/></StackPanel>
+        <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,14"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="28"/><ColumnDefinition/><ColumnDefinition Width="28"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <StackPanel><DockPanel Margin="0,0,0,8"><TextBlock x:Name="QCpuT" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="{{cpu}}" Style="{StaticResource Dim}"/></DockPanel><ProgressBar x:Name="QCpu"/></StackPanel>
+          <StackPanel Grid.Column="2"><DockPanel Margin="0,0,0,8"><TextBlock x:Name="QRamT" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="{{ram}}" Style="{StaticResource Dim}"/></DockPanel><ProgressBar x:Name="QRam"/></StackPanel>
+          <StackPanel Grid.Column="4"><DockPanel Margin="0,0,0,8"><TextBlock x:Name="QGpuT" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="{{s_gpu}}" Style="{StaticResource Dim}"/></DockPanel><ProgressBar x:Name="QGpu"/></StackPanel></Grid></Border>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><RadioButton x:Name="QTab1" GroupName="sp" Content="{{sp_run}}" IsChecked="True" Margin="0,0,24,8"/><RadioButton x:Name="QTab2" GroupName="sp" Content="{{sp_start}}"/></StackPanel>
+        <Grid>
+          <DockPanel x:Name="QRunV">
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0"><Button x:Name="QClose" DockPanel.Dock="Right" Content="{{sp_close}}" Style="{StaticResource Primary}"/><Button x:Name="QPick" DockPanel.Dock="Right" Content="{{sp_pick}}" Margin="0,0,10,0"/><CheckBox x:Name="QForce" DockPanel.Dock="Right" Content="{{sp_force}}" Margin="0,0,18,0"/>
+              <TextBlock x:Name="QInfo" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,12,0"/></DockPanel>
+            <Border Style="{StaticResource Card}" Padding="12"><ListView x:Name="QList"><ListView.View><GridView>
+              <GridViewColumn Width="40"><GridViewColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding On}"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Width="360"><GridViewColumn.CellTemplate><DataTemplate><DockPanel ToolTip="{Binding Path}"><Image Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,10,0"/><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Why}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel></DataTemplate></GridViewColumn.CellTemplate><GridViewColumnHeader Content="{{h_name}}" Tag="Name"/></GridViewColumn>
+              <GridViewColumn Width="95" DisplayMemberBinding="{Binding CpuText}"><GridViewColumnHeader Content="{{cpu}}" Tag="Cpu"/></GridViewColumn>
+              <GridViewColumn Width="100" DisplayMemberBinding="{Binding RamText}"><GridViewColumnHeader Content="{{ram}}" Tag="Ram"/></GridViewColumn>
+              <GridViewColumn Width="95" DisplayMemberBinding="{Binding GpuText}"><GridViewColumnHeader Content="{{s_gpu}}" Tag="Gpu"/></GridViewColumn></GridView></ListView.View></ListView></Border></DockPanel>
+          <DockPanel x:Name="QStartV" Visibility="Collapsed"><TextBlock DockPanel.Dock="Bottom" Text="{{sp_starthint}}" Style="{StaticResource Dim}" Margin="0,14,0,0"/>
+            <Border Style="{StaticResource Card}" Padding="12"><ListView x:Name="QStart" SelectionMode="Single"><ListView.View><GridView>
+              <GridViewColumn Header="{{sp_on}}" Width="70"><GridViewColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding On}" IsEnabled="{Binding Can}"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="{{h_name}}" Width="500"><GridViewColumn.CellTemplate><DataTemplate><StackPanel ToolTip="{Binding Command}"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding Where}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn></GridView></ListView.View></ListView></Border></DockPanel>
+        </Grid>
+      </DockPanel>
+
       <!-- Yer kullanımı -->
       <DockPanel x:Name="P7" Visibility="Collapsed">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><Button x:Name="XRefresh" DockPanel.Dock="Right" Content="{{rescan}}"/>
           <StackPanel><TextBlock Text="{{n_map}}" Style="{StaticResource H1}"/><TextBlock Text="{{map_hint}}" Style="{StaticResource Dim}" Margin="0,4,0,0"/></StackPanel></DockPanel>
         <ListBox x:Name="XDrives" DockPanel.Dock="Top" Style="{StaticResource Drives}"/>
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0"><Button x:Name="XEnter" DockPanel.Dock="Right" Content="{{map_enter}}" Style="{StaticResource Primary}"/><Button x:Name="XOpen" DockPanel.Dock="Right" Content="{{map_explorer}}" Margin="0,0,10,0"/>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0"><Button x:Name="XEnter" DockPanel.Dock="Right" Content="{{map_enter}}" Style="{StaticResource Primary}"/><Button x:Name="XDelete" DockPanel.Dock="Right" Content="{{recycle}}" Margin="0,0,10,0"/><Button x:Name="XOpen" DockPanel.Dock="Right" Content="{{map_explorer}}" Margin="0,0,10,0"/>
           <TextBlock x:Name="XInfo" Style="{StaticResource Dim}" VerticalAlignment="Center"/></DockPanel>
         <Border Style="{StaticResource Card}" Padding="12"><DockPanel>
           <DockPanel DockPanel.Dock="Top" Margin="4,0,4,6"><Button x:Name="XUp" DockPanel.Dock="Left" Content="{{map_up}}" Height="30" Padding="12,0" Margin="0,0,12,0"/><TextBlock x:Name="XPath" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel>
-          <ListView x:Name="XList" SelectionMode="Single"><ListView.View><GridView>
+          <ListView x:Name="XList" SelectionMode="Extended"><ListView.View><GridView>
             <GridViewColumn Header="{{h_what}}" Width="400" CellTemplate="{StaticResource NodeCell}"/><GridViewColumn Header="{{h_size}}" Width="90" DisplayMemberBinding="{Binding SizeText}"/><GridViewColumn Header="{{h_share}}" Width="210" CellTemplate="{StaticResource NodeBar}"/>
           </GridView></ListView.View></ListView></DockPanel></Border>
       </DockPanel>
@@ -315,6 +340,43 @@
             <DockPanel Margin="0,0,0,8"><TextBlock DockPanel.Dock="Right" Text="{Binding PercentText}" FontWeight="SemiBold"/><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/></DockPanel>
             <ProgressBar Value="{Binding Percent, Mode=OneWay}" Foreground="{Binding Color}"/><TextBlock Text="{Binding Text}" Style="{StaticResource Dim}" Margin="0,8,0,0"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
         </StackPanel></ScrollViewer>
+      </DockPanel>
+
+      <!-- Ses -->
+      <DockPanel x:Name="P8" Visibility="Collapsed">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16"><Button x:Name="VStart" DockPanel.Dock="Right" VerticalAlignment="Center" Content="{{a_start}}" MinWidth="150" Style="{StaticResource Primary}"/>
+          <StackPanel><TextBlock Text="{{n_sound}}" Style="{StaticResource H1}"/><TextBlock x:Name="VState" Style="{StaticResource Dim}" Margin="0,4,0,0"/></StackPanel></DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,6,0">
+          <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
+            <DockPanel><TextBlock x:Name="VGainT" DockPanel.Dock="Right" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="{{v_level}}" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0"/></DockPanel>
+            <Slider x:Name="VGain" Minimum="100" Maximum="500" SmallChange="5" LargeChange="25" Margin="0,10,0,14"/>
+            <StackPanel x:Name="VPre" Orientation="Horizontal"/>
+            <TextBlock Text="{{v_care}}" Style="{StaticResource Dim}" Margin="0,16,0,0"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <DockPanel><Button x:Name="VRefresh" DockPanel.Dock="Right" Content="{{refresh}}"/><TextBlock Text="{{v_dev}}" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0"/></DockPanel>
+            <TextBlock Text="{{v_out}}" Style="{StaticResource Lbl}"/><ComboBox x:Name="VOut"/>
+            <TextBlock Text="{{v_via}}" Style="{StaticResource Lbl}"/><ComboBox x:Name="VVia"/>
+            <TextBlock Text="{{v_how}}" Style="{StaticResource Dim}" Margin="0,14,0,0"/></StackPanel></Border>
+        </StackPanel></ScrollViewer>
+      </DockPanel>
+
+      <!-- Sürücüler -->
+      <DockPanel x:Name="P9" Visibility="Collapsed">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><Button x:Name="GScan" DockPanel.Dock="Right" VerticalAlignment="Center" Content="{{drv_again}}"/>
+          <StackPanel><TextBlock Text="{{n_drv}}" Style="{StaticResource H1}"/><TextBlock x:Name="GInfo" Style="{StaticResource Dim}" Margin="0,4,0,0"/></StackPanel></DockPanel>
+        <Border x:Name="GUpdCard" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,14" Visibility="Collapsed"><DockPanel MaxHeight="230">
+          <DockPanel DockPanel.Dock="Top" Margin="6,0,0,4"><Button x:Name="GInstall" DockPanel.Dock="Right" Content="{{drv_install}}" Style="{StaticResource Primary}"/><TextBlock Text="{{drv_new}}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center"/></DockPanel>
+          <ListView x:Name="GUpd"><ListView.View><GridView>
+            <GridViewColumn Width="40"><GridViewColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding On}"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+            <GridViewColumn Header="{{h_name}}" Width="300"><GridViewColumn.CellTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Sub}" Style="{StaticResource Dim}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+            <GridViewColumn Header="{{drv_cur}}" Width="190" DisplayMemberBinding="{Binding OldText}"/><GridViewColumn Header="{{drv_newer}}" Width="150" DisplayMemberBinding="{Binding NewText}"/></GridView></ListView.View></ListView></DockPanel></Border>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0"><Button x:Name="GSite" DockPanel.Dock="Right" Content="{{drv_site}}"/><TextBlock Text="{{drv_hint}}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,16,0"/></DockPanel>
+        <Border Style="{StaticResource Card}" Padding="12"><DockPanel><TextBlock DockPanel.Dock="Top" Text="{{drv_inst}}" Style="{StaticResource H2}" Margin="6,4,0,6"/>
+          <ListView x:Name="GList" SelectionMode="Single"><ListView.View><GridView>
+            <GridViewColumn Width="320" ><GridViewColumn.CellTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Provider}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate><GridViewColumnHeader Content="{{h_name}}" Tag="Name"/></GridViewColumn>
+            <GridViewColumn Width="150" DisplayMemberBinding="{Binding Version}"><GridViewColumnHeader Content="{{h_ver}}" Tag="Version"/></GridViewColumn>
+            <GridViewColumn Width="100" DisplayMemberBinding="{Binding DateText}"><GridViewColumnHeader Content="{{h_date}}" Tag="Date"/></GridViewColumn>
+            <GridViewColumn Width="100" DisplayMemberBinding="{Binding AgeText}"><GridViewColumnHeader Content="{{drv_age}}" Tag="Date"/></GridViewColumn></GridView></ListView.View></ListView></DockPanel></Border>
       </DockPanel>
 
       <!-- Makro -->

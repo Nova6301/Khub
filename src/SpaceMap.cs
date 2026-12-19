@@ -127,7 +127,8 @@ namespace Khub
             ListBox d = F<ListBox>("XDrives"); ListView v = F<ListView>("XList");
             d.SelectionChanged += delegate { DriveCard c = d.SelectedItem as DriveCard; if (c != null) ScanMap(c); };
             v.MouseDoubleClick += delegate { EnterMap(); };
-            v.KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter) EnterMap(); else if (e.Key == Key.Back) MapUp(); };
+            v.KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter) EnterMap(); else if (e.Key == Key.Back) MapUp(); else if (e.Key == Key.Delete) DeleteMap(); };
+            Btn("XDelete").Click += delegate { DeleteMap(); };
             v.SelectionChanged += delegate { MapButtons(); };
             Btn("XUp").Click += delegate { MapUp(); }; Btn("XEnter").Click += delegate { EnterMap(); };
             Btn("XRefresh").Click += delegate { DriveCard c = d.SelectedItem as DriveCard; if (c != null) ScanMap(c); };
@@ -168,7 +169,7 @@ namespace Khub
         void MapButtons()
         {
             Node n = F<ListView>("XList").SelectedItem as Node;
-            Btn("XUp").IsEnabled = mapNode != null && mapNode.Parent != null; Btn("XEnter").IsEnabled = n != null && n.CanOpen; Btn("XOpen").IsEnabled = mapNode != null;
+            Btn("XUp").IsEnabled = mapNode != null && mapNode.Parent != null; Btn("XEnter").IsEnabled = n != null && n.CanOpen; Btn("XOpen").IsEnabled = mapNode != null; MapDeleteState();
         }
 
         /// Seçilen sütunu boş kalan genişliğe yayar; yatay kaydırma çubuğuna gerek kalmaz.

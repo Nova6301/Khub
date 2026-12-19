@@ -314,3 +314,70 @@ upd_down|İndiriliyor… %{0}|Downloading… {0}%
 upd_apply|Kuruluyor, Khub yeniden açılacak…|Installing, Khub will reopen…
 upd_hash|İndirilen dosya doğrulanamadı.|The downloaded file could not be verified.
 upd_fail|Güncelleme yapılamadı: {0}|Update failed: {0}
+n_sound|Ses yükseltici|Volume booster
+n_drv|Sürücüler|Drivers
+map_sel|Seçili: {0} öge, {1}|Selected: {0} items, {1}
+del_blocked|Seçimde Windows'un ya da programların ihtiyaç duyduğu bir öge var, silinemez|The selection includes an item Windows or apps need, so it cannot be deleted
+del_ask|{0}\n\nToplam {1}. Geri dönüşüm kutusuna taşınsın mı?|{0}\n\n{1} in total. Move to the recycle bin?
+del_app|DİKKAT: Burası şu uygulamalara ait: {0}. Silmek yerine Uygulamalar sayfasından kaldırman daha doğru.|CAUTION: This belongs to: {0}. It is better to uninstall from the Apps page.
+del_appdata|DİKKAT: Bu klasör program ayarları, kayıtlı oyunlar ya da oturum bilgileri içerebilir.|CAUTION: This folder may hold app settings, saved games or sign-in data.
+del_onedrive|DİKKAT: Bu öge OneDrive içinde; buluttan ve diğer cihazlarından da silinir.|CAUTION: This item is in OneDrive; it is also removed from the cloud and your other devices.
+del_left|Bazı ögeler silinemedi. Açık olabilirler ya da yönetici izni gerekebilir.|Some items could not be deleted. They may be open or need administrator rights.
+del_done|Geri dönüşüm kutusuna taşındı. Yerin açılması için Temizlik sayfasından kutuyu boşalt.|Moved to the recycle bin. Empty it from the Cleanup page to free the space.
+v_level|Ses düzeyi|Volume level
+v_care|Yüksek sesi uzun süre dinlemek işitmene ve hoparlörüne zarar verebilir. Yavaş yavaş artır.|Listening at high volume for long can damage your hearing and speakers. Raise it gradually.
+v_dev|Aygıtlar|Devices
+v_out|Dinlediğin çıkış|Output you listen on
+v_via|Sesi taşıyacak boş çıkış|Spare output that carries the sound
+v_how|Khub, sesi boştaki çıkıştan alıp yükselterek dinlediğin çıkışa verir. Boş çıkış bu sırada sessize alınır, kapatınca her şey eski haline döner. Ses yaklaşık 40 ms gecikir. Sesi belirli bir aygıta sabitlenmiş uygulamalar etkilenmez.|Khub takes the sound from the spare output, amplifies it and plays it on the output you listen on. The spare output is muted meanwhile and everything is restored when you stop. Sound is delayed by about 40 ms. Apps pinned to a specific device are not affected.
+v_on|Yükseltiliyor · {0}|Boosting · {0}
+v_lim|bozulmayı önlemek için sınırlanıyor|limiting to avoid distortion
+v_none|İkinci bir ses çıkışı gerekiyor. Ses çıkışı olan bir monitör ya da VB-CABLE gibi sanal bir aygıt yeterli.|A second audio output is needed. A monitor with audio or a virtual device such as VB-CABLE will do.
+v_fail|Ses yükseltici başlatılamadı: {0}|The booster could not start: {0}
+drv_again|Yeniden ara|Search again
+drv_read|Kurulu sürücüler okunuyor…|Reading installed drivers…
+drv_search|Windows Update'te yeni sürücü aranıyor…|Searching Windows Update for new drivers…
+drv_none|Windows Update'te bu bilgisayar için yeni sürücü yok.|Windows Update has no new drivers for this PC.
+drv_found|{0} yeni sürücü bulundu.|Found {0} new drivers.
+drv_err|İşlem tamamlanamadı: {0}|Could not finish: {0}
+drv_new|Güncellenebilecek sürücüler|Available driver updates
+drv_install|Seçilenleri yükle|Install selected
+drv_cur|Kurulu olan|Installed
+drv_newer|Yeni|New
+drv_inst|Kurulu üretici sürücüleri|Installed vendor drivers
+drv_age|Yaş|Age
+drv_site|Üretici sayfasını aç|Open vendor page
+drv_hint|Eski tarih, sürücünün mutlaka güncel olmadığı anlamına gelmez. Ekran kartı sürücülerinin en yenisi genelde önce üreticinin sitesine gelir.|An old date does not always mean a driver is outdated. The newest graphics drivers usually appear first on the vendor's site.
+drv_admin|Sürücü yüklemek için yönetici izni gerekiyor. Khub yönetici olarak yeniden açılsın mı?|Installing drivers needs administrator rights. Reopen Khub as administrator?
+drv_ask|Şu sürücüler Windows Update'ten indirilip yüklenecek ve varsa lisansları kabul edilecek:\n\n{0}\n\nÖnce bir geri yükleme noktası oluşturulur. Ekran bir an kararabilir. Devam edilsin mi?|These drivers will be downloaded from Windows Update and installed, accepting any licence terms:\n\n{0}\n\nA restore point is created first. The screen may go black briefly. Continue?
+drv_point|Geri yükleme noktası oluşturuluyor…|Creating a restore point…
+drv_doing|Yükleniyor: {0}|Installing: {0}
+drv_done|{0} sürücü yüklendi, {1} yüklenemedi.|{0} drivers installed, {1} failed.
+drv_reboot|Tamamlanması için bilgisayarı yeniden başlat.|Restart the PC to finish.
+drv_nopoint|Geri yükleme noktası oluşturulamadı; Sistem Koruması kapalı olabilir.|No restore point could be created; System Protection may be off.
+age_new|Yeni|New
+age_m|{0} ay|{0} months
+age_y|{0} yıl|{0} years
+n_speed|Hızlandırıcı|Speed up
+sp_sub|Gereksiz programları kapatıp işlemciyi, belleği ve ekran kartını rahatlat. Windows'un ihtiyaç duyduğu işlemler listede yer almaz.|Close programs you do not need to free the CPU, memory and graphics card. Processes Windows needs are not listed.
+sp_run|Şu an çalışanlar|Running now
+sp_start|Bilgisayarla başlayanlar|Starts with the PC
+sp_pick|Önerilenleri seç|Select suggested
+sp_close|Seçilenleri kapat|Close selected
+sp_force|Kapanmazsa zorla|Force if needed
+sp_info|Kapatılması önerilen: {0} program|Suggested to close: {0} programs
+sp_nosug|Şu an kapatılması önerilen bir program yok.|Nothing is suggested to close right now.
+sp_sel|Seçili: {0} program · {1} bellek · %{2} işlemci|Selected: {0} programs · {1} memory · {2}% CPU
+sp_ask|Şu programlar kapatılacak:\n\n{0}\n\nDevam edilsin mi?|These programs will be closed:\n\n{0}\n\nContinue?
+sp_warn|Bazılarının penceresi açık. Önce kaydedilmemiş işlerini kaydet.|Some have open windows. Save your work first.
+sp_warnforce|DİKKAT: Zorla kapatma açık. Kaydedilmemiş işler kaybolur.|CAUTION: Force close is on. Unsaved work will be lost.
+sp_closing|Kapatılıyor…|Closing…
+sp_done|Kapatılanlar {0} bellek kullanıyordu.|The closed programs were using {0} of memory.
+sp_left|{0} işlem kapanmadı.|{0} processes did not close.
+sp_launcher|Öneri: oyun başlatıcısı, arka planda bekliyor|Suggested: game launcher waiting in the background
+sp_updater|Öneri: güncelleme denetleyicisi|Suggested: update checker
+sp_helper|Öneri: arka plan yardımcısı|Suggested: background helper
+sp_open|Penceresi açık|Has an open window
+sp_back|Arka planda|In the background
+sp_on|Açık|On
+sp_starthint|İşareti kaldırdığın program bilgisayar açılırken başlamaz; program silinmez, istediğinde yeniden işaretleyebilirsin.|Programs you untick no longer start with the PC. They are not removed, and you can tick them again any time.

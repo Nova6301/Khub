@@ -47,11 +47,11 @@ namespace Khub
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             Window = (Window)XamlReader.Parse(L.Xaml(App.Resource("MainWindow.xaml")));
             try { Window.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, null); } catch { }
-            pages = Enumerable.Range(0, 8).Select(i => F<FrameworkElement>("P" + i)).ToArray();
+            pages = Enumerable.Range(0, 11).Select(i => F<FrameworkElement>("P" + i)).ToArray();
 
             ListBox nav = F<ListBox>("Nav");
-            string[] icons = { "\uE74D", "\uEB05", "\uE7C3", "\uE71D", "\uE7F8", "\uEDA2", "\uE7C8", "\uE962" };
-            string[] keys = { "n_clean", "n_map", "n_large", "n_apps", "n_sys", "n_disk", "n_macro", "n_click" };
+            string[] icons = { "\uE74D", "\uE945", "\uEB05", "\uE7C3", "\uE71D", "\uE7F8", "\uEDA2", "\uE90F", "\uE995", "\uE7C8", "\uE962" };
+            string[] keys = { "n_clean", "n_speed", "n_map", "n_large", "n_apps", "n_sys", "n_disk", "n_drv", "n_sound", "n_macro", "n_click" };
             nav.ItemsSource = keys.Select((k, i) => new Row { Key = icons[i], Value = L.T(k) }).ToList();
             nav.SelectionChanged += delegate { ShowPage(Order[nav.SelectedIndex]); };
 
@@ -65,7 +65,7 @@ namespace Khub
                 Settings.Set("lang", lang.SelectedIndex == 0 ? "tr" : "en"); Persist(); App.Restart(false);
             };
 
-            InitClean(); InitMap(); InitLarge(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitUpdate();
+            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitUpdate();
 
             Window.SourceInitialized += delegate
             {
@@ -80,12 +80,13 @@ namespace Khub
         }
 
         // Menü sırası -> sayfa numarası (7: yer kullanımı)
-        static readonly int[] Order = { 0, 7, 1, 2, 3, 4, 5, 6 };
+        static readonly int[] Order = { 0, 10, 7, 1, 2, 3, 4, 9, 8, 5, 6 };
         public void ShowPage(int n)
         {
             for (int i = 0; i < pages.Length; i++) pages[i].Visibility = i == n ? Visibility.Visible : Visibility.Collapsed;
             if (n == 0 && !cleanLoaded) ScanClean();
-            if (n == 7) LoadMap();
+            if (n == 10) RefreshProcs();
+            if (n == 7) LoadMap(); if (n == 8 && outs == null) LoadSound(); if (n == 9 && drivers == null) LoadDrivers();
             if (n == 2 && apps == null) LoadApps();
             if (n == 3 && sections == null) LoadSystem();
             if (n == 4 && F<ItemsControl>("DDisks").ItemsSource == null) LoadDisks();
@@ -93,7 +94,7 @@ namespace Khub
         }
         void Shutdown()
         {
-            timer.Stop(); clicker.Stop();
+            timer.Stop(); clicker.Stop(); boost.Stop();
             if (macro.Recording) macro.StopRecording(false);
             macro.StopPlaying(); Persist();
             for (int i = 1; i <= 3; i++) Native.UnregisterHotKey(hwnd, i);
@@ -526,8 +527,9 @@ namespace Khub
         {
             tick++;
             if (macro.Recording || macro.Playing || wasPlaying) MacroState();
-            wasPlaying = macro.Playing;
+            wasPlaying = macro.Playing; SoundTick();
             if (pages[6].IsVisible) ClickState();
+            if (pages[10].IsVisible && tick % 14 == 0 && Window.WindowState != WindowState.Minimized) RefreshProcs();
             if (pages[3].IsVisible && tick % 7 == 0)
             {
                 double c = SysInfo.Cpu(); string ram; double r = SysInfo.Ram(out ram);
@@ -545,6 +547,7 @@ namespace Khub
         {
             Settings.Set("repeat", Box("MRepeat").Text); Settings.Set("gap", Box("MGap").Text); Settings.Set("inf", Checked("MInf") ? 1 : 0); Settings.Set("moves", Checked("MMoves") ? 1 : 0);
             Settings.Set("speed", (int)Math.Round(F<Slider>("MSpeed").Value * 10));
+            Settings.Set("boost", (int)F<Slider>("VGain").Value);
             Settings.Set("ckey", clickKey); Settings.Set("cbtn", Cmb("KWhat").SelectedIndex); Settings.Set("cps", Box("KCps").Text); Settings.Set("jit", (int)F<Slider>("KJit").Value);
             Settings.Set("limit", Box("KLimit").Text); Settings.Set("dbl", Checked("KDouble") ? 1 : 0); Settings.Set("hold", Checked("KHold") ? 1 : 0); Settings.Set("fix", Checked("KFixed") ? 1 : 0);
             Settings.Set("x", Box("KX").Text); Settings.Set("y", Box("KY").Text);

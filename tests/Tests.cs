@@ -28,7 +28,9 @@ namespace Khub
             try
             {
                 string mode = args.Length > 0 ? args[0] : "unit";
-                if (mode == "unit") { CleanerTests(tmp); ParseTests(); SmartTests(); MacroFile(tmp); UpdateTests(tmp); }
+                if (mode == "unit") { CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MacroFile(tmp); UpdateTests(tmp); }
+                else if (mode == "sound") SoundTest();
+                else if (mode == "guard") GuardTest(args[1], tmp);
                 else Ui(mode == "shots" ? args[1] : null);
             }
             finally { Directory.Delete(tmp, true); }
@@ -63,6 +65,10 @@ namespace Khub
             Node map = SpaceMap.Scan(tmp, 0, CancellationToken.None, delegate { });
             Ok(map.Size == 100 + 10 + 10 && map.Files == 3, "yer haritasi: junction iki kez sayilmadi (" + map.Size + ", " + map.Files + ")");
             Ok(map.Kids[0].Name == "junk" && map.Kids[0].Path == root, "yer haritasi: sira ve yol");
+            string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows), me = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            foreach (string b in new string[] { "C:", win, win + @"\System32\x.dll", pf + @"\Foo", @"C:\Users", me, me + @"\AppData", me + @"\AppData\Local", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), me + @"\Downloads", @"C:\pagefile.sys", @"C:\$Recycle.Bin\S-1", @"C:\ProgramData\x" }) Ok(Protect.Blocked(b), "korunuyor: " + b.Replace(me, "~"));
+            foreach (string a in new string[] { me + @"\Downloads\film.mkv", @"C:\OyunKlasoru", @"D:\yedek", me + @"\AppData\Local\BirOyun" }) Ok(!Protect.Blocked(a), "silinebilir: " + a.Replace(me, "~"));
+            Node kid = map.Kids[0]; long before = map.Size; MainWindow.RemoveNode(kid); Ok(map.Size == before - kid.Size && !map.Kids.Contains(kid), "silinen oge toplamlardan dustu");
             Directory.Delete(root + @"\link");
         }
         static void ParseTests()
@@ -93,6 +99,68 @@ namespace Khub
             string f = Update.Download(live, tmp + @"\upd", delegate { }); Ok(new FileInfo(f).Length == live.Size, "guncelleme: indirildi ve ozeti dogrulandi");
             live.Sha256 = new string('0', 64); bool threw = false; try { Update.Download(live, tmp + @"\upd", delegate { }); } catch (InvalidDataException) { threw = true; } Ok(threw && !File.Exists(f), "guncelleme: bozuk dosya reddedildi");
         }
+        /// Gerçek exe: izlenen süreç ölünce ses geri alınmalı. Silme de burada: geri dönüşüm kutusuna küçük bir dosya bırakır.
+        static void GuardTest(string exe, string tmp)
+        {
+            // Sesi değiştirmeden: taşıyıcı varsayılan olmadığı için yalnızca bekçinin uyanıp kaydı kapatması sınanır
+            Settings.Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Khub"); string f = Path.Combine(Settings.Dir, "audio-restore.txt");
+            string def = Audio.Default(0); AudioDevice c = Audio.Carrier(Audio.Outputs(), def); if (c == null) return;
+            float v; bool m; IAudioEndpointVolume ev = Audio.Volume(c.Id); ev.GetMasterVolumeLevelScalar(out v); ev.GetMute(out m); Audio.SaveState(def, Audio.Default(1), c.Id, v, m);
+            using (Process victim = Process.Start(new ProcessStartInfo("ping.exe", "-n 30 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }))
+            using (Process g = Process.Start(Path.GetFullPath(exe), "--audio-guard " + victim.Id))
+            { Thread.Sleep(1000); bool waiting = !g.HasExited && File.Exists(f); victim.Kill(); Ok(waiting && g.WaitForExit(8000) && !File.Exists(f), "bekci: surec olunce calisti ve kaydi kapatti"); }
+        }
+        static void SpeedTest(string tmp)
+        {
+            string exe = Path.Combine(tmp, "khubdummy.exe"); File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), exe);
+            string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            Ok(Speed.Protected(win + @"\explorer.exe", 1) && Speed.Protected(win + @"\System32\dwm.exe", 1) && Speed.Protected(null, 1) && Speed.Protected(@"C:\x\a.exe", 0) && !Speed.Protected(@"C:\x\a.exe", 1), "hizlandirici: Windows ve hizmetler korunuyor");
+            using (Process p = Process.Start(new ProcessStartInfo(exe, "-n 60 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }))
+            {
+                Speed.Snapshot(); Thread.Sleep(1000); Stopwatch s = Stopwatch.StartNew(); List<ProcItem> l = Speed.Snapshot(); long took = s.ElapsedMilliseconds; ProcItem d = l.FirstOrDefault(x => x.Path.Equals(exe, StringComparison.OrdinalIgnoreCase));
+                Ok(d != null && d.Ram > 0 && !d.Window, "hizlandirici: arka plan programi bulundu"); Ok(l.All(x => x.Cpu >= 0 && x.Cpu <= 100) && l.Sum(x => x.Cpu) <= 101 && Speed.GpuTotal >= 0 && Speed.GpuTotal <= 100, "hizlandirici: CPU/GPU degerleri gecerli (GPU %" + Speed.GpuTotal.ToString("0") + ", okuma " + took + " ms)");
+                Ok(d != null && Speed.Close(d, false) == 0 && p.WaitForExit(2000), "hizlandirici: secilen program kapandi"); if (!p.HasExited) p.Kill();
+                d.Path = @"C:\baska.exe"; d.Pids = new List<int> { Process.GetCurrentProcess().Id }; Speed.Close(d, true); Ok(true, "hizlandirici: numarasi baskasina gecmis islem kapatilmadi");
+            }
+            StartItem it = new StartItem { Name = "KhubTest", Key = "KhubTest", Approved = @"Software\KhubTest", on = true }; it.On = false;
+            using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\KhubTest")) Ok(((byte[])k.GetValue("KhubTest"))[0] == 3 && !it.On, "acilis: kapatma kaydi dogru");
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\KhubTest"); Ok(Startup.List().Count > 0, "acilis listesi okundu (" + Startup.List().Count + ")");
+        }
+        /// Çok kısık bir 1 kHz tonu yükselticiden geçirip hedefte ölçer.
+        static void SoundTest()
+        {
+            List<AudioDevice> o = Audio.Outputs(); string def0 = Audio.Default(0), def1 = Audio.Default(1); AudioDevice t = o.First(d => d.Id == def0), c = Audio.Carrier(o, def0);
+            Console.WriteLine("     hedef: " + t.Name + " | tasiyici: " + (c == null ? "yok" : c.Name)); if (c == null) return;
+            float v0, v1; bool m0, m1; IAudioEndpointVolume ev = Audio.Volume(c.Id); ev.GetMasterVolumeLevelScalar(out v0); ev.GetMute(out m0); float tv0, tv1; Audio.Volume(t.Id).GetMasterVolumeLevelScalar(out tv0);
+            float db, cdb; Audio.Volume(t.Id).GetMasterVolumeLevel(out db); ev.GetMasterVolumeLevel(out cdb); double baseLvl = Tone(t.Id, t.Id, 0.006), cBase = Tone(c.Id, c.Id, 0.006);
+            Console.WriteLine("     hedef duzeyi " + db.ToString("0.0") + " dB, dogrudan olcum " + baseLvl.ToString("0.00000") + " | tasiyici " + cdb.ToString("0.0") + " dB, sessiz " + m0 + ", olcum " + cBase.ToString("0.00000"));
+            Booster b = new Booster();
+            foreach (double g in new double[] { 1, 3, 5 })
+            {
+                b.Gain = g; bool ok = b.Start(t.Id, c.Id, false); if (!ok) { Ok(false, "yukseltici baslamadi: " + b.Error); return; }
+                Ok(Audio.Default(0) == c.Id, "varsayilan cikis tasiyiciya gecti"); double lvl = Tone(c.Id, t.Id, 0.006); b.Stop();
+                Ok(Math.Abs(lvl / baseLvl - g) < g * 0.08, "kazanc %" + g * 100 + " -> olculen %" + (lvl / baseLvl * 100).ToString("0"));
+            }
+            b.Gain = 5; b.Start(t.Id, c.Id, false); float nv; ev.GetMasterVolumeLevelScalar(out nv); ev.SetMasterVolumeLevelScalar(Math.Max(0, nv - 0.1f), IntPtr.Zero); Thread.Sleep(400); Audio.Volume(t.Id).GetMasterVolumeLevelScalar(out tv1);
+            Ok(Math.Abs(tv1 - Math.Max(0, nv - 0.1f)) < 0.02, "ses tusu dinlenen cikisa yansidi"); Audio.Volume(t.Id).SetMasterVolumeLevelScalar(tv0, IntPtr.Zero); b.Stop();
+            ev.GetMasterVolumeLevelScalar(out v1); ev.GetMute(out m1); Ok(Audio.Default(0) == def0 && Audio.Default(1) == def1 && Math.Abs(v0 - v1) < 0.01 && m0 == m1, "kapaninca her sey eski halinde");
+            // Çökme güvencesi: durum dosyası varken Restore geri almalı
+            Audio.SaveState(def0, def1, c.Id, v0, m0); Audio.SetDefault(c.Id, 0); Audio.SetDefault(c.Id, 1); Audio.Guard(-1); Ok(Audio.Default(0) == def0 && Audio.Default(1) == def1, "cokme sonrasi ses geri alindi");
+        }
+        static double Tone(string play, string listen, double amp)
+        {
+            int pn, pr, ln, lr; IAudioClient pc = Audio.Client(play, false, out pn, out pr), lc = Audio.Client(listen, true, out ln, out lr); IAudioRenderClient r = Audio.Service<IAudioRenderClient>(pc); IAudioCaptureClient cap = Audio.Service<IAudioCaptureClient>(lc);
+            int size, pad, n, fl; long x, y, phase = 0; IntPtr p; pc.GetBufferSize(out size); pc.Start(); lc.Start(); Stopwatch s = Stopwatch.StartNew(); List<float> got = new List<float>();
+            while (s.ElapsedMilliseconds < 1600)
+            {
+                pc.GetCurrentPadding(out pad); int w = size - pad; if (w > 0) { float[] b = new float[w * pn]; for (int i = 0; i < w; i++, phase++) b[i * pn] = b[i * pn + 1] = (float)(amp * Math.Sin(2 * Math.PI * 1000 * phase / pr)); r.GetBuffer(w, out p); System.Runtime.InteropServices.Marshal.Copy(b, 0, p, w * pn); r.ReleaseBuffer(w, 0); }
+                cap.GetNextPacketSize(out n); while (n > 0) { cap.GetBuffer(out p, out n, out fl, out x, out y); float[] b = new float[n * ln]; if ((fl & 2) == 0) System.Runtime.InteropServices.Marshal.Copy(p, b, 0, n * ln); cap.ReleaseBuffer(n); if (s.ElapsedMilliseconds > 600) for (int i = 0; i < n; i++) got.Add(b[i * ln]); cap.GetNextPacketSize(out n); }
+                Thread.Sleep(4);
+            }
+            pc.Stop(); lc.Stop(); List<double> a = new List<double>();
+            for (int k = 0; k + 4800 <= got.Count; k += 4800) { double re = 0, im = 0; for (int i = 0; i < 4800; i++) { double w = 2 * Math.PI * 1000 * i / lr; re += got[k + i] * Math.Cos(w); im += got[k + i] * Math.Sin(w); } a.Add(2 * Math.Sqrt(re * re + im * im) / 4800); }
+            a.Sort(); return a.Count == 0 ? 0 : a[a.Count / 2];
+        }
         static void MacroFile(string tmp)
         {
             MacroEngine m = new MacroEngine(); m.Events.Add(new MacroEvent { T = 1.5, Type = Ev.Move, A = -5, B = 7 }); m.Events.Add(new MacroEvent { T = 20, Type = Ev.KeyDown, A = 65, B = 30 }); m.Duration = 50;
@@ -117,15 +185,17 @@ namespace Khub
             PumpUntil(() => ((Button)mw.Window.FindName("CScan")).IsEnabled, 25000); ((ListBox)mw.Window.FindName("CList")).SelectedIndex = 0;
             Pump(300); Shot(mw.Window, shots + @"\0.png");
             ListBox nav = (ListBox)mw.Window.FindName("Nav");
-            for (int i = 1; i < 8; i++)
+            for (int i = 1; i < 11; i++)
             {
                 nav.SelectedIndex = i; // menü sırası
-                if (i == 1) { Pump(300); PumpUntil(() => ((ListView)mw.Window.FindName("XList")).ItemsSource != null, 90000); Console.WriteLine("     harita: " + ((TextBlock)mw.Window.FindName("XInfo")).Text); }
-                if (i == 3) { Pump(1000); PumpUntil(() => ((TextBlock)mw.Window.FindName("AInfo")).Text.Contains("toplam"), 25000); }
-                if (i == 4) { PumpUntil(() => ((Button)mw.Window.FindName("SCopy")).IsEnabled, 30000); Pump(2300); }
-                if (i == 5) PumpUntil(() => ((Button)mw.Window.FindName("DRefresh")).IsEnabled, 30000);
+                if (i == 1) { Pump(4500); ((RadioButton)mw.Window.FindName("QTab2")).IsChecked = true; Pump(400); Shot(mw.Window, shots + @"\1-acilis.png"); ((RadioButton)mw.Window.FindName("QTab1")).IsChecked = true; }
+                if (i == 2) { Pump(300); PumpUntil(() => ((ListView)mw.Window.FindName("XList")).ItemsSource != null, 90000); Console.WriteLine("     harita: " + ((TextBlock)mw.Window.FindName("XInfo")).Text); }
+                if (i == 4) { Pump(1000); PumpUntil(() => ((TextBlock)mw.Window.FindName("AInfo")).Text.Contains("toplam"), 25000); }
+                if (i == 5) { PumpUntil(() => ((Button)mw.Window.FindName("SCopy")).IsEnabled, 30000); Pump(2300); }
+                if (i == 6) PumpUntil(() => ((Button)mw.Window.FindName("DRefresh")).IsEnabled, 30000);
+                if (i == 7) { Pump(500); PumpUntil(() => ((Button)mw.Window.FindName("GScan")).IsEnabled, 45000); Console.WriteLine("     surucu: " + ((TextBlock)mw.Window.FindName("GInfo")).Text); }
                 Pump(500); Shot(mw.Window, shots + "\\" + i + ".png");
-                if (i == 4)
+                if (i == 5)
                 {
                     List<Section> all = ((ItemsControl)mw.Window.FindName("SList")).Items.Cast<Section>().ToList();
                     foreach (Section s in all) Console.WriteLine("     " + s.Title + ": " + s.All.Count);
@@ -134,7 +204,7 @@ namespace Khub
                     TextBox q = (TextBox)mw.Window.FindName("SSearch"); q.Text = "BIOS"; int hits = all.Count(s => s.Rows.Count > 0); q.Text = "";
                     Ok(hits > 0 && hits < all.Count && all.All(s => s.Rows.Count == s.All.Count), "sistem aramasi suzup geri aciyor");
                 }
-                if (i == 3) { ((ListBox)mw.Window.FindName("ADrives")).SelectedIndex = 1; Pump(300); Shot(mw.Window, shots + @"\3-disk.png"); }
+                if (i == 4) { ((ListBox)mw.Window.FindName("ADrives")).SelectedIndex = 1; Pump(300); Shot(mw.Window, shots + @"\3-disk.png"); }
             }
             mw.Window.Close();
         }

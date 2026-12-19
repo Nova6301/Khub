@@ -13,8 +13,8 @@ using System.Windows;
 [assembly: AssemblyTitle("Khub")]
 [assembly: AssemblyProduct("Khub")]
 [assembly: AssemblyDescription("PC temizlik, sistem bilgisi, makro ve auto clicker")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
 [assembly: ThemeInfo(ResourceDictionaryLocation.None, ResourceDictionaryLocation.None)]
@@ -87,6 +87,7 @@ namespace Khub
         [STAThread]
         public static int Main(string[] args)
         {
+            int guard; if (args.Length == 2 && args[0] == "--audio-guard" && int.TryParse(args[1], out guard)) { Audio.Guard(guard); return 0; }
             LoadSettings();
             if (!Acquire(args.Contains("--restart") ? 6000 : 0))
             {

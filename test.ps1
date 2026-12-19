@@ -1,15 +1,14 @@
-# Birim testleri ve ekran goruntuleri ayni anda; fare/klavye testi zamanlamaya duyarli oldugu icin sonra tek basina
-param([string]$Shots = "$PSScriptRoot\build\shots")
-$exe = "$PSScriptRoot\build\KhubTests.exe"
-$o = "$PSScriptRoot\build"
-$a = Start-Process $exe 'unit' -NoNewWindow -PassThru -RedirectStandardOutput "$o\unit.txt" -RedirectStandardError "$o\unit.err"
-$b = Start-Process $exe "shots `"$Shots`"" -NoNewWindow -PassThru -RedirectStandardOutput "$o\shots.txt" -RedirectStandardError "$o\shots.err"
-$null = $a.Handle, $b.Handle
-$a, $b | Wait-Process -Timeout 90
-$c = Start-Process $exe 'input' -NoNewWindow -PassThru -RedirectStandardOutput "$o\input.txt" -RedirectStandardError "$o\input.err"
-$null = $c.Handle
-$c | Wait-Process -Timeout 60
-foreach ($n in 'unit', 'shots', 'input') { "== $n"; Get-Content "$o\$n.txt", "$o\$n.err" -Encoding UTF8 }
-$sum = [Math]::Abs($a.ExitCode) + [Math]::Abs($b.ExitCode) + [Math]::Abs($c.ExitCode)
-"Basarisiz: $sum"
-exit $(if ($sum) { 1 } else { 0 })
+# Arka plan testleri: fareye, klavyeye ve ses cikisina dokunmaz, dusuk oncelikle calisir.
+# -Full: fare/klavye ve ses testlerini de calistirir; bu sirada bilgisayari kullanmayin.
+param([string]$Shots = "$PSScriptRoot\build\shots", [switch]$Full)
+$exe = "$PSScriptRoot\build\KhubTests.exe"; $o = "$PSScriptRoot\build"
+function Run($name, $arg) {
+    $p = Start-Process $exe $arg -NoNewWindow -PassThru -RedirectStandardOutput "$o\$name.txt" -RedirectStandardError "$o\$name.err"
+    $null = $p.Handle; try { $p.PriorityClass = 'BelowNormal' } catch {}; $p
+}
+$names = @('unit', 'shots', 'guard'); $ps = @((Run 'unit' 'unit'), (Run 'shots' "shots `"$Shots`""), (Run 'guard' "guard `"$PSScriptRoot\dist\Khub.exe`""))
+$ps | Wait-Process -Timeout 100
+if ($Full) { foreach ($n in 'input', 'sound') { $p = Run $n $n; $p | Wait-Process -Timeout 60; $names += $n; $ps += $p } }
+foreach ($n in $names) { "== $n"; Get-Content "$o\$n.txt", "$o\$n.err" -Encoding UTF8 }
+$sum = ($ps | ForEach-Object { [Math]::Abs($_.ExitCode) } | Measure-Object -Sum).Sum
+"Basarisiz: $sum"; exit $(if ($sum) { 1 } else { 0 })
