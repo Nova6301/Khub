@@ -126,7 +126,7 @@ r_rerr|Düzeltilemeyen okuma hatası|Uncorrected read errors
 r_werr|Düzeltilemeyen yazma hatası|Uncorrected write errors
 hours|saat|hours
 days|gün|days
-smart_admin|Sıcaklık, kalan ömür ve hata sayıları için sol alttan yönetici olarak aç.|To see temperature, remaining life and error counts, run as administrator (bottom left).
+smart_admin|Gerçek sağlık yüzdesini, sıcaklığı ve bozuk sektörleri görmek için sol alttan yönetici olarak aç.|To see the real health percentage, temperature and bad sectors, run as administrator (bottom left).
 smart_none|Bu disk ayrıntılı sağlık verisi bildirmiyor.|This disk does not report detailed health data.
 m_rec|Kaydet|Record
 m_stoprec|Kaydı durdur|Stop recording
@@ -198,3 +198,119 @@ a_timing|Hız|Speed
 hk_fail|{0} tuşu başka bir program tarafından kullanılıyor. Başka bir kısayol seç.|{0} is used by another program. Choose a different hotkey.
 hk_same|Bu tuş başka bir kısayolda kullanılıyor.|That key is already used by another hotkey.
 bad_num|Geçerli bir sayı gir: {0}|Enter a valid number: {0}
+n_map|Yer kullanımı|Space usage
+h_nameloc|Ad ve konum|Name and location
+h_what|Klasör / dosya|Folder / file
+h_share|Pay|Share
+loc_unknown|Konumunu bildirmiyor|Location not reported
+all_drives|Tüm diskler|All drives
+all_drives_sub|Her yerdeki uygulamalar|Apps on every drive
+drive_t|{0} diski|Drive {0}
+drive_free|{0} boş / {1}|{0} free of {1}
+card_apps|{0} uygulama · {1}|{0} apps · {1}
+card_busy|{0} uygulama · hesaplanıyor…|{0} apps · measuring…
+map_hint|Diskini neyin doldurduğunu gör. İçine girmek için çift tıkla.|See what fills your drive. Double-click to go inside.
+map_prog|{0} dosya incelendi, {1} bulundu…|Checked {0} files, {1} so far…
+map_info|Bu konum: {0}, {1} dosya|This location: {0}, {1} files
+map_enter|İçine gir|Open folder
+map_up|Üst klasör|Up
+map_explorer|Dosya Gezgini'nde aç|Open in File Explorer
+v_small|{0} küçük dosya|{0} small files
+w_small|Her biri 10 MB'tan küçük|Each under 10 MB
+v_unread|Okunamayan alan|Unreadable area
+w_unread|Windows'un koruduğu klasörler; yönetici olarak açınca azalır|Folders protected by Windows; run as administrator to see more
+w_files|{0} dosya|{0} files
+w_windows|İşletim sistemi. Elle silme|The operating system. Do not delete by hand
+w_winsxs|Windows bileşenleri; boyutu olduğundan büyük görünür. Elle silme|Windows components; looks larger than it is. Do not delete by hand
+w_insidewin|Windows'a ait. Elle silme|Belongs to Windows. Do not delete by hand
+w_programs|Kurulu programlar. Uygulamalar sayfasından kaldır|Installed programs. Remove them from the Apps page
+w_programdata|Programların ortak verileri. Elle silme|Shared program data. Do not delete by hand
+w_users|Kullanıcı dosyaları: masaüstü, belgeler, indirilenler|User files: desktop, documents, downloads
+w_me|Senin kişisel klasörün|Your personal folder
+w_recycle|Geri dönüşüm kutusu. Temizlik sayfasından boşalt|Recycle bin. Empty it from the Cleanup page
+w_winold|Eski Windows. Ayarlar > Depolama'dan silinebilir|Previous Windows. Remove it in Settings > Storage
+w_pagefile|Windows'un sanal belleği. Silinemez|Windows virtual memory. Cannot be deleted
+w_hiber|Hazırda bekletme dosyası. Silinemez|Hibernation file. Cannot be deleted
+w_appdata|Programların ayar ve önbellekleri. Temizlik sayfasına bak|App settings and caches. See the Cleanup page
+w_temp|Geçici dosyalar. Temizlik sayfasından sil|Temporary files. Clean them from the Cleanup page
+w_downloads|İndirdiklerin. Gereksizleri silebilirsin|Your downloads. Remove what you no longer need
+w_games|Oyunlar. Uygulamalar sayfasından kaldır|Games. Remove them from the Apps page
+w_dev|Yazılım geliştirme dosyaları|Software development files
+yes|Açık|On
+no|Kapalı|Off
+def|Varsayılan|Default
+sys_all|Tüm ayrıntılar|All details
+sys_search|Ara|Search
+sys_more|Aygıtlar, sürücüler ve hizmetler okunuyor…|Reading devices, drivers and services…
+sum_cores|{0} çekirdek, {1} iş parçacığı|{0} cores, {1} threads
+sum_mods|{0} modül, {1} MT/s|{0} modules, {1} MT/s
+s_problem|Sorunlu aygıtlar|Devices with problems
+s_disk|Diskler|Disks
+s_mon|Monitörler|Monitors
+s_sound|Ses|Sound
+s_batt|Pil|Battery
+s_sec|Güvenlik|Security
+s_dev|Bağlı aygıtlar|Connected devices
+s_print|Yazıcılar|Printers
+s_start|Açılışta çalışanlar|Startup programs
+s_upd|Windows güncellemeleri|Windows updates
+s_drv|Sürücüler|Drivers
+s_svc|Çalışan hizmetler|Running services
+dev_off|Devre dışı bırakılmış|Disabled
+dev_err|Düzgün çalışmıyor (hata kodu {0})|Not working properly (code {0})
+net_off|Bağlı değil|Not connected
+r_boot|Son açılış|Last boot
+r_windir|Windows klasörü|Windows folder
+r_procs|Çalışan işlem|Running processes
+r_user|Kullanıcı|User
+r_group|Çalışma grubu / etki alanı|Workgroup / domain
+r_lang|Windows dili|Windows language
+r_tz|Saat dilimi|Time zone
+r_net|.NET Framework|.NET Framework
+r_maker|Üretici|Manufacturer
+r_socket|Soket|Socket
+r_l2|L2 önbellek|L2 cache
+r_cpuid|Aile / model|Family / model
+r_ucode|İşlemci kimliği|Processor ID
+r_virt|Sanallaştırma|Virtualization
+r_vram|Ekran belleği|Video memory
+r_slots|Dolu yuva|Slots used
+r_maxram|Desteklenen en çok|Maximum supported
+r_page|Sanal bellek dosyası|Page file
+r_rev|Revizyon|Revision
+r_serial|Seri numarası|Serial number
+r_fwtype|Önyükleme türü|Boot mode
+r_secure|Güvenli Önyükleme|Secure Boot
+r_ip|    IP adresi|    IP address
+r_gw|    Ağ geçidi|    Gateway
+r_dns|    DNS|    DNS
+r_mac|    MAC adresi|    MAC address
+r_av|Virüsten koruma|Antivirus
+r_fwall|Güvenlik duvarı|Firewall
+r_uac|Kullanıcı Hesabı Denetimi|User Account Control
+smart_note|Yüzde, diskin SMART kaydından Khub'ın hesabıdır. Hard Disk Sentinel gibi programlar farklı formül kullandığı için birkaç puan oynayabilir.|The percentage is calculated by Khub from the disk's SMART data. Programs such as Hard Disk Sentinel use a different formula, so values can differ.
+r_why|Değerlendirme|Assessment
+r_written|Toplam yazılan|Total written
+r_realloc|Yeniden ayrılmış (bozuk) sektör|Reallocated (bad) sectors
+r_pending|Bekleyen şüpheli sektör|Pending suspicious sectors
+r_uncorr|Düzeltilemeyen sektör|Uncorrectable sectors
+r_crc|Kablo / aktarım hatası|Cable / transfer errors
+crc_note|Genelde kablodan kaynaklanır|Usually caused by the cable
+r_media|Veri bütünlüğü hatası|Media errors
+r_spare|Kalan yedek alan|Available spare
+r_unsafe|Ani güç kesintisi|Unsafe shutdowns
+why_none|Sorun bulunmadı|No problems found
+why_wear|%{0} aşınmış|{0}% worn
+why_media|{0} veri hatası|{0} media errors
+why_spare|yedek alan eşiğin altında|spare space below threshold
+why_crit|disk kritik uyarı veriyor|disk reports a critical warning
+why_realloc|{0} bozuk sektör yedeğiyle değiştirilmiş|{0} bad sectors replaced
+why_pending|{0} okunamayan sektör|{0} unreadable sectors
+why_spin|motor kalkış hatası|spin-up retries
+why_thr|disk arıza eşiğine ulaşmış, verilerini yedekle|disk reached its failure threshold, back up your data
+upd_ready|Khub {0} hazır|Khub {0} is available
+upd_btn|Güncelle|Update
+upd_down|İndiriliyor… %{0}|Downloading… {0}%
+upd_apply|Kuruluyor, Khub yeniden açılacak…|Installing, Khub will reopen…
+upd_hash|İndirilen dosya doğrulanamadı.|The downloaded file could not be verified.
+upd_fail|Güncelleme yapılamadı: {0}|Update failed: {0}

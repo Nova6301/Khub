@@ -5,7 +5,7 @@ $o = "$PSScriptRoot\build"
 $a = Start-Process $exe 'unit' -NoNewWindow -PassThru -RedirectStandardOutput "$o\unit.txt" -RedirectStandardError "$o\unit.err"
 $b = Start-Process $exe "shots `"$Shots`"" -NoNewWindow -PassThru -RedirectStandardOutput "$o\shots.txt" -RedirectStandardError "$o\shots.err"
 $null = $a.Handle, $b.Handle
-$a, $b | Wait-Process -Timeout 150
+$a, $b | Wait-Process -Timeout 90
 $c = Start-Process $exe 'input' -NoNewWindow -PassThru -RedirectStandardOutput "$o\input.txt" -RedirectStandardError "$o\input.err"
 $null = $c.Handle
 $c | Wait-Process -Timeout 60

@@ -31,7 +31,7 @@ $w.Close()
 
 $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $refs = "$net\WPF\PresentationFramework.dll", "$net\WPF\PresentationCore.dll", "$net\WPF\WindowsBase.dll",
-    "$net\System.Xaml.dll", "$net\System.Management.dll", "$net\System.Windows.Forms.dll", "$net\System.Drawing.dll" | ForEach-Object { "/r:$_" }
+    "$net\System.Xaml.dll", "$net\System.Management.dll", "$net\System.Windows.Forms.dll", "$net\System.Drawing.dll", "$net\System.Web.Extensions.dll" | ForEach-Object { "/r:$_" }
 $common = @('/nologo', '/optimize+', '/codepage:65001', '/platform:x64', '/res:src\strings.txt,strings.txt', '/res:src\MainWindow.xaml,MainWindow.xaml', '/win32manifest:src\app.manifest') + $refs
 & "$net\csc.exe" $common /target:winexe /win32icon:build\khub.ico /out:dist\Khub.exe 'src\*.cs'
 if ($LASTEXITCODE) { throw 'Derleme basarisiz' }

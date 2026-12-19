@@ -28,7 +28,7 @@ namespace Khub
             try
             {
                 string mode = args.Length > 0 ? args[0] : "unit";
-                if (mode == "unit") { CleanerTests(tmp); ParseTests(); MacroFile(tmp); }
+                if (mode == "unit") { CleanerTests(tmp); ParseTests(); SmartTests(); MacroFile(tmp); UpdateTests(tmp); }
                 else Ui(mode == "shots" ? args[1] : null);
             }
             finally { Directory.Delete(tmp, true); }
@@ -60,6 +60,9 @@ namespace Khub
             Ok(!File.Exists(root + @"\old.tmp") && File.Exists(root + @"\new.tmp") && File.Exists(root + @"\keep.tmp"), "yeni ve secilmeyen dosya duruyor");
             Ok(File.Exists(outside + @"\precious.txt"), "junction arkasindaki dosya duruyor");
             List<FileItem> big = Cleaner.FindLarge(tmp, 50, CancellationToken.None, delegate { }); Ok(big.Count == 1 && big[0].Name == "new.tmp", "buyuk dosya bulma");
+            Node map = SpaceMap.Scan(tmp, 0, CancellationToken.None, delegate { });
+            Ok(map.Size == 100 + 10 + 10 && map.Files == 3, "yer haritasi: junction iki kez sayilmadi (" + map.Size + ", " + map.Files + ")");
+            Ok(map.Kids[0].Name == "junk" && map.Kids[0].Path == root, "yer haritasi: sira ve yol");
             Directory.Delete(root + @"\link");
         }
         static void ParseTests()
@@ -68,6 +71,27 @@ namespace Khub
             Apps.Split(@"C:\Windows\System32\cmd.exe /c x", out e, out a); Ok(e.EndsWith("cmd.exe") && a == "/c x", "kaldirma komutu: tirnaksiz");
             Apps.Split("MsiExec.exe /I{ABC}", out e, out a); Ok(e == "MsiExec.exe" && a == "/I{ABC}", "kaldirma komutu: msi");
             Ok(MainWindow.SpeedOf(0) == 1 && MainWindow.SpeedOf(10) == 10 && MainWindow.SpeedOf(-10) == 0.1, "hiz olcegi");
+        }
+        static void Attr(byte[] d, int slot, byte id, byte flag, byte val, long raw)
+        { int i = 2 + slot * 12; d[i] = id; d[i + 1] = flag; d[i + 3] = val; for (int k = 0; k < 6; k++) d[i + 5 + k] = (byte)(raw >> (8 * k)); }
+        static void SmartTests()
+        {
+            byte[] d = new byte[512], t = new byte[512]; Attr(d, 0, 5, 1, 100, 0); Attr(d, 1, 9, 0, 80, 20000); Attr(d, 2, 194, 0, 60, 0x2D000F0023); Attr(d, 3, 197, 0, 100, 0); t[2] = 5; t[3] = 10;
+            SmartInfo s = Smart.ParseAta(d, t, false); Ok(s.Health == 100 && s.Temp == 35 && s.Hours == 20000 && s.Reasons.Count == 0, "SMART: temiz HDD %100");
+            Attr(d, 0, 5, 1, 100, 40); Attr(d, 3, 197, 0, 100, 8); s = Smart.ParseAta(d, t, false); Ok(s.Health > 60 && s.Health < 75 && s.Reasons.Count == 2, "SMART: 40 bozuk + 8 bekleyen sektor %" + s.Health.ToString("0"));
+            Attr(d, 0, 5, 1, 9, 4000); Ok(Smart.ParseAta(d, t, false).Health <= 10, "SMART: esik asilinca en cok %10");
+            byte[] n = new byte[512]; BitConverter.GetBytes((ushort)313).CopyTo(n, 1); n[3] = 100; n[4] = 10; n[5] = 7; n[48] = 200; n[128] = 50;
+            s = Smart.ParseNvme(n); Ok(s.Health == 93 && s.Temp == 40 && s.Hours == 50 && s.Written == 102400000, "SMART: NVMe %7 asinma -> %93");
+            foreach (int i in new int[] { 0, 1 }) foreach (bool nv in new bool[] { true, false }) { SmartInfo r = Smart.Read(i, nv, nv); Console.WriteLine("     disk " + i + (nv ? " nvme: " : " ata: ") + (r == null ? "okunamadi" : "%" + r.Health.ToString("0") + ", " + r.Temp + " C, " + r.Hours + " saat, " + string.Join("; ", r.Reasons))); }
+        }
+        static void UpdateTests(string tmp)
+        {
+            string a = "{\"tag_name\":\"v9.2.0\",\"assets\":[{\"name\":\"Khub.exe\",\"size\":5,\"digest\":\"sha256:AB\",\"browser_download_url\":\"URL\"}]}";
+            Release r = Update.Parse(a.Replace("URL", "https://github.com/Nova6301/Khub/releases/download/v9.2.0/Khub.exe"), false); Ok(r != null && r.Version > Update.Current && r.Sha256 == "ab", "guncelleme: surum okundu");
+            Ok(Update.Parse(a.Replace("URL", "https://example.com/Khub.exe"), false) == null, "guncelleme: yabanci adres reddedildi");
+            Release live = Update.Latest(true); Ok(live != null, "guncelleme: GitHub'daki surum " + (live == null ? "yok" : live.Version.ToString(3)));
+            string f = Update.Download(live, tmp + @"\upd", delegate { }); Ok(new FileInfo(f).Length == live.Size, "guncelleme: indirildi ve ozeti dogrulandi");
+            live.Sha256 = new string('0', 64); bool threw = false; try { Update.Download(live, tmp + @"\upd", delegate { }); } catch (InvalidDataException) { threw = true; } Ok(threw && !File.Exists(f), "guncelleme: bozuk dosya reddedildi");
         }
         static void MacroFile(string tmp)
         {
@@ -89,17 +113,28 @@ namespace Khub
             App.LoadSettings(); L.Lang = 0; new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             // Girdi testleri için ayrı bir hedef pencere: tıklamalar yalnızca buraya gider
             if (shots == null) { MacroTest(); ClickerTest(); return; }
-            Directory.CreateDirectory(shots); MainWindow mw = new MainWindow("0"); mw.Window.Left = -5000; mw.Window.WindowStartupLocation = WindowStartupLocation.Manual; mw.Window.ShowInTaskbar = false; mw.Window.ShowActivated = false; mw.Window.Show();
+            Directory.CreateDirectory(shots); MainWindow.TestMode = true; MainWindow mw = new MainWindow("0"); mw.Window.Left = -5000; mw.Window.WindowStartupLocation = WindowStartupLocation.Manual; mw.Window.ShowInTaskbar = false; mw.Window.ShowActivated = false; mw.Window.Show();
             PumpUntil(() => ((Button)mw.Window.FindName("CScan")).IsEnabled, 25000); ((ListBox)mw.Window.FindName("CList")).SelectedIndex = 0;
             Pump(300); Shot(mw.Window, shots + @"\0.png");
             ListBox nav = (ListBox)mw.Window.FindName("Nav");
-            for (int i = 1; i < 7; i++)
+            for (int i = 1; i < 8; i++)
             {
-                nav.SelectedIndex = i;
-                if (i == 2) { Pump(1000); PumpUntil(() => ((TextBlock)mw.Window.FindName("AInfo")).Text.Contains("toplam"), 25000); }
-                if (i == 3) { PumpUntil(() => ((Button)mw.Window.FindName("SCopy")).IsEnabled, 30000); Pump(2300); }
-                if (i == 4) PumpUntil(() => ((Button)mw.Window.FindName("DRefresh")).IsEnabled, 30000);
+                nav.SelectedIndex = i; // menü sırası
+                if (i == 1) { Pump(300); PumpUntil(() => ((ListView)mw.Window.FindName("XList")).ItemsSource != null, 90000); Console.WriteLine("     harita: " + ((TextBlock)mw.Window.FindName("XInfo")).Text); }
+                if (i == 3) { Pump(1000); PumpUntil(() => ((TextBlock)mw.Window.FindName("AInfo")).Text.Contains("toplam"), 25000); }
+                if (i == 4) { PumpUntil(() => ((Button)mw.Window.FindName("SCopy")).IsEnabled, 30000); Pump(2300); }
+                if (i == 5) PumpUntil(() => ((Button)mw.Window.FindName("DRefresh")).IsEnabled, 30000);
                 Pump(500); Shot(mw.Window, shots + "\\" + i + ".png");
+                if (i == 4)
+                {
+                    List<Section> all = ((ItemsControl)mw.Window.FindName("SList")).Items.Cast<Section>().ToList();
+                    foreach (Section s in all) Console.WriteLine("     " + s.Title + ": " + s.All.Count);
+                    Ok(all.Count >= 12, "sistem bilgisi bolum sayisi " + all.Count);
+                    ScrollViewer sv = (ScrollViewer)mw.Window.FindName("SScroll"); sv.ScrollToVerticalOffset(520); Pump(300); Shot(mw.Window, shots + @"\4-alt.png"); sv.ScrollToEnd(); Pump(300); Shot(mw.Window, shots + @"\4-son.png");
+                    TextBox q = (TextBox)mw.Window.FindName("SSearch"); q.Text = "BIOS"; int hits = all.Count(s => s.Rows.Count > 0); q.Text = "";
+                    Ok(hits > 0 && hits < all.Count && all.All(s => s.Rows.Count == s.All.Count), "sistem aramasi suzup geri aciyor");
+                }
+                if (i == 3) { ((ListBox)mw.Window.FindName("ADrives")).SelectedIndex = 1; Pump(300); Shot(mw.Window, shots + @"\3-disk.png"); }
             }
             mw.Window.Close();
         }

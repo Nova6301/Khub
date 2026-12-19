@@ -5,12 +5,14 @@ Windows 10/11 için temizlik, sistem bilgisi, makro ve auto clicker programı. T
 ## Özellikler
 
 - **Temizlik:** geçici dosyalar, tarayıcı önbellekleri, hata raporları, geri dönüşüm kutusu. Her grubun boyutunu gösterir, dosyaları tek tek seçebilirsin.
+- **Yer kullanımı:** diski klasör klasör gezip neyin ne kadar yer kapladığını gösterir.
 - **Büyük dosyalar:** seçtiğin konumdaki en büyük dosyaları bulur ve geri dönüşüm kutusuna taşır.
-- **Uygulamalar:** kurulu program, oyun ve mağaza uygulamalarını boyutlarıyla listeler ve kaldırır.
-- **Sistem bilgisi:** işlemci, ekran kartı, bellek, anakart, ağ, canlı kullanım.
-- **Disk sağlığı:** durum, sıcaklık, kalan ömür, çalışma süresi, hata sayıları (ayrıntılar yönetici izni ister).
+- **Uygulamalar:** program, oyun ve mağaza uygulamalarını simgesi, konumu, diski ve boyutuyla listeler ve kaldırır.
+- **Sistem bilgisi:** üstte özet, altta donanım, sürücü, hizmet ve güncelleme ayrıntıları; içinde arama yapılır.
+- **Disk sağlığı:** SMART verisinden hesaplanan sağlık yüzdesi, sıcaklık, bozuk sektörler, aşınma (SATA diskler yönetici izni ister).
 - **Makro:** fare ve klavyeyi kaydeder; tekrar sayısı, hız (0.1x–10x) ve bekleme süresi ayarlanır.
 - **Auto clicker:** istediğin fare ya da klavye tuşu, 500 CPS'ye kadar, sabit nokta, tıklama sınırı, basılı tut kipi.
+- **Güncelleme:** yeni sürüm çıkınca program içinde bildirir, tek tıkla kurar.
 
 ![Makro](docs/makro.png)
 ![Auto clicker](docs/auto-clicker.png)
@@ -29,6 +31,8 @@ Hepsi program içinden değiştirilebilir.
 
 - Temizlik sayfasında silinen dosyalar geri alınamaz. Büyük dosyalar sayfası geri dönüşüm kutusunu kullanır.
 - Program imzalı değil; Windows SmartScreen ilk açılışta uyarabilir.
+- Khub açılışta ve 6 saatte bir GitHub'dan son sürümü sorar; başka hiçbir veri göndermez.
+- Raporu kopyala seçeneği IP, MAC ve seri numaralarını da içerir; paylaşmadan önce kontrol et.
 - Yönetici olarak çalışan bir pencerede makro ve auto clicker kullanmak için Khub'ı da yönetici olarak aç.
 - Bazı çevrimiçi oyunlar makro ve auto clicker kullanımını yasaklar.
 

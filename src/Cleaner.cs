@@ -18,6 +18,7 @@ namespace Khub
         public string SizeText { get { return Util.Size(Size); } }
         public string Name { get { return System.IO.Path.GetFileName(Path); } }
         public string Folder { get { return System.IO.Path.GetDirectoryName(Path); } }
+        public System.Windows.Media.ImageSource Icon { get { return Icons.ForFile(Path, false); } }
         public string WhenText { get { return When.ToLocalTime().ToString("dd.MM.yyyy"); } }
         public FileItem(string p, long s, DateTime w, bool sel) { Path = p; Size = s; When = w; on = sel; }
     }

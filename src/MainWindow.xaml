@@ -159,9 +159,32 @@
     </Style>
     <Style TargetType="ListBox"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="ItemContainerStyle" Value="{StaticResource Pick}"/>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/></Style>
-    <DataTemplate x:Key="RowT"><Grid Margin="0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <DataTemplate x:Key="RowT"><Grid Margin="0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <TextBlock Text="{Binding Key}" Style="{StaticResource Dim}" Margin="0,0,12,0"/><TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/></Grid></DataTemplate>
     <DataTemplate x:Key="NavT"><StackPanel Orientation="Horizontal"><TextBlock Text="{Binding Key}" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="30" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/><TextBlock Text="{Binding Value}" VerticalAlignment="Center"/></StackPanel></DataTemplate>
+    <!-- Simge + ad + konum -->
+    <DataTemplate x:Key="FileCell"><DockPanel ToolTip="{Binding Path}"><Image Source="{Binding Icon}" Width="22" Height="22" Margin="0,0,10,0"/>
+      <StackPanel><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Folder}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel></DataTemplate>
+    <DataTemplate x:Key="AppCell"><DockPanel ToolTip="{Binding Where}">
+      <Border Width="34" Height="34" CornerRadius="7" Background="{StaticResource Raised}" Margin="0,0,12,0"><Grid>
+        <TextBlock Text="{Binding Letter}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <Image Source="{Binding Icon}" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality"/></Grid></Border>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Where}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel></DataTemplate>
+    <DataTemplate x:Key="DriveBadge"><Border CornerRadius="5" Background="#323A46" Padding="8,3" HorizontalAlignment="Left"><TextBlock Text="{Binding DriveText}" FontWeight="SemiBold"/></Border></DataTemplate>
+    <DataTemplate x:Key="SizeBar"><StackPanel Margin="0,0,12,0"><TextBlock Text="{Binding SizeText}" FontWeight="SemiBold" Margin="0,0,0,5"/><ProgressBar Height="4" Value="{Binding Share, Mode=OneWay}"/></StackPanel></DataTemplate>
+    <DataTemplate x:Key="NodeCell"><DockPanel ToolTip="{Binding Path}"><Grid Width="26" Margin="0,0,10,0"><TextBlock Text="{Binding Letter}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/><Image Source="{Binding Icon}" Width="24" Height="24"/></Grid>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding What}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel></DataTemplate>
+    <DataTemplate x:Key="NodeBar"><DockPanel Margin="0,0,12,0"><TextBlock DockPanel.Dock="Right" Text="{Binding PercentText}" Width="48" TextAlignment="Right" Foreground="{StaticResource Muted}"/><ProgressBar Value="{Binding Percent, Mode=OneWay}" VerticalAlignment="Center"/></DockPanel></DataTemplate>
+    <DataTemplate x:Key="DriveT"><StackPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+      <ProgressBar Value="{Binding Percent, Mode=OneWay}" Foreground="{Binding Color}" Visibility="{Binding BarVis}" Height="6" Margin="0,8,0,0"/>
+      <TextBlock Text="{Binding Sub}" Style="{StaticResource Dim}" FontSize="12.5" Margin="0,6,0,0"/><TextBlock Text="{Binding Extra}" FontSize="12.5" Margin="0,2,0,0"/></StackPanel></DataTemplate>
+    <Style x:Key="DriveItem" TargetType="ListBoxItem"><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+        <Border x:Name="b" Background="{StaticResource Panel}" CornerRadius="8" Padding="16,12" Margin="0,0,10,0" BorderThickness="1.5" BorderBrush="Transparent"><ContentPresenter/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#232932"/></Trigger>
+          <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="Drives" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}"><Setter Property="ItemContainerStyle" Value="{StaticResource DriveItem}"/><Setter Property="ItemTemplate" Value="{StaticResource DriveT}"/><Setter Property="Margin" Value="0,0,-10,14"/>
+      <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></Setter.Value></Setter></Style>
   </Window.Resources>
 
   <Grid>
@@ -169,9 +192,12 @@
     <Border Background="#101318"><DockPanel Margin="10,20,10,14">
       <TextBlock DockPanel.Dock="Top" Text="Khub" FontSize="22" FontWeight="Bold" Margin="12,0,0,18"/>
       <StackPanel DockPanel.Dock="Bottom">
+        <Border x:Name="UpdCard" Visibility="Collapsed" Background="{StaticResource Raised}" CornerRadius="8" Padding="12" Margin="0,0,0,12"><StackPanel>
+          <TextBlock x:Name="UpdText" TextWrapping="Wrap" Margin="0,0,0,10"/><Button x:Name="UpdBtn" Content="{{upd_btn}}" Style="{StaticResource Primary}"/></StackPanel></Border>
         <TextBlock x:Name="AdminText" Text="{{admin_on}}" Style="{StaticResource Dim}" Margin="12,0,0,10"/>
         <Button x:Name="AdminBtn" Content="{{admin_btn}}" Margin="0,0,0,10"/>
         <ComboBox x:Name="LangBox"><ComboBoxItem>Türkçe</ComboBoxItem><ComboBoxItem>English</ComboBoxItem></ComboBox>
+        <TextBlock x:Name="VerText" Style="{StaticResource Dim}" FontSize="12" Margin="12,10,0,0"/>
       </StackPanel>
       <ListBox x:Name="Nav" ItemTemplate="{StaticResource NavT}"/>
     </DockPanel></Border>
@@ -193,10 +219,11 @@
               <StackPanel><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Desc}" Style="{StaticResource Dim}" FontSize="12"/></StackPanel></DockPanel>
           </DataTemplate></ListBox.ItemTemplate></ListBox></Border>
           <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12"><DockPanel>
-            <TextBlock x:Name="CDetail" DockPanel.Dock="Top" Text="{{detail_pick}}" Style="{StaticResource Dim}" Margin="6,4,6,6"/>
+            <TextBlock x:Name="CDetail" DockPanel.Dock="Top" Text="{{detail_pick}}" Style="{StaticResource Dim}" Margin="6,4,6,2"/>
+            <TextBlock x:Name="CWhere" DockPanel.Dock="Top" Visibility="Collapsed" FontSize="12.5" TextWrapping="Wrap" Margin="6,0,6,6"/>
             <ListView x:Name="CFiles"><ListView.View><GridView>
               <GridViewColumn Width="40"><GridViewColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding On}"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
-              <GridViewColumn Header="{{h_size}}" Width="80" DisplayMemberBinding="{Binding SizeText}"/><GridViewColumn Header="{{h_name}}" Width="190" DisplayMemberBinding="{Binding Name}"/><GridViewColumn Header="{{h_folder}}" Width="420" DisplayMemberBinding="{Binding Folder}"/>
+              <GridViewColumn Header="{{h_nameloc}}" Width="300" CellTemplate="{StaticResource FileCell}"/><GridViewColumn Header="{{h_size}}" Width="80" DisplayMemberBinding="{Binding SizeText}"/>
             </GridView></ListView.View></ListView></DockPanel></Border>
         </Grid>
       </DockPanel>
@@ -213,10 +240,9 @@
           <TextBlock x:Name="LInfo" Text="{{large_start}}" Style="{StaticResource Dim}" VerticalAlignment="Center"/></DockPanel>
         <Border Style="{StaticResource Card}" Padding="12"><ListView x:Name="LFiles"><ListView.View><GridView>
           <GridViewColumn Width="40"><GridViewColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding On}"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
-          <GridViewColumn Width="90" DisplayMemberBinding="{Binding SizeText}"><GridViewColumnHeader Content="{{h_size}}" Tag="Size"/></GridViewColumn>
-          <GridViewColumn Width="260" DisplayMemberBinding="{Binding Name}"><GridViewColumnHeader Content="{{h_name}}" Tag="Name"/></GridViewColumn>
+          <GridViewColumn Width="400" CellTemplate="{StaticResource FileCell}"><GridViewColumnHeader Content="{{h_nameloc}}" Tag="Name"/></GridViewColumn>
+          <GridViewColumn Width="100" DisplayMemberBinding="{Binding SizeText}"><GridViewColumnHeader Content="{{h_size}}" Tag="Size"/></GridViewColumn>
           <GridViewColumn Width="100" DisplayMemberBinding="{Binding WhenText}"><GridViewColumnHeader Content="{{h_date}}" Tag="When"/></GridViewColumn>
-          <GridViewColumn Width="460" DisplayMemberBinding="{Binding Folder}"><GridViewColumnHeader Content="{{h_folder}}" Tag="Folder"/></GridViewColumn>
         </GridView></ListView.View></ListView></Border>
       </DockPanel>
 
@@ -225,15 +251,29 @@
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><TextBlock Text="{{search}}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox x:Name="ASearch" Width="200" Margin="0,0,10,0"/><Button x:Name="ARefresh" Content="{{refresh}}"/></StackPanel>
           <TextBlock Text="{{n_apps}}" Style="{StaticResource H1}"/></DockPanel>
+        <ListBox x:Name="ADrives" DockPanel.Dock="Top" Style="{StaticResource Drives}"/>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0"><Button x:Name="ARemove" DockPanel.Dock="Right" Content="{{uninstall}}" Style="{StaticResource Primary}"/><Button x:Name="AOpen" DockPanel.Dock="Right" Content="{{open_loc}}" Margin="0,0,10,0"/>
           <TextBlock x:Name="AInfo" Style="{StaticResource Dim}" VerticalAlignment="Center"/></DockPanel>
         <Border Style="{StaticResource Card}" Padding="12"><ListView x:Name="AList" SelectionMode="Single"><ListView.View><GridView>
-          <GridViewColumn Width="330" DisplayMemberBinding="{Binding Name}"><GridViewColumnHeader Content="{{h_name}}" Tag="Name"/></GridViewColumn>
-          <GridViewColumn Width="90" DisplayMemberBinding="{Binding SizeText}"><GridViewColumnHeader Content="{{h_size}}" Tag="Size"/></GridViewColumn>
+          <GridViewColumn Width="400" CellTemplate="{StaticResource AppCell}"><GridViewColumnHeader Content="{{h_nameloc}}" Tag="Name"/></GridViewColumn>
+          <GridViewColumn Width="70" CellTemplate="{StaticResource DriveBadge}"><GridViewColumnHeader Content="{{disk}}" Tag="Drive"/></GridViewColumn>
+          <GridViewColumn Width="130" CellTemplate="{StaticResource SizeBar}"><GridViewColumnHeader Content="{{h_size}}" Tag="Size"/></GridViewColumn>
           <GridViewColumn Width="90" DisplayMemberBinding="{Binding Kind}"><GridViewColumnHeader Content="{{h_kind}}" Tag="Kind"/></GridViewColumn>
-          <GridViewColumn Width="190" DisplayMemberBinding="{Binding Publisher}"><GridViewColumnHeader Content="{{h_pub}}" Tag="Publisher"/></GridViewColumn>
-          <GridViewColumn Width="110" DisplayMemberBinding="{Binding Version}"><GridViewColumnHeader Content="{{h_ver}}" Tag="Version"/></GridViewColumn>
         </GridView></ListView.View></ListView></Border>
+      </DockPanel>
+
+      <!-- Yer kullanımı -->
+      <DockPanel x:Name="P7" Visibility="Collapsed">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><Button x:Name="XRefresh" DockPanel.Dock="Right" Content="{{rescan}}"/>
+          <StackPanel><TextBlock Text="{{n_map}}" Style="{StaticResource H1}"/><TextBlock Text="{{map_hint}}" Style="{StaticResource Dim}" Margin="0,4,0,0"/></StackPanel></DockPanel>
+        <ListBox x:Name="XDrives" DockPanel.Dock="Top" Style="{StaticResource Drives}"/>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0"><Button x:Name="XEnter" DockPanel.Dock="Right" Content="{{map_enter}}" Style="{StaticResource Primary}"/><Button x:Name="XOpen" DockPanel.Dock="Right" Content="{{map_explorer}}" Margin="0,0,10,0"/>
+          <TextBlock x:Name="XInfo" Style="{StaticResource Dim}" VerticalAlignment="Center"/></DockPanel>
+        <Border Style="{StaticResource Card}" Padding="12"><DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="4,0,4,6"><Button x:Name="XUp" DockPanel.Dock="Left" Content="{{map_up}}" Height="30" Padding="12,0" Margin="0,0,12,0"/><TextBlock x:Name="XPath" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel>
+          <ListView x:Name="XList" SelectionMode="Single"><ListView.View><GridView>
+            <GridViewColumn Header="{{h_what}}" Width="400" CellTemplate="{StaticResource NodeCell}"/><GridViewColumn Header="{{h_size}}" Width="90" DisplayMemberBinding="{Binding SizeText}"/><GridViewColumn Header="{{h_share}}" Width="210" CellTemplate="{StaticResource NodeBar}"/>
+          </GridView></ListView.View></ListView></DockPanel></Border>
       </DockPanel>
 
       <!-- Sistem -->
@@ -243,9 +283,21 @@
           <StackPanel><DockPanel Margin="0,0,0,8"><TextBlock x:Name="SCpuT" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="{{cpu}}" Style="{StaticResource Dim}"/></DockPanel><ProgressBar x:Name="SCpu"/></StackPanel>
           <StackPanel Grid.Column="2"><DockPanel Margin="0,0,0,8"><TextBlock x:Name="SRamT" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="{{ram}}" Style="{StaticResource Dim}"/></DockPanel><ProgressBar x:Name="SRam"/></StackPanel>
           <StackPanel Grid.Column="4"><TextBlock Text="{{uptime}}" Style="{StaticResource Dim}"/><TextBlock x:Name="SUp" FontWeight="SemiBold"/></StackPanel></Grid></Border>
-        <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsControl x:Name="SList" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
-          <Border Style="{StaticResource Card}" Margin="0,0,6,12"><StackPanel><TextBlock Text="{Binding Title}" Style="{StaticResource H2}"/><ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource RowT}" Focusable="False"/></StackPanel></Border>
-        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+        <ScrollViewer x:Name="SScroll" VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,6,0">
+          <ItemsControl x:Name="STiles" Focusable="False" Margin="0,0,-12,0"><ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate>
+            <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,12,12" MinHeight="112"><DockPanel>
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8"><TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{StaticResource Accent}" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{Binding Title}" Style="{StaticResource Dim}"/></StackPanel>
+              <StackPanel><TextBlock Text="{Binding Main}" FontSize="15.5" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Sub}" Style="{StaticResource Dim}" FontSize="12.5" Margin="0,4,0,0"/></StackPanel></DockPanel></Border>
+          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          <DockPanel Margin="0,10,0,12"><TextBox x:Name="SSearch" DockPanel.Dock="Right" Width="220"/><TextBlock DockPanel.Dock="Right" Text="{{sys_search}}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="{{sys_all}}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
+          <ItemsControl x:Name="SList" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+            <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,10" Visibility="{Binding Vis}"><StackPanel>
+              <ToggleButton IsChecked="{Binding Open}" Cursor="Hand"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="18,13"><ContentPresenter/></Border>
+                <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#232932"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="#2D3643"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template>
+                <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Arrow}" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/><TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Text}"/><TextBlock Text="{Binding CountText}" Foreground="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/></DockPanel></ToggleButton>
+              <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource RowT}" Visibility="{Binding RowsVis}" Focusable="False" Margin="18,0,18,14"/></StackPanel></Border>
+          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          <TextBlock x:Name="SMore" Text="{{loading}}" Style="{StaticResource Dim}" Margin="4,4,0,10"/></StackPanel></ScrollViewer>
       </DockPanel>
 
       <!-- Disk -->

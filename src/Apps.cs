@@ -20,6 +20,15 @@ namespace Khub
         public string Uninstall { get; set; }
         public string Package { get; set; }
         public string Kind { get { return Package != null ? L.T("k_store") : L.T("k_desktop"); } }
+        public string IconPath;
+        public bool Guessed;  // konum, simge ya da kaldırıcı yolundan çıkarıldı
+        public string Drive { get { return Location == null ? "" : Location.Substring(0, 2).ToUpperInvariant(); } }
+        public string DriveText { get { return Location == null ? "?" : Drive; } }
+        public string Where { get { return Location ?? L.T("loc_unknown"); } }
+        public string Letter { get { return icon != null || string.IsNullOrEmpty(Name) ? "" : Name.Substring(0, 1).ToUpper(); } }
+        System.Windows.Media.ImageSource icon;
+        public System.Windows.Media.ImageSource Icon { get { return icon; } set { icon = value; Raise("Icon"); Raise("Letter"); } }
+        double share; public double Share { get { return share; } set { share = value; Raise("Share"); } }
         long size;
         public long Size { get { return size; } set { size = value; Raise("Size"); Raise("SizeText"); } }
         public string SizeText { get { return size > 0 ? Util.Size(size) : "—"; } }
@@ -56,7 +65,8 @@ namespace Khub
                             if (name == "" || un == "" || S(k, "SystemComponent") == "1" || S(k, "ParentKeyName") != "") continue;
                             long est; long.TryParse(S(k, "EstimatedSize"), out est);
                             AppItem a = new AppItem { Name = name, Publisher = S(k, "Publisher"), Version = S(k, "DisplayVersion"), Uninstall = un, Size = est * 1024 };
-                            a.Location = Usable(S(k, "InstallLocation").Trim('"'));
+                            a.IconPath = S(k, "DisplayIcon"); a.Location = Usable(S(k, "InstallLocation").Trim('"'));
+                            if (a.Location == null) { a.Location = Guess(a.IconPath, un); a.Guessed = a.Location != null; }
                             r.Add(a);
                         }
                     }
@@ -82,6 +92,29 @@ namespace Khub
                 return p;
             }
             catch { return null; }
+        }
+        static string Guess(string icon, string uninstall)
+        {
+            string f, args; int i; Icons.Split(icon, out f, out i);
+            string r = FolderOf(f); if (r != null || uninstall.Contains("steam://")) return r;
+            Split(uninstall, out f, out args); return FolderOf(f);
+        }
+        static string FolderOf(string file)
+        {
+            try
+            {
+                if (file == "" || !Path.IsPathRooted(file) || !File.Exists(file)) return null;
+                string d = Path.GetDirectoryName(file);
+                if (d.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase)) return null;
+                foreach (string bad in new string[] { "\\Package Cache\\", "InstallShield Installation Information", "\\Common Files\\" })
+                    if (d.IndexOf(bad, StringComparison.OrdinalIgnoreCase) >= 0) return null;
+                return Usable(d);
+            }
+            catch { return null; }
+        }
+        public static void LoadIcons(List<AppItem> apps, CancellationToken ct)
+        {
+            foreach (AppItem a in apps) { if (ct.IsCancellationRequested) return; System.Windows.Media.ImageSource i = Icons.For(a); if (i != null) a.Icon = i; }
         }
         static IEnumerable<AppItem> Store()
         {
@@ -111,7 +144,7 @@ namespace Khub
         {
             try
             {
-                Parallel.ForEach(apps.Where(a => a.Location != null), new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, a =>
+                Parallel.ForEach(apps.Where(a => a.Location != null && (!a.Guessed || a.Size == 0)), new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, a =>
                 {
                     long s = Util.DirSize(a.Location, ct);
                     if (s > 0 && !ct.IsCancellationRequested) a.Size = s;

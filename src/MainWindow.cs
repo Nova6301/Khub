@@ -20,7 +20,7 @@ using System.Windows.Threading;
 
 namespace Khub
 {
-    internal class MainWindow
+    internal partial class MainWindow
     {
         public readonly Window Window;
         readonly MacroEngine macro = new MacroEngine();
@@ -47,13 +47,13 @@ namespace Khub
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             Window = (Window)XamlReader.Parse(L.Xaml(App.Resource("MainWindow.xaml")));
             try { Window.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, null); } catch { }
-            pages = Enumerable.Range(0, 7).Select(i => F<FrameworkElement>("P" + i)).ToArray();
+            pages = Enumerable.Range(0, 8).Select(i => F<FrameworkElement>("P" + i)).ToArray();
 
             ListBox nav = F<ListBox>("Nav");
-            string[] icons = { "\uE74D", "\uE7C3", "\uE71D", "\uE7F8", "\uEDA2", "\uE7C8", "\uE962" };
-            string[] keys = { "n_clean", "n_large", "n_apps", "n_sys", "n_disk", "n_macro", "n_click" };
+            string[] icons = { "\uE74D", "\uEB05", "\uE7C3", "\uE71D", "\uE7F8", "\uEDA2", "\uE7C8", "\uE962" };
+            string[] keys = { "n_clean", "n_map", "n_large", "n_apps", "n_sys", "n_disk", "n_macro", "n_click" };
             nav.ItemsSource = keys.Select((k, i) => new Row { Key = icons[i], Value = L.T(k) }).ToList();
-            nav.SelectionChanged += delegate { ShowPage(nav.SelectedIndex); };
+            nav.SelectionChanged += delegate { ShowPage(Order[nav.SelectedIndex]); };
 
             Txt("AdminText").Visibility = App.Admin ? Visibility.Visible : Visibility.Collapsed;
             Btn("AdminBtn").Visibility = App.Admin ? Visibility.Collapsed : Visibility.Visible;
@@ -65,7 +65,7 @@ namespace Khub
                 Settings.Set("lang", lang.SelectedIndex == 0 ? "tr" : "en"); Persist(); App.Restart(false);
             };
 
-            InitClean(); InitLarge(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys();
+            InitClean(); InitMap(); InitLarge(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitUpdate();
 
             Window.SourceInitialized += delegate
             {
@@ -76,13 +76,16 @@ namespace Khub
             };
             Window.Closing += delegate { Shutdown(); };
             timer.Tick += delegate { Tick(); }; timer.Start();
-            int p; int.TryParse(page, out p); nav.SelectedIndex = Math.Max(0, Math.Min(6, p));
+            int p; int.TryParse(page, out p); nav.SelectedIndex = Math.Max(0, Array.IndexOf(Order, p));
         }
 
+        // Menü sırası -> sayfa numarası (7: yer kullanımı)
+        static readonly int[] Order = { 0, 7, 1, 2, 3, 4, 5, 6 };
         public void ShowPage(int n)
         {
             for (int i = 0; i < pages.Length; i++) pages[i].Visibility = i == n ? Visibility.Visible : Visibility.Collapsed;
             if (n == 0 && !cleanLoaded) ScanClean();
+            if (n == 7) LoadMap();
             if (n == 2 && apps == null) LoadApps();
             if (n == 3 && sections == null) LoadSystem();
             if (n == 4 && F<ItemsControl>("DDisks").ItemsSource == null) LoadDisks();
@@ -104,6 +107,7 @@ namespace Khub
             Btn("CScan").Click += delegate { ScanClean(); };
             Btn("CClean").Click += delegate { DoClean(); };
             F<ListBox>("CList").SelectionChanged += delegate { ShowFiles(); };
+            Fill("CFiles", 1);
         }
         void CleanBusy(bool b, string text)
         {
@@ -142,9 +146,10 @@ namespace Khub
         void ShowFiles()
         {
             Category c = F<ListBox>("CList").SelectedItem as Category; ListView v = F<ListView>("CFiles");
-            if (c == null) { v.ItemsSource = null; Txt("CDetail").Text = L.T("detail_pick"); return; }
+            if (c == null) { v.ItemsSource = null; Txt("CDetail").Text = L.T("detail_pick"); Txt("CWhere").Visibility = Visibility.Collapsed; return; }
             v.ItemsSource = c.Bin ? null : c.Files.Take(500).ToList();
             Txt("CDetail").Text = c.Bin ? L.T("detail_bin") : c.Files.Count > 500 ? Fmt("detail_top", 500, c.Files.Count.ToString("N0")) : Fmt("detail_all", c.Files.Count);
+            string where = string.Join("\n", c.Roots.Where(Directory.Exists).Take(3)); Txt("CWhere").Text = where; Txt("CWhere").Visibility = where == "" ? Visibility.Collapsed : Visibility.Visible;
         }
         async void DoClean()
         {
@@ -182,7 +187,7 @@ namespace Khub
             Btn("LDelete").IsEnabled = false;
             Btn("LDelete").Click += delegate { DeleteLarge(); };
             Btn("LOpen").Click += delegate { FileItem f = F<ListView>("LFiles").SelectedItem as FileItem; if (f != null) Reveal(f.Path); };
-            Sortable("LFiles");
+            Sortable("LFiles"); Fill("LFiles", 1);
         }
         async void ScanLarge()
         {
@@ -226,16 +231,20 @@ namespace Khub
             Btn("AOpen").Click += delegate
             {
                 AppItem a = F<ListView>("AList").SelectedItem as AppItem; if (a == null) return;
-                if (a.Location == null) Warn(L.T("no_loc")); else Process.Start("explorer.exe", "\"" + a.Location + "\"");
+                if (a.Location == null || !Directory.Exists(a.Location)) Warn(L.T("no_loc")); else Process.Start("explorer.exe", "\"" + a.Location + "\"");
             };
-            Box("ASearch").TextChanged += delegate { if (apps != null) CollectionViewSource.GetDefaultView(apps).Refresh(); };
+            Box("ASearch").TextChanged += delegate { if (apps != null) { CollectionViewSource.GetDefaultView(apps).Refresh(); AppInfo(); } };
             F<ListView>("AList").SelectionChanged += delegate { AppButtons(); };
-            AppButtons(); Sortable("AList");
+            AppButtons(); Sortable("AList"); Fill("AList", 0);
+            F<ListView>("AList").MouseDoubleClick += delegate { Btn("AOpen").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); };
+            F<ListBox>("ADrives").SelectionChanged += delegate { if (apps != null) { CollectionViewSource.GetDefaultView(apps).Refresh(); AppInfo(); } };
         }
         void AppButtons() { bool s = F<ListView>("AList").SelectedItem != null; Btn("ARemove").IsEnabled = s; Btn("AOpen").IsEnabled = s; }
         bool AppMatch(object o)
         {
-            AppItem a = (AppItem)o; string q = Box("ASearch").Text.Trim(); CompareInfo c = CultureInfo.CurrentCulture.CompareInfo;
+            AppItem a = (AppItem)o; DriveCard d = F<ListBox>("ADrives").SelectedItem as DriveCard;
+            if (d != null && d.Letter != null && d.Letter != a.Drive) return false;
+            string q = Box("ASearch").Text.Trim(); CompareInfo c = CultureInfo.CurrentCulture.CompareInfo;
             return q == "" || c.IndexOf(a.Name, q, CompareOptions.IgnoreCase) >= 0 || c.IndexOf(a.Publisher ?? "", q, CompareOptions.IgnoreCase) >= 0;
         }
         async void LoadApps()
@@ -244,15 +253,30 @@ namespace Khub
             CancellationTokenSource my = appCts = new CancellationTokenSource();
             Txt("AInfo").Text = L.T("apps_load");
             List<AppItem> list = await Task.Run(() => Apps.List()); if (my.IsCancellationRequested) return;
-            apps = list;
+            string keep = appCards == null ? null : ((DriveCard)F<ListBox>("ADrives").SelectedItem).Letter;
+            apps = null; appCards = DriveCard.All(true); F<ListBox>("ADrives").ItemsSource = appCards;
+            F<ListBox>("ADrives").SelectedIndex = Math.Max(0, appCards.FindIndex(c => c.Letter == keep));
+            appsBusy = true; apps = list;
             ICollectionView v = CollectionViewSource.GetDefaultView(apps);
             v.Filter = AppMatch; v.SortDescriptions.Add(new SortDescription("Size", ListSortDirection.Descending));
-            F<ListView>("AList").ItemsSource = v; Txt("AInfo").Text = Fmt("apps_measure", list.Count);
-            await Task.Run(() => Apps.Measure(list, my.Token)); if (my.IsCancellationRequested) return;
-            v.Refresh();
-            // Aynı klasörü paylaşan uygulamalar toplamda bir kez sayılır
-            long total = list.GroupBy(a => a.Location ?? a.Name + a.Version).Sum(g => g.Max(a => a.Size));
-            Txt("AInfo").Text = Fmt("apps_done", list.Count, Util.Size(total));
+            F<ListView>("AList").ItemsSource = v; AppInfo();
+            Task icons = Task.Run(() => Apps.LoadIcons(list, my.Token));
+            await Task.Run(() => Apps.Measure(list, my.Token)); await icons; if (my.IsCancellationRequested) return;
+            long max = Math.Max(1, list.Max(a => a.Size)); foreach (AppItem a in list) a.Share = 100.0 * a.Size / max;
+            appsBusy = false; v.Refresh(); AppInfo();
+        }
+        List<DriveCard> appCards; bool appsBusy;
+        // Aynı klasörü paylaşan uygulamalar toplamda bir kez sayılır
+        static long Total(IEnumerable<AppItem> l) { return l.GroupBy(a => a.Location ?? a.Name + a.Version).Sum(g => g.Max(a => a.Size)); }
+        void AppInfo()
+        {
+            foreach (DriveCard c in appCards)
+            {
+                DriveCard k = c; List<AppItem> l = apps.Where(a => k.Letter == null || a.Drive == k.Letter).ToList();
+                c.Extra = appsBusy ? Fmt("card_busy", l.Count) : Fmt("card_apps", l.Count, Util.Size(Total(l)));
+            }
+            List<AppItem> shown = CollectionViewSource.GetDefaultView(apps).Cast<AppItem>().ToList();
+            Txt("AInfo").Text = appsBusy ? Fmt("apps_measure", shown.Count) : Fmt("apps_done", shown.Count, Util.Size(Total(shown)));
         }
         async void RemoveApp()
         {
@@ -283,18 +307,28 @@ namespace Khub
         {
             Btn("DRefresh").Click += delegate { LoadDisks(); };
             Btn("SCopy").IsEnabled = false;
+            Box("SSearch").TextChanged += delegate { if (sections != null) foreach (Section s in sections) s.Filter(Box("SSearch").Text.Trim()); };
             Btn("SCopy").Click += async delegate
             {
-                StringBuilder sb = new StringBuilder();
-                foreach (Section s in sections) { sb.AppendLine(s.Title); foreach (Row r in s.Rows) sb.AppendLine("  " + r.Key + ": " + r.Value); sb.AppendLine(); }
-                try { Clipboard.SetDataObject(sb.ToString(), true); } catch (System.Runtime.InteropServices.COMException) { return; }
+                try { Clipboard.SetDataObject(SysInfo.Report(sections), true); } catch (System.Runtime.InteropServices.COMException) { return; }
                 Btn("SCopy").Content = L.T("copied"); await Task.Delay(1500); Btn("SCopy").Content = L.T("copy");
             };
         }
         async void LoadSystem()
         {
-            sections = new List<Section>(); sections = await Task.Run(() => SysInfo.Read());
-            F<ItemsControl>("SList").ItemsSource = sections; Btn("SCopy").IsEnabled = true;
+            sections = new List<Section>();
+            List<Tile> tiles = null; Task<List<Tile>> sum = Task.Run(() => SysInfo.Summary()); Task<List<Section>> quick = Task.Run(() => SysInfo.Quick());
+            tiles = await sum; F<ItemsControl>("STiles").ItemsSource = tiles;
+            sections = await quick; foreach (Section s in sections) s.Open = true; ShowSections();
+            Txt("SMore").Text = L.T("sys_more"); Txt("SMore").Visibility = Visibility.Visible;
+            List<Section> slow = await Task.Run(() => SysInfo.Slow());
+            sections = sections.Concat(slow).ToList(); ShowSections();
+            Txt("SMore").Visibility = Visibility.Collapsed; Btn("SCopy").IsEnabled = true;
+        }
+        void ShowSections()
+        {
+            foreach (Section s in sections) s.Filter(Box("SSearch").Text.Trim());
+            F<ItemsControl>("SList").ItemsSource = sections;
         }
         async void LoadDisks()
         {
@@ -470,7 +504,7 @@ namespace Khub
             }
             MacroState(); ClickState();
         }
-        void RegisterAll() { for (int i = 1; i <= 3; i++) Register(i); }
+        void RegisterAll() { if (TestMode) return; for (int i = 1; i <= 3; i++) Register(i); }
         void Register(int id)
         {
             Native.UnregisterHotKey(hwnd, id);
