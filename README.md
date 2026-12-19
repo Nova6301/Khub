@@ -12,7 +12,7 @@ Windows 10/11 için temizlik, sistem bilgisi, makro ve auto clicker programı. T
 - **Sistem bilgisi:** üstte özet, altta donanım, sürücü, hizmet ve güncelleme ayrıntıları; içinde arama yapılır.
 - **Disk sağlığı:** SMART verisinden hesaplanan sağlık yüzdesi, sıcaklık, bozuk sektörler, aşınma (SATA diskler yönetici izni ister).
 - **Sürücüler:** Windows Update kataloğunda yeni sürücü arar ve yükler, kurulu sürücülerin yaşını gösterir.
-- **Ses yükseltici:** sesi %500'e kadar yükseltir. Boşta ikinci bir ses çıkışı gerekir (monitör ya da sanal aygıt).
+- **Ses:** sesi aynı anda birden fazla çıkışa verir (örneğin iki kulaklık ya da kulaklık ve hoparlör), her biri için ses ve gecikme ayarlanır; %500'e kadar yükseltir. Yükseltme için boşta bir ses çıkışı gerekir (monitör ya da sanal aygıt).
 - **Makro:** fare ve klavyeyi kaydeder; tekrar sayısı, hız (0.1x–10x) ve bekleme süresi ayarlanır.
 - **Auto clicker:** istediğin fare ya da klavye tuşu, 500 CPS'ye kadar, sabit nokta, tıklama sınırı, basılı tut kipi.
 - **Güncelleme:** yeni sürüm çıkınca program içinde bildirir, tek tıkla kurar.

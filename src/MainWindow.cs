@@ -547,7 +547,7 @@ namespace Khub
         {
             Settings.Set("repeat", Box("MRepeat").Text); Settings.Set("gap", Box("MGap").Text); Settings.Set("inf", Checked("MInf") ? 1 : 0); Settings.Set("moves", Checked("MMoves") ? 1 : 0);
             Settings.Set("speed", (int)Math.Round(F<Slider>("MSpeed").Value * 10));
-            Settings.Set("boost", (int)F<Slider>("VGain").Value);
+            SaveOuts(); Settings.Set("boost", (int)F<Slider>("VGain").Value);
             Settings.Set("ckey", clickKey); Settings.Set("cbtn", Cmb("KWhat").SelectedIndex); Settings.Set("cps", Box("KCps").Text); Settings.Set("jit", (int)F<Slider>("KJit").Value);
             Settings.Set("limit", Box("KLimit").Text); Settings.Set("dbl", Checked("KDouble") ? 1 : 0); Settings.Set("hold", Checked("KHold") ? 1 : 0); Settings.Set("fix", Checked("KFixed") ? 1 : 0);
             Settings.Set("x", Box("KX").Text); Settings.Set("y", Box("KY").Text);

@@ -314,7 +314,7 @@ upd_down|İndiriliyor… %{0}|Downloading… {0}%
 upd_apply|Kuruluyor, Khub yeniden açılacak…|Installing, Khub will reopen…
 upd_hash|İndirilen dosya doğrulanamadı.|The downloaded file could not be verified.
 upd_fail|Güncelleme yapılamadı: {0}|Update failed: {0}
-n_sound|Ses yükseltici|Volume booster
+n_sound|Ses|Sound
 n_drv|Sürücüler|Drivers
 map_sel|Seçili: {0} öge, {1}|Selected: {0} items, {1}
 del_blocked|Seçimde Windows'un ya da programların ihtiyaç duyduğu bir öge var, silinemez|The selection includes an item Windows or apps need, so it cannot be deleted
@@ -324,16 +324,14 @@ del_appdata|DİKKAT: Bu klasör program ayarları, kayıtlı oyunlar ya da oturu
 del_onedrive|DİKKAT: Bu öge OneDrive içinde; buluttan ve diğer cihazlarından da silinir.|CAUTION: This item is in OneDrive; it is also removed from the cloud and your other devices.
 del_left|Bazı ögeler silinemedi. Açık olabilirler ya da yönetici izni gerekebilir.|Some items could not be deleted. They may be open or need administrator rights.
 del_done|Geri dönüşüm kutusuna taşındı. Yerin açılması için Temizlik sayfasından kutuyu boşalt.|Moved to the recycle bin. Empty it from the Cleanup page to free the space.
-v_level|Ses düzeyi|Volume level
+v_level|Yükseltme|Boost
 v_care|Yüksek sesi uzun süre dinlemek işitmene ve hoparlörüne zarar verebilir. Yavaş yavaş artır.|Listening at high volume for long can damage your hearing and speakers. Raise it gradually.
-v_dev|Aygıtlar|Devices
-v_out|Dinlediğin çıkış|Output you listen on
 v_via|Sesi taşıyacak boş çıkış|Spare output that carries the sound
-v_how|Khub, sesi boştaki çıkıştan alıp yükselterek dinlediğin çıkışa verir. Boş çıkış bu sırada sessize alınır, kapatınca her şey eski haline döner. Ses yaklaşık 40 ms gecikir. Sesi belirli bir aygıta sabitlenmiş uygulamalar etkilenmez.|Khub takes the sound from the spare output, amplifies it and plays it on the output you listen on. The spare output is muted meanwhile and everything is restored when you stop. Sound is delayed by about 40 ms. Apps pinned to a specific device are not affected.
-v_on|Yükseltiliyor · {0}|Boosting · {0}
+v_how|Khub, sesi bu boş çıkıştan alıp yukarıda seçtiğin aygıtlara verir. Boş çıkış bu sırada sessize alınır, durdurunca her şey eski haline döner. Ses yaklaşık 40 ms gecikir. Sesi belirli bir aygıta sabitlenmiş uygulamalar etkilenmez.|Khub takes the sound from this spare output and plays it on the devices you selected above. The spare output is muted meanwhile and everything is restored when you stop. Sound is delayed by about 40 ms. Apps pinned to a specific device are not affected.
+v_on|Çalışıyor · {0}|Active · {0}
 v_lim|bozulmayı önlemek için sınırlanıyor|limiting to avoid distortion
 v_none|İkinci bir ses çıkışı gerekiyor. Ses çıkışı olan bir monitör ya da VB-CABLE gibi sanal bir aygıt yeterli.|A second audio output is needed. A monitor with audio or a virtual device such as VB-CABLE will do.
-v_fail|Ses yükseltici başlatılamadı: {0}|The booster could not start: {0}
+v_fail|Ses başlatılamadı: {0}|Sound could not start: {0}
 drv_again|Yeniden ara|Search again
 drv_read|Kurulu sürücüler okunuyor…|Reading installed drivers…
 drv_search|Windows Update'te yeni sürücü aranıyor…|Searching Windows Update for new drivers…
@@ -381,3 +379,11 @@ sp_open|Penceresi açık|Has an open window
 sp_back|Arka planda|In the background
 sp_on|Açık|On
 sp_starthint|İşareti kaldırdığın program bilgisayar açılırken başlamaz; program silinmez, istediğinde yeniden işaretleyebilirsin.|Programs you untick no longer start with the PC. They are not removed, and you can tick them again any time.
+v_outs|Sesin çıkacağı aygıtlar|Play sound on
+v_outs_sub|Birden fazla seçersen ses hepsinden aynı anda çıkar.|Select more than one to hear the sound on all of them at once.
+v_vol|Ses|Volume
+v_delay|Geciktir|Delay
+v_sync|Yankı duyarsan sesi önden gelen aygıtı geciktir. Kablosuz aygıtlar genelde geriden gelir, yani kablolu olanı geciktirmen gerekir.|If you hear an echo, delay the device that plays first. Wireless devices usually lag, so delay the wired one.
+v_pick|Sesin çıkacağı en az bir aygıt seç.|Select at least one device.
+v_copy|Boş çıkış yok: ses ilk aygıttan normal çıkar, diğerlerine kopyalanır. Yükseltme ve gecikme yalnızca kopyalanan aygıtlarda çalışır.|No spare output: the first device plays normally and the others get a copy. Boost and delay only apply to the copies.
+v_lost|{0} bağlantısı koptu|{0} was disconnected

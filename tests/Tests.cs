@@ -28,9 +28,10 @@ namespace Khub
             try
             {
                 string mode = args.Length > 0 ? args[0] : "unit";
-                if (mode == "unit") { CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MacroFile(tmp); UpdateTests(tmp); }
+                if (mode == "unit") { CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); MacroFile(tmp); UpdateTests(tmp); }
                 else if (mode == "sound") SoundTest();
                 else if (mode == "guard") GuardTest(args[1], tmp);
+                else if (mode == "multi") MultiTest();
                 else Ui(mode == "shots" ? args[1] : null);
             }
             finally { Directory.Delete(tmp, true); }
@@ -103,12 +104,45 @@ namespace Khub
         static void GuardTest(string exe, string tmp)
         {
             // Sesi değiştirmeden: taşıyıcı varsayılan olmadığı için yalnızca bekçinin uyanıp kaydı kapatması sınanır
-            Settings.Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Khub"); string f = Path.Combine(Settings.Dir, "audio-restore.txt");
+            // Yalnızca geçici klasör: gerçek Khub açıkken onun kaydı bozulmasın
+            string f = Path.Combine(Settings.Dir, "audio-restore.txt");
             string def = Audio.Default(0); AudioDevice c = Audio.Carrier(Audio.Outputs(), def); if (c == null) return;
             float v; bool m; IAudioEndpointVolume ev = Audio.Volume(c.Id); ev.GetMasterVolumeLevelScalar(out v); ev.GetMute(out m); Audio.SaveState(def, Audio.Default(1), c.Id, v, m);
             using (Process victim = Process.Start(new ProcessStartInfo("ping.exe", "-n 30 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }))
-            using (Process g = Process.Start(Path.GetFullPath(exe), "--audio-guard " + victim.Id))
+            using (Process g = Process.Start(Path.GetFullPath(exe), "--audio-guard " + victim.Id + " \"" + Settings.Dir + "\""))
             { Thread.Sleep(1000); bool waiting = !g.HasExited && File.Exists(f); victim.Kill(); Ok(waiting && g.WaitForExit(8000) && !File.Exists(f), "bekci: surec olunce calisti ve kaydi kapatti"); }
+        }
+        /// Aygıtsız: iki farklı çıkışın düzeyi, gecikmesi, saat farkı ve sınırlayıcısı
+        static void MixTest()
+        {
+            const int R = 48000; float[] ring = new float[R * 8]; long wp = 0; SinkCore s1 = new SinkCore(8, R, 2, R), s2 = new SinkCore(8, R, 2, 44100); List<float> o1 = new List<float>(), o2 = new List<float>(); int start = 24000; double due1 = 0, due2 = 0;
+            for (int step = 0; step < 300; step++) // 10 ms'lik adımlar
+            {
+                for (int i = 0; i < 480; i++, wp++) { int k = (int)(wp % R) * 8; Array.Clear(ring, k, 8); if (wp >= start) ring[k] = ring[k + 1] = (float)(0.1 * Math.Sin(2 * Math.PI * 1000 * wp / R)); }
+                due1 += 480 * 1.0005; due2 += 441; int n1 = (int)due1, n2 = (int)due2; due1 -= n1; due2 -= n2; // birinci aygıtın saati on binde 5 hızlı
+                float[] a = s1.Process(ring, R, wp, n1, 2, 0), b = s2.Process(ring, R, wp, n2, 2, 100); for (int i = 0; i < n1; i++) o1.Add(a[i * 2]); for (int i = 0; i < n2; i++) o2.Add(b[i * 2 + 1]);
+            }
+            Func<List<float>, int, double> rms = (l, r) => Math.Sqrt(l.Skip(r * 3 / 2).Average(v => (double)v * v)) * Math.Sqrt(2); double l1 = rms(o1, R), l2 = rms(o2, 44100);
+            Ok(Math.Abs(l1 - 0.2) < 0.004 && Math.Abs(l2 - 0.2) < 0.004, "coklu ses: iki cikista da %200 (" + l1.ToString("0.000") + ", " + l2.ToString("0.000") + ")");
+            double t1 = o1.FindIndex(v => Math.Abs(v) > 0.05) * 1000.0 / R, t2 = o2.FindIndex(v => Math.Abs(v) > 0.05) * 1000.0 / 44100; Ok(Math.Abs(t2 - t1 - 100) < 12, "coklu ses: 100 ms gecikme -> " + (t2 - t1).ToString("0") + " ms");
+            int gaps = 0; for (int i = R * 3 / 2; i + 48 < o1.Count; i += 48) if (o1.Skip(i).Take(48).All(v => Math.Abs(v) < 0.02)) gaps++; Ok(gaps == 0, "coklu ses: saat farkinda kesinti yok");
+            SinkCore s3 = new SinkCore(2, R, 2, R); float[] loud = new float[R * 2]; for (int i = 0; i < loud.Length; i++) loud[i] = (float)(0.9 * Math.Sin(i / 2 * 0.1)); s3.Process(loud, R, 0, 1, 5, 0); float[] c = s3.Process(loud, R, 4000, 900, 5, 0); Ok(c.Max(v => Math.Abs(v)) <= 0.971 && c.Max(v => Math.Abs(v)) > 0.5 && s3.Limited, "coklu ses: %500'de tasma yok");
+            float[] m = new float[2]; Audio.Map(new float[] { 0.1f, 0.2f, 0, 0, 0, 0, 0, 0 }, 0, 8, m, 0, 2); Ok(m[0] == 0.1f && m[1] == 0.2f, "kanal esleme: 7.1 -> stereo");
+        }
+        /// Gerçek aygıtlar, duyulmadan: varsayılan çıkışa dokunmaz, denenen çıkışları test boyunca sessize alır.
+        static void MultiTest()
+        {
+            string def = Audio.Default(0); List<AudioDevice> o = Audio.Outputs(); string com = Audio.Default(2); List<AudioDevice> free = o.Where(d => d.Id != def && d.Id != com && !d.Name.Contains("FxSound")).OrderByDescending(d => d.Name.Contains("High Definition")).ToList(); List<AudioDevice> outs = free.Take(3).ToList(); AudioDevice src = outs.Count == 3 ? outs[2] : null;
+            if (src == null) { Console.WriteLine("     coklu cikis: uygun bos aygit yok, atlandi"); return; }
+            List<AudioDevice> all = outs; List<bool> was = outs.Select(d => { bool m; Audio.Volume(d.Id).GetMute(out m); Audio.Volume(d.Id).SetMute(true, IntPtr.Zero); return m; }).ToList();
+            try
+            {
+                all = outs; outs = all.Take(2).ToList(); double b1 = Tone(outs[0].Id, outs[0].Id, 0.006), b2 = Tone(outs[1].Id, outs[1].Id, 0.006); Booster b = new Booster { Gain = 3 };
+                Ok(b.Start(outs.Select((d, i) => new OutputSpec { Id = d.Id, Name = d.Name, Delay = i * 60 }).ToList(), src.Id, false, false, false), "coklu cikis basladi: " + string.Join(" + ", outs.Select(d => d.Name)) + " " + b.Error);
+                double l1 = 0, l2 = 0; Thread a = new Thread(() => { l1 = Tone(src.Id, outs[0].Id, 0.006); }); a.Start(); a.Join(); l2 = Tone(src.Id, outs[1].Id, 0.006); bool still = b.Running && b.Lost == null; b.Stop();
+                Ok(still && Math.Abs(l1 / b1 - 3) < 0.25 && Math.Abs(l2 / b2 - 3) < 0.25, "iki cikista da %300 -> %" + (100 * l1 / b1).ToString("0") + " ve %" + (100 * l2 / b2).ToString("0")); outs = all; Ok(Audio.Default(0) == def, "varsayilan cikisa dokunulmadi");
+            }
+            finally { for (int i = 0; i < all.Count; i++) Audio.Volume(all[i].Id).SetMute(was[i], IntPtr.Zero); }
         }
         static void SpeedTest(string tmp)
         {
@@ -137,11 +171,11 @@ namespace Khub
             Booster b = new Booster();
             foreach (double g in new double[] { 1, 3, 5 })
             {
-                b.Gain = g; bool ok = b.Start(t.Id, c.Id, false); if (!ok) { Ok(false, "yukseltici baslamadi: " + b.Error); return; }
+                b.Gain = g; bool ok = b.Start(new List<OutputSpec> { new OutputSpec { Id = t.Id, Name = t.Name } }, c.Id, true, true, false); if (!ok) { Ok(false, "yukseltici baslamadi: " + b.Error); return; }
                 Ok(Audio.Default(0) == c.Id, "varsayilan cikis tasiyiciya gecti"); double lvl = Tone(c.Id, t.Id, 0.006); b.Stop();
                 Ok(Math.Abs(lvl / baseLvl - g) < g * 0.08, "kazanc %" + g * 100 + " -> olculen %" + (lvl / baseLvl * 100).ToString("0"));
             }
-            b.Gain = 5; b.Start(t.Id, c.Id, false); float nv; ev.GetMasterVolumeLevelScalar(out nv); ev.SetMasterVolumeLevelScalar(Math.Max(0, nv - 0.1f), IntPtr.Zero); Thread.Sleep(400); Audio.Volume(t.Id).GetMasterVolumeLevelScalar(out tv1);
+            b.Gain = 5; b.Start(new List<OutputSpec> { new OutputSpec { Id = t.Id, Name = t.Name } }, c.Id, true, true, false); float nv; ev.GetMasterVolumeLevelScalar(out nv); ev.SetMasterVolumeLevelScalar(Math.Max(0, nv - 0.1f), IntPtr.Zero); Thread.Sleep(400); Audio.Volume(t.Id).GetMasterVolumeLevelScalar(out tv1);
             Ok(Math.Abs(tv1 - Math.Max(0, nv - 0.1f)) < 0.02, "ses tusu dinlenen cikisa yansidi"); Audio.Volume(t.Id).SetMasterVolumeLevelScalar(tv0, IntPtr.Zero); b.Stop();
             ev.GetMasterVolumeLevelScalar(out v1); ev.GetMute(out m1); Ok(Audio.Default(0) == def0 && Audio.Default(1) == def1 && Math.Abs(v0 - v1) < 0.01 && m0 == m1, "kapaninca her sey eski halinde");
             // Çökme güvencesi: durum dosyası varken Restore geri almalı

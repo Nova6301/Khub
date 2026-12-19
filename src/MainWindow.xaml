@@ -348,14 +348,21 @@
           <StackPanel><TextBlock Text="{{n_sound}}" Style="{StaticResource H1}"/><TextBlock x:Name="VState" Style="{StaticResource Dim}" Margin="0,4,0,0"/></StackPanel></DockPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,6,0">
           <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
+            <DockPanel><Button x:Name="VRefresh" DockPanel.Dock="Right" Content="{{refresh}}"/><StackPanel><TextBlock Text="{{v_outs}}" Style="{StaticResource H2}" Margin="0"/><TextBlock Text="{{v_outs_sub}}" Style="{StaticResource Dim}" Margin="0,3,0,0"/></StackPanel></DockPanel>
+            <ItemsControl x:Name="VOuts" Focusable="False" Margin="0,12,0,0"><ItemsControl.ItemTemplate><DataTemplate><Border Background="{StaticResource Raised}" CornerRadius="7" Padding="14,11" Margin="0,0,0,8"><StackPanel>
+              <CheckBox IsChecked="{Binding On}" IsEnabled="{Binding Free}"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/></CheckBox>
+              <Grid Visibility="{Binding MoreVis}" Margin="27,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="30"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding VolumeText}"/><TextBlock Text="{{v_vol}}" Style="{StaticResource Dim}"/></DockPanel><Slider Minimum="0" Maximum="100" SmallChange="1" LargeChange="5" Value="{Binding Volume}"/></StackPanel>
+                <StackPanel Grid.Column="2"><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding DelayText}"/><TextBlock Text="{{v_delay}}" Style="{StaticResource Dim}"/></DockPanel><Slider Minimum="0" Maximum="400" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding Delay}"/></StackPanel></Grid>
+            </StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <TextBlock Text="{{v_sync}}" Style="{StaticResource Dim}" Margin="0,6,0,0"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
             <DockPanel><TextBlock x:Name="VGainT" DockPanel.Dock="Right" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="{{v_level}}" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0"/></DockPanel>
             <Slider x:Name="VGain" Minimum="100" Maximum="500" SmallChange="5" LargeChange="25" Margin="0,10,0,14"/>
             <StackPanel x:Name="VPre" Orientation="Horizontal"/>
             <TextBlock Text="{{v_care}}" Style="{StaticResource Dim}" Margin="0,16,0,0"/></StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel>
-            <DockPanel><Button x:Name="VRefresh" DockPanel.Dock="Right" Content="{{refresh}}"/><TextBlock Text="{{v_dev}}" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0"/></DockPanel>
-            <TextBlock Text="{{v_out}}" Style="{StaticResource Lbl}"/><ComboBox x:Name="VOut"/>
-            <TextBlock Text="{{v_via}}" Style="{StaticResource Lbl}"/><ComboBox x:Name="VVia"/>
+            <TextBlock Text="{{v_via}}" Style="{StaticResource H2}"/><ComboBox x:Name="VVia"/>
             <TextBlock Text="{{v_how}}" Style="{StaticResource Dim}" Margin="0,14,0,0"/></StackPanel></Border>
         </StackPanel></ScrollViewer>
       </DockPanel>

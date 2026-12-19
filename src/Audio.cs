@@ -131,7 +131,7 @@ namespace Khub
         public static T Service<T>(IAudioClient c) { object o; c.GetService(typeof(T).GUID, out o); return (T)o; }
 
         /// Sesi taşıyacak boş çıkışı seçer: önce sanal aygıtlar, sonra monitör çıkışları.
-        public static AudioDevice Carrier(List<AudioDevice> all, string target)
+        public static AudioDevice Carrier(List<AudioDevice> all, params string[] targets)
         {
             bool fx = Process.GetProcessesByName("FxSound").Length > 0;
             Func<AudioDevice, int> score = d =>
@@ -142,19 +142,20 @@ namespace Khub
                 if (n.Contains("nvidia") || n.Contains("amd high definition") || n.Contains("intel(r) display") || n.Contains("hdmi")) return 6;
                 return 2;
             };
-            return all.Where(d => d.Id != target && score(d) >= 0).OrderByDescending(score).FirstOrDefault();
+            return all.Where(d => !targets.Contains(d.Id) && score(d) >= 0).OrderByDescending(score).FirstOrDefault();
         }
 
         // ---- Çökme güvencesi: varsayılan aygıt ve ses düzeyi dosyada tutulur, gerekirse geri alınır ----
         static string StateFile { get { return Path.Combine(Settings.Dir, "audio-restore.txt"); } }
+        static string[] memory; // dosya silinse bile bu oturumda geri alınabilsin
         public static void SaveState(string def0, string def1, string carrier, float vol, bool mute)
         {
-            Directory.CreateDirectory(Settings.Dir);
-            File.WriteAllLines(StateFile, new string[] { def0, def1, carrier, vol.ToString(System.Globalization.CultureInfo.InvariantCulture), mute ? "1" : "0" });
+            memory = new string[] { def0, def1, carrier, vol.ToString(System.Globalization.CultureInfo.InvariantCulture), mute ? "1" : "0" };
+            Directory.CreateDirectory(Settings.Dir); File.WriteAllLines(StateFile, memory);
         }
         public static void Restore()
         {
-            string[] s; try { if (!File.Exists(StateFile)) return; s = File.ReadAllLines(StateFile); } catch { return; }
+            string[] s = memory; memory = null; if (s == null) try { if (!File.Exists(StateFile)) return; s = File.ReadAllLines(StateFile); } catch { return; }
             if (s.Length >= 5)
             {
                 // Kullanıcı bu arada aygıtı kendisi değiştirdiyse seçimine dokunma
@@ -171,102 +172,5 @@ namespace Khub
         }
         /// Ayrı süreçte çalışır: Khub beklenmedik biçimde kapanırsa ses ayarını geri alır.
         public static void Guard(int pid) { try { using (Process p = Process.GetProcessById(pid)) p.WaitForExit(); } catch (ArgumentException) { } Restore(); }
-    }
-
-    /// Taşıyıcı çıkışa giden sesi alır, yükseltir ve dinlenen aygıta verir.
-    internal class Booster
-    {
-        double gain = 1; public double Gain { get { return Volatile.Read(ref gain); } set { Volatile.Write(ref gain, value); } }
-        public volatile bool Running; public volatile string Error;
-        public volatile bool Limiting;
-        Thread th; readonly ManualResetEvent stop = new ManualResetEvent(false); Process guard;
-
-        public bool Start(string target, string carrier, bool withGuard)
-        {
-            if (Running) return true;
-            Error = null; stop.Reset();
-            using (ManualResetEvent ready = new ManualResetEvent(false))
-            {
-                ManualResetEvent rd = ready;
-                th = new Thread(delegate() { Run(target, carrier, withGuard, () => rd.Set()); }); th.IsBackground = true; th.Priority = ThreadPriority.Highest; th.SetApartmentState(ApartmentState.MTA); th.Start();
-                while (!ready.WaitOne(50)) if (!th.IsAlive) break;
-            }
-            return Running;
-        }
-        public void Stop() { stop.Set(); if (th != null && th.IsAlive) th.Join(4000); }
-
-        void Run(string target, string carrier, bool withGuard, Action ready)
-        {
-            IAudioClient cin = null, cout = null; Native.timeBeginPeriod(1);
-            try
-            {
-                Audio.Restore(); // önceki çökmeden kalan varsa
-                int ic, ir, ch, or; cin = Audio.Client(carrier, true, out ic, out ir); cout = Audio.Client(target, false, out ch, out or);
-                IAudioCaptureClient cap = Audio.Service<IAudioCaptureClient>(cin); IAudioRenderClient ren = Audio.Service<IAudioRenderClient>(cout);
-                IAudioEndpointVolume vc = Audio.Volume(carrier), vt = Audio.Volume(target); float oldVol, vol; bool oldMute; vc.GetMasterVolumeLevelScalar(out oldVol); vc.GetMute(out oldMute);
-                Audio.SaveState(Audio.Default(0) ?? "", Audio.Default(1) ?? "", carrier, oldVol, oldMute);
-                if (withGuard) guard = Process.Start(new ProcessStartInfo(System.Reflection.Assembly.GetExecutingAssembly().Location, "--audio-guard " + Process.GetCurrentProcess().Id) { UseShellExecute = false, CreateNoWindow = true });
-                // Taşıyıcı sustur: ses iki yerden birden gelmesin. Ses tuşları taşıyıcıyı değiştirir, bunu hedefe yansıtırız
-                vt.GetMasterVolumeLevelScalar(out vol); vc.SetMasterVolumeLevelScalar(vol, IntPtr.Zero); vc.SetMute(true, IntPtr.Zero); vc.GetMasterVolumeLevelScalar(out vol);
-                cin.Start(); cout.Start();
-                Audio.SetDefault(carrier, 0); Audio.SetDefault(carrier, 1);
-                Running = true; ready();
-
-                int Cap = ir, Target = ir / 50, outTarget = or / 50; double ratio = (double)ir / or; // halka 1 sn, hedef doluluk 20 ms
-                double[] mix = new double[ch]; float[] ring = new float[Cap * ch], tmp = new float[0]; long wp = 0; double rp = 0, env = 1; bool primed = false; Stopwatch poll = Stopwatch.StartNew();
-                while (!stop.WaitOne(3))
-                {
-                    int n, flags; long a, b; IntPtr p; cap.GetNextPacketSize(out n);
-                    while (n > 0)
-                    {
-                        cap.GetBuffer(out p, out n, out flags, out a, out b);
-                        if (tmp.Length < n * ic) tmp = new float[n * ic];
-                        if ((flags & 2) != 0) Array.Clear(tmp, 0, n * ic); else Marshal.Copy(p, tmp, 0, n * ic);
-                        cap.ReleaseBuffer(n);
-                        for (int i = 0; i < n; i++, wp++) Audio.Map(tmp, i * ic, ic, ring, (int)(wp % Cap) * ch, ch);
-                        cap.GetNextPacketSize(out n);
-                    }
-                    if (wp - rp > Target * 5) rp = wp - Target; // çok geride kaldıysa yetiş
-                    int pad; cout.GetCurrentPadding(out pad); int want = outTarget - pad;
-                    if (want > 0)
-                    {
-                        float[] o = new float[want * ch]; bool lim = false; double g = Gain;
-                        for (int i = 0; i < want; i++)
-                        {
-                            double fill = wp - rp;
-                            if (!primed) { if (fill >= Target) primed = true; else continue; }
-                            if (fill < 3) { primed = false; continue; }
-                            long f = (long)rp; double t = rp - f; int km = (int)(Math.Max(0, f - 1) % Cap) * ch, k0 = (int)(f % Cap) * ch, k1 = (int)((f + 1) % Cap) * ch, k2 = (int)((f + 2) % Cap) * ch; double peak = 0;
-                            for (int k = 0; k < ch; k++) { // kübik ara değer: doğrusal olan tizleri kısar
-                                double y0 = ring[km + k], y1 = ring[k0 + k], y2 = ring[k1 + k], y3 = ring[k2 + k];
-                                mix[k] = (y1 + 0.5 * t * (y2 - y0 + t * (2 * y0 - 5 * y1 + 4 * y2 - y3 + t * (3 * (y1 - y2) + y3 - y0)))) * g; peak = Math.Max(peak, Math.Abs(mix[k])); }
-                            // Sınırlayıcı: tepe 0.97'yi aşarsa cızırtı yerine kısar, yavaşça bırakır
-                            double need = peak > 0.97 ? 0.97 / peak : 1;
-                            env = need < env ? need : Math.Min(1, env + (1 - env) * 0.0003); if (env < 0.95) lim = true;
-                            env = Math.Min(env, need); for (int k = 0; k < ch; k++) o[i * ch + k] = (float)(mix[k] * env);
-                            // İki aygıtın saati tam aynı değildir; okuma hızını binde birkaç oynatarak tamponu dengede tut
-                            rp += ratio + Math.Max(-0.003, Math.Min(0.003, (fill - Target) / Target * 0.002));
-                        }
-                        Limiting = lim; ren.GetBuffer(want, out p); Marshal.Copy(o, 0, p, want * ch); ren.ReleaseBuffer(want, 0);
-                    }
-                    if (poll.ElapsedMilliseconds > 100)
-                    {
-                        poll.Restart(); float v; bool m; vc.GetMasterVolumeLevelScalar(out v); vc.GetMute(out m);
-                        if (Math.Abs(v - vol) > 0.001) { vol = v; vt.SetMasterVolumeLevelScalar(v, IntPtr.Zero); }
-                        if (!m) vc.SetMute(true, IntPtr.Zero);
-                        if (Audio.Default(0) != carrier) break; // kullanıcı çıkışı değiştirdi
-                    }
-                }
-            }
-            catch (Exception e) { Error = e.Message; }
-            finally
-            {
-                try { if (cin != null) cin.Stop(); if (cout != null) cout.Stop(); } catch { }
-                Audio.Restore(); Running = false; Limiting = false; Native.timeEndPeriod(1);
-                try { if (guard != null && !guard.HasExited) guard.Kill(); } catch { }
-                guard = null;
-                if (cin != null) Marshal.ReleaseComObject(cin); if (cout != null) Marshal.ReleaseComObject(cout);
-            }
-        }
     }
 }
