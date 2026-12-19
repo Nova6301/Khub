@@ -40,10 +40,12 @@ jobs:
         run: .\build\KhubTests.exe load
 
       - name: FPS capture
+        if: success() || failure()
         shell: pwsh
         run: .\build\KhubTests.exe fps
 
       - name: CPU temperature driver (PawnIO)
+        if: success() || failure()
         shell: pwsh
         run: |
           $f = "$env:RUNNER_TEMP\PawnIO_setup.exe"; Invoke-WebRequest https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe -OutFile $f
@@ -52,20 +54,24 @@ jobs:
           .\build\KhubTests.exe temp
 
       - name: Internet test
+        if: success() || failure()
         shell: pwsh
         run: .\build\KhubTests.exe net
 
       - name: Scheduled cleanup of the real app
+        if: success() || failure()
         shell: pwsh
         run: |
           $p = Start-Process dist\Khub.exe '--autoclean' -PassThru -Wait; if ($p.ExitCode -ne 0) { throw "exit $($p.ExitCode)" }
           Get-Content "$env:APPDATA\Khub\history.txt"
 
       - name: Render every page
+        if: success() || failure()
         shell: pwsh
         run: .\build\KhubTests.exe demo build\demo
 
       - name: Install and uninstall
+        if: success() || failure()
         shell: pwsh
         run: |
           $dir = "$env:RUNNER_TEMP\KhubInstall"

@@ -17,7 +17,9 @@ namespace Khub
     internal static partial class Tests
     {
         static int fails;
-        static void Ok(bool c, string name) { Console.WriteLine((c ? "OK   " : "FAIL ") + name); if (!c) fails++; }
+        static readonly bool Ci = Environment.GetEnvironmentVariable("KHUB_CI") == "1";
+        static void Ok(bool c, string name) { Console.WriteLine((c ? "OK   " : "FAIL ") + name); if (!c) { fails++; if (Ci) Console.WriteLine("::error::" + name); } }
+        static void Note(string s) { Console.WriteLine((Ci ? "::notice::" : "     ") + s); }
 
         [STAThread]
         static int Main(string[] args)
@@ -212,11 +214,11 @@ namespace Khub
             double av, ji, lo; NetTest.Stats(new List<long> { 10, 14, 10, 14 }, 5, out av, out ji, out lo); Ok(av == 12 && ji == 4 && lo == 20, "ping math"); Ok(NetTest.Ping("me", "127.0.0.1", 3, CancellationToken.None).Loss == L.Pct(0), "ping works");
             Ok(CpuTemp.FromIntel(0x88330000, 100) == 49 && CpuTemp.FromAmd(0x49A00000) == 73.625 && CpuTemp.FromAmd(0x80080000) == 79, "cpu temperature math " + CpuTemp.FromIntel(0x88330000, 100) + " " + CpuTemp.FromAmd(0x49A00000) + " " + CpuTemp.FromAmd(0x80080000));
         }
-        static void NetTests() { long u; double d = NetTest.Speed(false, 3, 4, CancellationToken.None, delegate { }, out u); Ok(d > 1e6, "download " + NetTest.Mbps(d) + " Mbps, " + Util.Size(u)); d = NetTest.Speed(true, 3, 3, CancellationToken.None, delegate { }, out u); Ok(d > 1e5, "upload " + NetTest.Mbps(d) + " Mbps, " + Util.Size(u)); PingRow p = NetTest.Ping("c", "1.1.1.1", 5, CancellationToken.None); Console.WriteLine("     ping " + p.Avg + ", jitter " + p.Jitter + ", loss " + p.Loss); }
+        static void NetTests() { long u; double d = NetTest.Speed(false, 3, 4, CancellationToken.None, delegate { }, out u); Ok(d > 1e6, "download " + NetTest.Mbps(d) + " Mbps, " + Util.Size(u)); d = NetTest.Speed(true, 3, 3, CancellationToken.None, delegate { }, out u); Ok(d > 1e5, "upload " + NetTest.Mbps(d) + " Mbps, " + Util.Size(u)); PingRow p = NetTest.Ping("c", "1.1.1.1", 5, CancellationToken.None); Note("ping " + p.Avg + ", jitter " + p.Jitter + ", loss " + p.Loss); }
         static void TempTest()
         {
-            Console.WriteLine("     driver " + CpuTemp.DriverInstalled + ", admin " + App.Admin); CpuTemp.Download(); Ok(CpuTemp.ModuleReady, "module downloaded and verified"); if (!App.Admin || !CpuTemp.DriverInstalled) return;
-            List<double> t = CpuTemp.Read(); Console.WriteLine("     active " + CpuTemp.Active + ", error " + CpuTemp.Error + ", values " + string.Join(" ", t)); Ok(CpuTemp.Active, "driver opened and module loaded");
+            Note("driver " + CpuTemp.DriverInstalled + ", admin " + App.Admin); CpuTemp.Download(); Ok(CpuTemp.ModuleReady, "module downloaded and verified"); if (!App.Admin || !CpuTemp.DriverInstalled) return;
+            List<double> t = CpuTemp.Read(); Note("active " + CpuTemp.Active + ", error " + CpuTemp.Error + ", values " + string.Join(" ", t)); Ok(CpuTemp.Active, "driver opened and module loaded");
         }
         static void BenchTests()
         {
@@ -228,8 +230,8 @@ namespace Khub
         static void FpsTest()
         {
             if (!App.Admin) { Console.WriteLine("     fps capture skipped: needs administrator rights"); return; }
-            FpsMonitor m = new FpsMonitor(); Ok(m.Start(), "event session started, error " + m.Error); GpuBench g = new GpuBench(); double best = 0, low = 0; Thread t = new Thread(() => g.Run(new System.Drawing.Rectangle(0, 0, 640, 360), 6, false, null)); t.Start();
-            int me = Process.GetCurrentProcess().Id; while (t.IsAlive) { Thread.Sleep(300); double f, l; if (m.Read(me, out f, out l)) { best = f; low = l; } } Console.WriteLine("     renderer: " + g.Gpu + ", own count " + g.Fps.ToString("0.0") + " FPS, captured " + best.ToString("0.0") + ", 1% low " + g.Low.ToString("0.0") + " / " + low.ToString("0.0") + ", events " + m.Events + " " + g.Error); m.Stop();
+            D3D.AllowSoftware = true; FpsMonitor m = new FpsMonitor(); Ok(m.Start(), "event session started, error " + m.Error); GpuBench g = new GpuBench { Light = true }; double best = 0, low = 0; Thread t = new Thread(() => g.Run(new System.Drawing.Rectangle(0, 0, 640, 360), 6, false, null)); t.Start();
+            int me = Process.GetCurrentProcess().Id; while (t.IsAlive) { Thread.Sleep(300); double f, l; if (m.Read(me, out f, out l)) { best = f; low = l; } } Note("renderer: " + g.Gpu + ", own count " + g.Fps.ToString("0.0") + " FPS, captured " + best.ToString("0.0") + ", 1% low " + g.Low.ToString("0.0") + " / " + low.ToString("0.0") + ", events " + m.Events + " " + g.Error); m.Stop();
             Ok(g.Error == null && g.Fps > 0 && Math.Abs(best - g.Fps) < Math.Max(2, g.Fps * 0.25), "captured FPS matches the real one"); Ok(!m.Running, "event session stopped");
         }
         static void PrefTests(string tmp)

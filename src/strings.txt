@@ -1,5 +1,5 @@
 n_clean|Temizlik|Cleanup
-n_large|Büyük ve kopya dosyalar|Large and duplicate files
+n_large|Dosya bulucu|File finder
 n_apps|Uygulamalar|Apps
 n_sys|Sistem bilgisi|System info
 n_disk|Disk sağlığı|Disk health

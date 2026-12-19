@@ -22,6 +22,7 @@ namespace Khub
         public static T F<T>(IntPtr o, int slot) where T : class { return (T)(object)Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(Marshal.ReadIntPtr(o), slot * 8), typeof(T)); }
 
         public IntPtr Factory; public IntPtr Device { get { return dev; } } public IntPtr Context { get { return ctx; } }
+        public static bool AllowSoftware; // build servers only have the software renderer
         IntPtr dev, ctx; readonly List<IntPtr> owned = new List<IntPtr>(); public string Name; public long Vram;
         DDispatch dispatch; DCopy copy; DUpdate update; DSetUav setUav; DSetCs setCs; DSetCb setCb; DMap map; DUnmap unmap; DFlush flush;
 
@@ -32,7 +33,7 @@ namespace Khub
             {
                 IntPtr a; for (uint i = 0; F<DEnum>(fac, 12)(fac, i, out a) == 0; i++)
                 {
-                    F<DDesc>(a, 10)(a, d); long v = Marshal.ReadInt64(d, 272); bool soft = (Marshal.ReadInt32(d, 304) & 2) != 0;
+                    F<DDesc>(a, 10)(a, d); long v = Marshal.ReadInt64(d, 272); bool soft = (Marshal.ReadInt32(d, 304) & 2) != 0 && !AllowSoftware;
                     if (!soft && (best == IntPtr.Zero || v > Vram)) { if (best != IntPtr.Zero) Marshal.Release(best); best = a; Vram = v; Name = Marshal.PtrToStringUni(d); } else Marshal.Release(a);
                 }
             }
