@@ -13,8 +13,8 @@ using System.Windows;
 [assembly: AssemblyTitle("Khub")]
 [assembly: AssemblyProduct("Khub")]
 [assembly: AssemblyDescription("PC cleanup, system info, sound, macro and auto clicker")]
-[assembly: AssemblyVersion("3.3.0.0")]
-[assembly: AssemblyFileVersion("3.3.0.0")]
+[assembly: AssemblyVersion("4.0.0.0")]
+[assembly: AssemblyFileVersion("4.0.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
 [assembly: ThemeInfo(ResourceDictionaryLocation.None, ResourceDictionaryLocation.None)]
@@ -53,12 +53,12 @@ namespace Khub
             }
             catch { }
         }
-        public static string Get(string k, string def) { string v; return d.TryGetValue(k, out v) ? v : def; }
+        public static string Get(string k, string def) { string v; lock (d) return d.TryGetValue(k, out v) ? v : def; }
         public static int Int(string k, int def) { int v; return int.TryParse(Get(k, ""), out v) ? v : def; }
-        public static void Set(string k, object v) { d[k] = Convert.ToString(v); }
+        public static void Set(string k, object v) { lock (d) d[k] = Convert.ToString(v); }
         public static void Save()
         {
-            try { Directory.CreateDirectory(Dir); File.WriteAllLines(Path.Combine(Dir, "settings.txt"), d.Select(p => p.Key + "=" + p.Value)); } catch { }
+            try { Directory.CreateDirectory(Dir); string[] all; lock (d) { all = d.Select(p => p.Key + "=" + p.Value).ToArray(); File.WriteAllLines(Path.Combine(Dir, "settings.txt"), all); } } catch { }
         }
     }
 

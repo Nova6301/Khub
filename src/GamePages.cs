@@ -38,7 +38,7 @@ namespace Khub
         internal GameOverlay Overlay { get { return overlay; } }
         internal void ToggleOverlay()
         {
-            if (overlay != null) { overlay.Close(); overlay = null; OverlayOn = false; Render.Normal(); fpsTask = fpsTask.ContinueWith(t => fps.Stop()); OverlayState(); return; }
+            if (overlay != null) { overlay.Close(); overlay = null; OverlayOn = false; Render.Normal(); fpsTask = fpsTask.ContinueWith(t => { if (!trackFps) fps.Stop(); }); OverlayState(); return; }
             OverlayOn = true; Render.Fast(); /* the moving panel costs a game less this way */ fps.Error = 0; if (App.Admin) fpsTask = fpsTask.ContinueWith(t => { fps.Start(); Window.Dispatcher.BeginInvoke((Action)OverlayState); }); // starting and stopping stay in order
             GameOverlay o = overlay = new GameOverlay(ReadStyle(), fps); o.Failed = e => Window.Dispatcher.BeginInvoke((Action)(() => { if (overlay == o) ToggleOverlay(); })); o.Start(); OverlayState();
         }

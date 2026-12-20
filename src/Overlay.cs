@@ -16,7 +16,7 @@ namespace Khub
     internal class OverlayStyle
     {
         public bool Detailed = true; public double Scale = 1; public int Corner, Back = 80, Rate = 200; public HashSet<string> On = new HashSet<string>();
-        public static readonly string[] Values = { "fps", "low", "gpu", "temp", "vram", "fan", "cpu", "core", "ctemp", "ram", "net", "watt", "clock", "time" }, Graphs = { "gft", "gfps", "ggpu", "gcpu", "gclk", "gtemp" }, Simple = { "fps", "low", "cpu", "ctemp", "gpu", "temp", "ram", "watt" };
+        public static readonly string[] Values = { "fps", "low", "why", "gpu", "temp", "vram", "fan", "cpu", "core", "ctemp", "ram", "net", "watt", "clock", "time" }, Graphs = { "gft", "gfps", "ggpu", "gcpu", "gclk", "gtemp" }, Simple = { "fps", "low", "why", "cpu", "ctemp", "gpu", "temp", "ram", "watt" };
         public bool Has(string k) { return On.Contains(k); }
     }
 
@@ -30,7 +30,7 @@ namespace Khub
     /// Everything one picture of the overlay needs
     internal class OverlayData
     {
-        public FrameView Frames = new FrameView(); public HwSample[] Hardware = new HwSample[0]; public string Game = ""; public double Now; public DateTime Clock = DateTime.Now; public bool Still;
+        public FrameView Frames = new FrameView(); public HwSample[] Hardware = new HwSample[0]; public string Game = "", Why = "none"; public double Now; public DateTime Clock = DateTime.Now; public bool Still;
         public HwSample Last { get { return Hardware.Length > 0 ? Hardware[Hardware.Length - 1] : new HwSample(); } }
         public static double Time { get { return Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency; } }
         /// Made-up values for the preview
@@ -40,7 +40,7 @@ namespace Khub
             while (t < 20) { t += 1 / (144 + 10 * Math.Sin(t * 0.9) + 14 * (r.NextDouble() - 0.5)) + (r.Next(420) == 0 ? 0.009 : 0); at.Add(t); }
             for (double x = 0.2; x < 20; x += 0.2) { rateAt.Add(x); rate.Add(144 + 10 * Math.Sin(x * 0.9) + 5 * (r.NextDouble() - 0.5)); }
             HwSample[] h = Enumerable.Range(0, 80).Select(i => new HwSample { T = i * 0.25, CpuLoad = 38 + 9 * Math.Sin(i / 7.0) + 5 * r.NextDouble(), CpuTop = 74, CpuMhz = 4850, CpuTemp = 64, CoreTemp = 71, CpuWatts = 78, GpuLoad = Math.Min(99, 93 + 5 * Math.Sin(i / 9.0) + 3 * r.NextDouble()), GpuMhz = 2480 + 60 * Math.Sin(i / 5.0) + 25 * r.NextDouble(), GpuTemp = 62 + 3 * Math.Sin(i / 25.0), GpuHot = 76, GpuWatts = 214, GpuFan = 1380, Vram = 8.4 * (1L << 30), VramLoad = 70, VramMhz = 2500, VramTemp = 72, RamLoad = 54, RamUsed = 17.3 * (1L << 30), Down = 1.4e6, Up = 1.2e5 }).ToArray();
-            return new OverlayData { Frames = new FrameView { Fps = 144, Low = 112, Low01 = 87, Avg = 141, Ms = 6.9, Times = at.ToArray(), RateAt = rateAt.ToArray(), Rate = rate.ToArray(), Api = "DirectX" }, Hardware = h, Game = L.T("og_game"), Now = 20, Still = true, Clock = new DateTime(2026, 1, 1, 21, 45, 0) };
+            return new OverlayData { Frames = new FrameView { Fps = 144, Low = 112, Low01 = 87, Avg = 141, Ms = 6.9, Times = at.ToArray(), RateAt = rateAt.ToArray(), Rate = rate.ToArray(), Api = "DirectX" }, Hardware = h, Game = L.T("og_game"), Why = "gpu", Now = 20, Still = true, Clock = new DateTime(2026, 1, 1, 21, 45, 0) };
         }
     }
 
@@ -78,7 +78,7 @@ namespace Khub
         {
             HwSample m = d.Last; double watts = (Ok(m.CpuWatts) ? m.CpuWatts : 0) + (Ok(m.GpuWatts) ? m.GpuWatts : 0); List<string[]> l = new List<string[]>();
             Action<string, double, string> add = (k, v, u) => { if (s.Has(k)) l.Add(new string[] { L.T("on_" + k), !Ok(v) || v <= 0 && u != "%" ? "—" : u == "%" ? L.Pct(v.ToString("0")) : v.ToString("0") + u }); };
-            add("fps", d.Frames.Fps, ""); add("low", d.Frames.Low, ""); add("cpu", m.CpuLoad, "%"); if (Ok(m.CpuTemp)) add("ctemp", m.CpuTemp, " °C"); add("gpu", m.GpuLoad, "%"); add("temp", m.GpuTemp, " °C"); add("ram", m.RamLoad, "%"); add("watt", watts, " W");
+            add("fps", d.Frames.Fps, ""); add("low", d.Frames.Low, ""); if (s.Has("why") && d.Why != "none") l.Add(new string[] { L.T("ov_why"), L.T("on_w_" + d.Why) }); add("cpu", m.CpuLoad, "%"); if (Ok(m.CpuTemp)) add("ctemp", m.CpuTemp, " °C"); add("gpu", m.GpuLoad, "%"); add("temp", m.GpuTemp, " °C"); add("ram", m.RamLoad, "%"); add("watt", watts, " W");
             double y = 8; w = 160;
             foreach (string[] r in l) { c.DrawText(T(r[0], 15, Violet, false), new Point(12, y)); FormattedText v = T(r[1], 15, White, true); c.DrawText(v, new Point(w - 12 - v.Width, y)); y += 20; Texts++; }
             h = y + 8;
@@ -101,6 +101,7 @@ namespace Khub
                 if (s.Has("low")) { stat("og_ms", f.Ms, "0.0", "ms", right - 94, y); stat("og_avg", f.Avg, "0", "", right, y); stat("og_low1", f.Low, "0", "", right - 94, y + 22); stat("og_low01", f.Low01, "0", "", right, y + 22); }
                 y += 52;
             }
+            if (s.Has("why") && d.Why != "none") { c.DrawText(T(L.T("ov_why"), 12, Dim, false), new Point(pad, y - 2)); end(L.T("gl_" + d.Why), 12.5, d.Why == "gpu" || d.Why == "cap" ? Teal : Amber, right, y - 2); y += 20; }
             if (s.Has("gft")) { graphs.Add(new Graph { Key = "gft", Area = new Rect(pad, y, full, 56) }); y += 62; }
             if (s.Has("gfps")) { graphs.Add(new Graph { Key = "gfps", Area = new Rect(pad, y, full, 56) }); y += 62; }
             y += 2;
@@ -180,7 +181,7 @@ namespace Khub
         [StructLayout(LayoutKind.Sequential)] struct Rect4 { public int L, T, R, B; }
         public volatile OverlayStyle Style; public Action<Exception> Failed; public volatile int Frames, Numbers, Samples, Values; public double Width, Height; // counters are for the tests
         readonly FpsMonitor fps; readonly ManualResetEvent stop = new ManualResetEvent(false), ready = new ManualResetEvent(false); volatile HwSample[] hardware = new HwSample[0];
-        Dispatcher ui; IntPtr h; OverlayPanel panel; int pid = -1, failed; string game = "";
+        Dispatcher ui; IntPtr h; OverlayPanel panel; int pid = -1, failed; string game = "", why = "none", whyNext = "none"; double whyAt; readonly int hz = GameWatch.Refresh();
 
         public GameOverlay(OverlayStyle s, FpsMonitor m) { Style = s; fps = m; }
         public void Start()
@@ -214,7 +215,8 @@ namespace Khub
         {
             uint p; Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out p);
             if (p != pid) { pid = (int)p; try { using (Process x = Process.GetProcessById(pid)) game = x.ProcessName; } catch { game = ""; } }
-            return new OverlayData { Frames = fps.View(pid), Hardware = hardware, Game = game, Now = OverlayData.Time };
+            FrameView v = fps.View(pid); HwSample[] now = hardware; if (OverlayData.Time - whyAt > 1.5) { whyAt = OverlayData.Time; string w = v.Fps > 0 && now.Length >= 8 ? Limit.Find(now.Skip(Math.Max(0, now.Length - 20)).ToArray(), v.Fps, v.Low, hz) : "none"; if (w == whyNext) why = w; whyNext = w; } // twice the same answer before it changes
+            return new OverlayData { Frames = v, Hardware = now, Game = game, Why = why, Now = OverlayData.Time };
         }
         void Sample()
         {

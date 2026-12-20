@@ -39,6 +39,8 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **Apps:** programs, games and Store apps with icon, location, drive and size; sort, filter by drive and uninstall
 
 ### 🖥️ System
+- **Problem finder:** one click checks hardware, Windows, temperatures and recent crashes, and says in plain words what to do
+- **Temperature history:** day, week and month, with a warning when the PC gets hotter at the same load; optionally the temperature next to the clock
 - **System info:** the essentials on top, every detail below, with search. Board, BIOS, memory and processor are read straight from the BIOS table, each section names its source, and an accuracy check compares them with a second source
 - **Disk health:** health percentage calculated from SMART data, temperature, wear and bad sectors
 - **Drivers:** search and install driver updates from the official Windows Update catalog
@@ -54,6 +56,8 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 
 ### 🎧 Tools
 - **Game overlay:** a live panel with FPS, frame time, 1% and 0.1% lows, GPU, CPU, memory and network values and six moving graphs, without adding anything to the game. Choose what it shows, its corner, size, darkness and refresh rate, or switch to a short list
+- **Game reports:** average FPS, 1% low, stutters, highest temperatures and what limited the frame rate, made by itself when a game closes
+- **Game mode:** raises the power plan during a game and restores it afterwards
 - **Sound:** play on several outputs at once, with separate volume and delay for each, and boost up to 500%
 - **Macro:** record the mouse and keyboard, then repeat at 0.1x to 10x speed
 - **Auto clicker:** any mouse button or key, up to 500 CPS, fixed point, click limit and hold mode
@@ -74,6 +78,8 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 | <img src="docs/space-usage.png" alt="Space usage page"/> | <img src="docs/apps.png" alt="Apps page"/> |
 | **System info** | **Disk health** |
 | <img src="docs/system-info.png" alt="System info page"/> | <img src="docs/disk-health.png" alt="Disk health page"/> |
+| **Problem finder** | **Game reports** |
+| <img src="docs/problem-finder.png" alt="Problem finder page"/> | <img src="docs/game-reports.png" alt="Game reports page"/> |
 | **Sensors** | **Stress tests** |
 | <img src="docs/sensors.png" alt="Sensors page"/> | <img src="docs/stress-tests.png" alt="Stress tests page"/> |
 | **Keyboard, mouse and sound** | **Motion test** |

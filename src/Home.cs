@@ -34,7 +34,7 @@ namespace Khub
     internal partial class MainWindow
     {
         public static bool Demo; // sample data for screenshots, nothing is read from the PC
-        static readonly int[] Order = { 11, 3, 4, 9, 12, 13, 18, 20, 14, 15, 17, 8, 5, 6, 0, 10, 7, 1, 2 };
+        static readonly int[] Order = { 11, 21, 3, 4, 9, 23, 12, 13, 18, 20, 14, 15, 17, 22, 8, 5, 6, 0, 10, 7, 1, 2 };
         const int HomePage = 11;
 
         public void Go(int page) { if (page == SettingsPage) { F<ListBox>("Nav").SelectedIndex = -1; ShowPage(page); return; } F<ListBox>("Nav").SelectedIndex = Math.Max(0, Array.IndexOf(Order, page)); }
@@ -42,14 +42,14 @@ namespace Khub
         void InitNav()
         {
             // In the order of Order: overview, system, tests, tools, clean and speed
-            string[] icons = { "\uE80F", "\uE7F8", "\uEDA2", "\uE90F", "\uE9D9", "\uE945", "\uEC4A", "\uE774", "\uE7F4", "\uE765", "\uE7FC", "\uE995", "\uE7C8", "\uE962", "\uE74D", "\uE945", "\uEB05", "\uE7C3", "\uE71D" };
-            string[] keys = { "n_home", "n_sys", "n_disk", "n_drv", "n_sens", "n_stress", "n_bench", "n_net", "n_disp", "n_input", "n_over", "n_sound", "n_macro", "n_click", "n_clean", "n_speed", "n_map", "n_large", "n_apps" };
-            string[] groups = { "", "g_sys", "g_sys", "g_sys", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tools", "g_tools", "g_tools", "g_tools", "g_clean", "g_clean", "g_clean", "g_clean", "g_clean" };
+            string[] icons = { "\uE80F", "\uE95E", "\uE7F8", "\uEDA2", "\uE90F", "\uE81C", "\uE9D9", "\uE945", "\uEC4A", "\uE774", "\uE7F4", "\uE765", "\uE7FC", "\uE9F9", "\uE995", "\uE7C8", "\uE962", "\uE74D", "\uE945", "\uEB05", "\uE7C3", "\uE71D" };
+            string[] keys = { "n_home", "n_doc", "n_sys", "n_disk", "n_drv", "n_hist", "n_sens", "n_stress", "n_bench", "n_net", "n_disp", "n_input", "n_over", "n_game", "n_sound", "n_macro", "n_click", "n_clean", "n_speed", "n_map", "n_large", "n_apps" };
+            string[] groups = { "", "g_sys", "g_sys", "g_sys", "g_sys", "g_sys", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tools", "g_tools", "g_tools", "g_tools", "g_tools", "g_clean", "g_clean", "g_clean", "g_clean", "g_clean" };
             foreach (string g in groups.Where(x => x != "").Distinct()) NavFold.Keys[L.T(g)] = g;
             ListCollectionView v = new ListCollectionView(keys.Select((k, i) => new NavItem { Key = icons[i], Value = L.T(k), Group = groups[i] == "" ? "" : L.T(groups[i]) }).ToList());
             v.GroupDescriptions.Add(new PropertyGroupDescription("Group")); ListBox nav = F<ListBox>("Nav"); nav.ItemsSource = v; nav.SelectedIndex = -1;
             nav.SelectionChanged += delegate { NavFold.Mark(nav.SelectedItem == null ? "" : ((NavItem)nav.SelectedItem).Group); if (nav.SelectedIndex >= 0) ShowPage(Order[nav.SelectedIndex]); };
-            foreach (string[] a in new string[][] { new string[] { "HGoClean", "0" }, new string[] { "HGoSpeed", "10" }, new string[] { "HGoMap", "7" }, new string[] { "HGoApps", "2" }, new string[] { "HGoSound", "8" }, new string[] { "HGoMacro", "5" } })
+            foreach (string[] a in new string[][] { new string[] { "HGoClean", "0" }, new string[] { "HGoSpeed", "10" }, new string[] { "HGoMap", "7" }, new string[] { "HGoApps", "2" }, new string[] { "HGoSound", "8" }, new string[] { "HGoDoc", "21" } })
             { int p = int.Parse(a[1]); Btn(a[0]).Click += delegate { Go(p); }; }
             ListBox d = F<ListBox>("HDrives");
             d.SelectionChanged += delegate

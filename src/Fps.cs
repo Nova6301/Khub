@@ -48,6 +48,9 @@ namespace Khub
         delegate void RecordCallback(IntPtr r);
         static Guid Dxgi = new Guid("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9"), D3d9 = new Guid("783ACA0A-790E-4D7F-8451-AA850511C6B9"), Kernel = new Guid("802EC45A-1E99-4B83-9920-87C98277BA9D");
         const string Name = "KhubFps"; readonly object gate = new object(); readonly Dictionary<int, FrameStats> user = new Dictionary<int, FrameStats>(), kernel = new Dictionary<int, FrameStats>();
+        int watched; FrameLog watchLog;
+        /// Also writes every frame of this program into a log; null ends it
+        public void Watch(int pid, FrameLog log) { lock (gate) { watched = pid; watchLog = log; } }
         RecordCallback callback; Thread th; ulong session, trace; public volatile bool Running; public int Error; public long Events;
 
         static byte[] Props() { byte[] b = new byte[120 + 512]; BitConverter.GetBytes(b.Length).CopyTo(b, 0); BitConverter.GetBytes(1).CopyTo(b, 40); BitConverter.GetBytes(0x20000).CopyTo(b, 44); BitConverter.GetBytes(64).CopyTo(b, 48); BitConverter.GetBytes(8).CopyTo(b, 52); BitConverter.GetBytes(64).CopyTo(b, 56); BitConverter.GetBytes(0x100).CopyTo(b, 64); BitConverter.GetBytes(1).CopyTo(b, 68); BitConverter.GetBytes(120).CopyTo(b, 116); return b; }
@@ -76,7 +79,7 @@ namespace Khub
             Events++; int id = (ushort)Marshal.ReadInt16(r, 40); if (id != 42 && id != 1 && id != 184) return;
             int g = Marshal.ReadInt32(r, 24); bool dxgi = g == unchecked((int)0xCA11C036) && id == 42, d9 = g == 0x783ACA0A && id == 1, k = g == unchecked((int)0x802EC45A) && id == 184; if (!dxgi && !d9 && !k) return;
             int pid = Marshal.ReadInt32(r, 12); double t = Marshal.ReadInt64(r, 16) / (double)Stopwatch.Frequency;
-            lock (gate) { Dictionary<int, FrameStats> d = k ? kernel : user; FrameStats s; if (!d.TryGetValue(pid, out s)) d[pid] = s = new FrameStats { Api = dxgi ? "DirectX" : d9 ? "DirectX 9" : "OpenGL / Vulkan" }; s.Add(t); }
+            lock (gate) { Dictionary<int, FrameStats> d = k ? kernel : user; FrameStats s; if (!d.TryGetValue(pid, out s)) d[pid] = s = new FrameStats { Api = dxgi ? "DirectX" : d9 ? "DirectX 9" : "OpenGL / Vulkan" }; s.Add(t); if (pid == watched && watchLog != null && !(k && user.ContainsKey(pid))) watchLog.Add(t); }
         }
         /// The graphics API events are exact; the kernel ones only serve programs without them.
         public FrameView View(int pid)

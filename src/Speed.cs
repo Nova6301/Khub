@@ -113,6 +113,13 @@ namespace Khub
         /// GPU usage per process (busiest engine), from the counters Task Manager uses
         static readonly object gpuGate = new object();
         public static double GpuLoad() { lock (gpuGate) { Gpus(); return GpuTotal; } }
+        /// Work of one program on the graphics card since the last reading
+        public static double GpuOf(int pid) { lock (gpuGate) { double v; return Gpus().TryGetValue(pid, out v) ? v : 0; } }
+        public static string PathOf(int pid)
+        {
+            IntPtr h = OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) return null;
+            try { StringBuilder sb = new StringBuilder(1024); int n = 1024; return QueryFullProcessImageName(h, 0, sb, ref n) ? sb.ToString() : null; } finally { CloseHandle(h); }
+        }
         static Dictionary<int, double> Gpus()
         {
             Dictionary<int, double> r = new Dictionary<int, double>(); if (!gpuOk) return r;

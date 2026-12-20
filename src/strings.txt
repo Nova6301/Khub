@@ -403,7 +403,6 @@ h_nosug|Kapatılması önerilen yok|Nothing suggested to close
 h_map|Diskini neyin doldurduğunu gör|See what fills your drive
 h_apps|Boyutuna göre sırala, kaldır|Sort by size, uninstall
 h_sound|Yükselt ya da iki yerden çal|Boost or play on two devices
-h_macro|Kaydet ve tekrar ettir|Record and repeat
 dlg_ok|Tamam|OK
 dlg_go|Devam et|Continue
 dlg_no|Vazgeç|Cancel
@@ -823,3 +822,177 @@ ck_two_ok|{2} {0} °C, {3} {1} °C · uyumlu|{2} {0} °C, {3} {1} °C · consist
 ck_two_no|FARKLI: {2} {0} °C, {3} {1} °C|DIFFERENT: {2} {0} °C, {3} {1} °C
 ck_drv|Sürücü|Driver
 ck_whole|İşlemci geneli|Whole CPU
+n_doc|Sorun bulucu|Problem finder
+n_hist|Sıcaklık geçmişi|Temperature history
+n_game|Oyun raporu|Game reports
+h_doc|Bilgisayarını tek tıkla tarat|Check your PC with one click
+dr_sub|Donanımı, Windows'u ve son çökmeleri tarar. Hiçbir şeyi değiştirmez.|Checks hardware, Windows and recent crashes. Changes nothing.
+dr_scan|Tara|Scan
+dr_p_hw|Donanıma bakılıyor…|Checking the hardware…
+dr_p_win|Windows'a bakılıyor…|Checking Windows…
+dr_p_heat|Sıcaklıklara bakılıyor…|Checking temperatures…
+dr_p_crash|Çökme kayıtlarına bakılıyor…|Reading crash records…
+dr_fine|{0} denetim yapıldı, düzeltilecek bir şey yok.|{0} checks done, nothing needs fixing.
+dr_found|{1} denetimde {0} sorun bulundu.|{0} problems found in {1} checks.
+dr_good|Sorunsuz olanlar ({0})|Everything that is fine ({0})
+dr_go|Sayfayı aç|Open page
+dr_open|Ayarı aç|Open setting
+dr_screen|Ekran {0}|Screen {0}
+dr_ram|RAM modülleri|Memory modules
+dr_ram_one|Tek modül takılı ({0} {1} {2}). Aynısından bir tane daha takarsan çift kanal çalışır, birçok oyunda FPS artar.|Only one module is installed ({0} {1} {2}). Adding a second, identical one enables dual channel, which raises FPS in many games.
+dr_ram_ok|{0} modül takılı|{0} modules installed
+dr_xmp|RAM hızı|Memory speed
+dr_xmp_no|RAM {0} MT/s çalışıyor, ama {1} MT/s destekliyor gibi görünüyor. BIOS'ta XMP ya da EXPO profilini aç.|Memory runs at {0} MT/s but seems to support {1} MT/s. Turn on the XMP or EXPO profile in the BIOS.
+dr_xmp_ok|{0} MT/s, desteklediği hızda|{0} MT/s, the speed it supports
+dr_hz|Ekran yenileme hızı|Refresh rate
+dr_hz_no|{0} şu an {1} Hz, {2} Hz yapabiliyor. Ekran ayarlarından yükselt.|{0} runs at {1} Hz but can do {2} Hz. Raise it in the display settings.
+dr_hz_ok|{0}: {1} Hz, en yükseği|{0}: {1} Hz, the highest it can do
+dr_space|Disk alanı|Drive space
+dr_space_no|{0} diskinde {1} kaldı ({2}). Dolu disk Windows'u yavaşlatır.|{1} left on drive {0} ({2}). A full drive slows Windows down.
+dr_space_ok|Disklerde yeterli yer var|Enough space on all drives
+dr_disk|Disk sağlığı|Disk health
+dr_disk_ok|Bütün diskler sağlıklı|All disks are healthy
+dr_disk_part|Arıza bildirilmiyor. Bütün disklerin ayrıntısı için Khub'ı yönetici olarak aç.|No fault is reported. Run Khub as administrator for the details of every disk.
+dr_hdd|Windows'un diski|Windows drive
+dr_hdd_no|Windows yavaş bir HDD'de kurulu. SSD'ye geçmek en çok fark eden yükseltmedir.|Windows is on a slow hard disk. Moving to an SSD is the upgrade you notice most.
+dr_mem|Bellek kullanımı|Memory use
+dr_mem_no|RAM {0} dolu. Kullanmadığın programları kapat.|Memory is {0} full. Close programs you do not use.
+dr_mem_ok|{0} dolu|{0} full
+dr_start|Açılışta çalışanlar|Startup programs
+dr_start_no|Windows açılırken {0} program başlıyor. Gerekmeyenleri kapatırsan bilgisayar daha hızlı açılır.|{0} programs start with Windows. Turning off the ones you do not need makes it start faster.
+dr_start_ok|{0} program|{0} programs
+dr_up|Yeniden başlatma|Restart
+dr_up_no|Bilgisayar {0} gündür yeniden başlatılmadı. Bir kere başlatmak birçok küçük sorunu çözer.|The PC has not been restarted for {0} days. A restart solves many small problems.
+dr_up_ok|Yakında yeniden başlatılmış|Restarted recently
+dr_power|Güç planı|Power plan
+dr_power_no|Güç tasarrufu planı açık, bilgisayar bilerek yavaşlatılıyor. Dengeli plana geç.|The power saver plan is on and slows the PC down on purpose. Switch to the balanced plan.
+dr_power_ok|Yavaşlatan bir plan açık değil|No plan that slows the PC down
+dr_dev|Aygıtlar|Devices
+dr_dev_ok|Arızalı aygıt yok|No device with a fault
+dr_gdrv|Ekran kartı sürücüsü|Graphics driver
+dr_gdrv_no|{0} sürücüsü yaklaşık {1} aylık. Yeni oyunlar için güncelle.|The driver of {0} is about {1} months old. Update it for new games.
+dr_gdrv_ok|{0} sürücüsü güncel sayılır|The driver of {0} is recent
+dr_cable|Ağ kablosu|Network cable
+dr_cable_no|Kablolu bağlantı {0} Mbps'te kalmış. Kablo hasarlı ya da eski olabilir, Cat5e veya üstünü dene.|The wired connection is limited to {0} Mbps. The cable may be damaged or old; try Cat5e or better.
+dr_gheat|Ekran kartı sıcaklığı|GPU temperature
+dr_cheat|İşlemci sıcaklığı|CPU temperature
+dr_heat_no|{0} °C, çok sıcak. Fanları, tozu ve termal macunu kontrol et.|{0} °C is very hot. Check fans, dust and thermal paste.
+dr_trend|Isınma|Getting warmer
+dr_crash|Çökmeler|Crashes
+dr_crash_no|Son 30 günde {0} mavi ekran ya da ani kapanma var. Açıklamaları aşağıda.|{0} blue screens or sudden shutdowns in the last 30 days. See the explanations below.
+dr_crash_ok|Son 30 günde mavi ekran ya da ani kapanma yok|No blue screen or sudden shutdown in the last 30 days
+dr_hwerr|Donanım hatası|Hardware error
+dr_hwerr_no|Windows son 30 günde {0} kez ciddi donanım hatası kaydetti. Varsa hız aşırtmayı kapat, sonra dayanıklılık testini çalıştır.|Windows recorded {0} serious hardware errors in the last 30 days. Turn off any overclock, then run the stress tests.
+cr_head|Çökmeler ve ani kapanmalar|Crashes and sudden shutdowns
+cr_head_s|Son 60 günün Windows kayıtlarından. Yazanlar olası sebeplerdir, kesin teşhis değildir. Ani kapanmalarda saat, bilgisayarın yeniden açıldığı andır.|From the Windows logs of the last 60 days. These are likely causes, not a certain diagnosis. For sudden shutdowns the time is when the PC started again.
+cr_none|Kayıtlı çökme yok.|No crash on record.
+cr_blue|Mavi ekran|Blue screen
+cr_power|Ani kapanma|Sudden shutdown
+cr_button|Güç düğmesiyle kapatılmış|Turned off with the power button
+cr_display|Ekran kartı sürücüsü yeniden başladı|Graphics driver restarted
+cr_hwbad|Ciddi donanım hatası|Serious hardware error
+cr_hwfix|Düzeltilen donanım hatası|Corrected hardware error
+cr_app|{0} {1} kez çöktü|{0} crashed {1} times
+cw_drv|Büyük olasılıkla bir sürücü hata yaptı.|Most likely a driver made a mistake.
+ct_do_drv|Son yüklediğin sürücüyü ya da taktığın aygıtı düşün, sürücüleri güncelle. Tekrarlarsa RAM'i test et.|Think of the last driver or device you installed and update the drivers. If it repeats, test the memory.
+cw_mem|Bellekteki veri bozulmuş. Sebep arızalı RAM, fazla yüksek RAM hızı ya da hatalı bir sürücü olabilir.|Data in memory was damaged. Faulty memory, a memory speed that is too high or a bad driver can cause this.
+ct_do_mem|Dayanıklılık testinden RAM testini çalıştır. Hata çıkarsa BIOS'ta XMP'yi kapatıp yeniden dene.|Run the memory stress test. If it finds errors, turn off XMP in the BIOS and try again.
+cw_gpu|Ekran kartı ya da sürücüsü yanıt vermedi.|The graphics card or its driver stopped responding.
+ct_do_gpu|Ekran kartı sürücüsünü güncelle, hız aşırtma varsa kapat. Tekrarlarsa ekran kartı testini çalıştır.|Update the graphics driver and turn off any overclock. If it repeats, run the graphics card test.
+cw_disk|Windows diskten veri okuyamadı.|Windows could not read data from the disk.
+ct_do_disk|Önemli dosyalarını yedekle, Disk sağlığı sayfasına bak ve disk kablolarını kontrol et.|Back up important files, look at the Disk health page and check the disk cables.
+cw_hw|Donanım hatası. İşlemci voltajı, hız aşırtma, ısınma ya da güç kaynağı sebep olabilir.|A hardware error. CPU voltage, an overclock, heat or the power supply can cause this.
+ct_do_hw|Hız aşırtmayı ve düşük voltaj ayarını kapat, sıcaklıklara bak, işlemci testini çalıştır.|Turn off overclocking and undervolting, watch the temperatures and run the CPU test.
+cw_slow|Bir sürücü ya da aygıt çok uzun süre yanıt vermedi.|A driver or device did not answer for too long.
+ct_do_slow|Yonga seti, SSD ve ağ sürücülerini güncelle. Uykudan uyanırken oluyorsa USB aygıtlarını çıkarıp dene.|Update chipset, SSD and network drivers. If it happens when waking from sleep, try without USB devices.
+cw_sys|Windows'un önemli bir parçası kapandı.|An essential part of Windows stopped.
+ct_do_sys|Windows güncellemelerini yükle, Disk sağlığına bak. Tekrarlarsa Windows onarımı gerekebilir.|Install Windows updates and look at Disk health. If it repeats, Windows may need a repair.
+cw_other|Bu kod için tek bir belirgin sebep yok.|There is no single clear cause for this code.
+ct_do_other|Windows'u ve sürücüleri güncelle. Tekrarlarsa hata kodunu internette ara.|Update Windows and the drivers. If it repeats, search for the code online.
+cw_power|Bilgisayar düzgün kapanmadan enerjisi kesilmiş. Elektrik kesintisi, güç kaynağı, aşırı ısınma ya da donma sonrası kapatma olabilir.|The PC lost power without shutting down. A power cut, the power supply, overheating or switching off after a freeze can cause this.
+ct_do_power|Yük altında oluyorsa sıcaklıklara ve güç kaynağına bak. Elektrik kesildiyse sorun yok.|If it happens under load, check temperatures and the power supply. After a power cut this is normal.
+cw_button|Bilgisayar güç düğmesine basılı tutularak kapatılmış, genelde donduğu için.|The PC was turned off by holding the power button, usually because it froze.
+ct_do_button|Sık donuyorsa RAM ve disk testlerini çalıştır.|If it freezes often, run the memory and disk tests.
+cw_display|Ekran bir an karardı, Windows ekran kartı sürücüsünü yeniden başlattı.|The screen went black for a moment and Windows restarted the graphics driver.
+ct_do_display|Arada bir olması önemsizdir. Sık oluyorsa sürücüyü güncelle ve hız aşırtmayı kapat.|Once in a while is harmless. If it happens often, update the driver and turn off any overclock.
+cw_hwbad|İşlemci, RAM ya da anakart düzeltemediği bir hata bildirdi.|The CPU, memory or board reported an error it could not correct.
+ct_do_hwbad|Hız aşırtmayı kapat, sıcaklıklara bak, dayanıklılık testlerini çalıştır.|Turn off overclocking, watch the temperatures and run the stress tests.
+cw_hwfix|Donanım küçük bir hatayı kendisi düzeltti.|The hardware corrected a small error by itself.
+ct_do_hwfix|Tek tük olması zararsızdır. Her gün çoksa yonga seti sürücüsünü güncelle.|A few are harmless. If there are many every day, update the chipset driver.
+cw_app|Program kendi kendine kapanıyor.|The program keeps closing by itself.
+cw_appself|Hata programın kendi içinde.|The fault is inside the program itself.
+cw_appgpu|Çökme ekran kartı sürücüsünde oluyor.|The crash happens in the graphics driver.
+ct_do_app|Programı güncelle ya da yeniden kur. Oyunsa dosyalarını doğrula.|Update or reinstall the program. For a game, verify its files.
+gl_heat|aşırı ısınma|overheating
+gl_vram|ekran belleği (VRAM)|video memory
+gl_ram|RAM|memory
+gl_gpu|ekran kartı|the graphics card
+gl_cpu|işlemci|the CPU
+gl_cap|FPS sınırı|an FPS cap
+gl_none|yok|none
+gl_share|Oyunun {0} bölümünde sınır: {1}.|Limit for {0} of the game: {1}.
+gd_heat|Parçalar ısındığı için yavaşlıyor. Tozu temizle, fanları kontrol et.|Parts slow down because they are hot. Clean the dust and check the fans.
+gd_vram|Doku kalitesini bir kademe düşür, takılmalar azalır.|Lower the texture quality by one step to reduce stutter.
+gd_ram|Oyundan önce tarayıcı gibi programları kapat ya da RAM ekle.|Close programs such as the browser before playing, or add memory.
+gd_gpu|Bu normaldir, kart tam çalışıyor. Daha çok FPS için çözünürlüğü ya da grafik ayarlarını düşür.|This is normal: the card works fully. Lower resolution or graphics settings for more FPS.
+gd_cpu|Grafik ayarını düşürmek fayda etmez. Arka plandaki programları kapat; gölge, kalabalık ve görüş mesafesini düşür.|Lower graphics will not help. Close background programs and lower shadows, crowds and view distance.
+gd_cap|V-Sync ya da bir FPS sınırı açık, bilgisayarın daha fazlasını yapabilir.|V-Sync or an FPS cap is on; your PC could do more.
+gd_none|Belirgin bir sınır görülmedi.|No clear limit was found.
+og_why|Beni ne yavaşlatıyor|What slows me down
+ov_why|Sınır|Limit
+gr_sub|Oyunu kapatınca raporu burada çıkar. En az 2 dakika oynanmalı ve Khub açık olmalı.|The report appears here when you close a game. Play for at least 2 minutes with Khub running.
+gr_wait|Oyun bekleniyor|Waiting for a game
+gr_now|Şu an izleniyor: {0}|Watching now: {0}
+gr_watch|Oyun raporu|Game reports
+gr_watch_s|Oyunu kendisi tanır, oyun kapanınca rapor çıkarır.|Notices games by itself and makes a report when they close.
+gm_title|Oyun modu|Game mode
+gm_title_s|Oyun açılınca güç planını yükseltir, kapanınca geri alır. Gereksiz programları kapatmayı önerir, kendisi kapatmaz.|Raises the power plan during a game and restores it afterwards. Suggests programs to close, never closes them itself.
+gr_admin|FPS ve takılma sayısı için Windows yönetici izni istiyor. İzinsiz raporda yalnızca sıcaklık ve kullanım olur.|Windows needs administrator rights for FPS and stutters. Without them, reports only have temperatures and load.
+gr_empty|Henüz rapor yok.|No reports yet.
+gr_clear|Raporları sil|Delete reports
+gr_clearask|Bütün oyun raporları silinsin mi?|Delete all game reports?
+gr_ready|{0} raporu hazır|Report for {0} is ready
+gr_short|Ortalama {0} FPS, %1 düşük {1}|Average {0} FPS, 1% low {1}
+gr_avg|Ortalama FPS|Average FPS
+gr_low|%1 düşük|1% low
+gr_stut|Takılma|Stutters
+gr_gpu|Ekran kartı en çok|GPU at most
+gr_cpu|İşlemci en çok|CPU at most
+gr_hours|{0} sa {1} dk|{0} h {1} min
+gr_change|önceki oyuna göre {0} FPS|{0} FPS vs last time
+gr_same|önceki oyunla aynı|same as last time
+gm_on_t|Oyun modu açık|Game mode is on
+gm_close|{0} program kapatılabilir. Görmek için tıkla.|{0} programs can be closed. Click to see them.
+gm_on_h|{0} için güç planı yükseltildi|Power plan raised for {0}
+hy_game|Oyun modu|Game mode
+th_sub|Khub açıkken kaydedilir, yalnızca bu bilgisayarda kalır. 90 gün tutulur.|Recorded while Khub is running and kept only on this PC, for 90 days.
+th_day|24 saat|24 hours
+th_week|7 gün|7 days
+th_month|30 gün|30 days
+th_max|en yüksek {0}|highest {0}
+th_cpu|İşlemci ortalaması|CPU average
+th_gpu|Ekran kartı ortalaması|GPU average
+th_empty|Bu aralıkta kayıt yok. Khub açık kaldıkça grafik dolacak.|Nothing recorded in this range. The graph fills while Khub is running.
+th_trend|Zamanla ısınıyor mu?|Is it getting warmer?
+th_warmer|{0} aynı yükte {1} °C daha sıcak çalışıyor (önce {2} °C, şimdi {3} °C).|{0} runs {1} °C hotter at the same load (was {2} °C, now {3} °C).
+th_dust|Sebep genelde toz ya da kurumuş termal macundur.|The usual cause is dust or dried thermal paste.
+th_same|Hayır. Son hafta, önceki haftalardan belirgin şekilde sıcak değil.|No. The last week is not clearly hotter than the weeks before.
+th_wait|Karşılaştırmak için en az iki haftalık kayıt gerekiyor.|At least two weeks of records are needed to compare.
+th_keep|Geçmişin eksiksiz olması için Ayarlar'dan "Windows ile başlat" ve "Kapatınca çalışmaya devam et" seçeneklerini aç.|For a complete history, turn on "Start with Windows" and "Keep running when closed" in Settings.
+tt_title|Saat yanında sıcaklık|Temperature next to the clock
+tt_sub|Khub açıkken derece görev çubuğunda görünür. Görünmüyorsa ^ simgesinin içinden dışarı sürükle.|Shows the degrees in the taskbar while Khub is running. If hidden, drag it out of the ^ menu.
+tt_off|Kapalı|Off
+tt_gpu|Ekran kartı|Graphics card
+tt_cpu|İşlemci|CPU
+on_w_heat|ısınma|heat
+on_w_vram|VRAM|VRAM
+on_w_ram|RAM|RAM
+on_w_gpu|GPU|GPU
+on_w_cpu|CPU|CPU
+on_w_cap|FPS sınırı|FPS cap
+cr_dates|son: {0}|latest: {0}
+cr_off|Kapanma yarıda kalmış|Shutdown was cut off
+cw_off|Bilgisayar kapanırken ya da uykudayken elektriği kesilmiş. Bu bir çökme değil.|Power was cut while the PC was shutting down or asleep. This is not a crash.
+ct_do_off|Kapattıktan sonra ışıklar sönene kadar prizi ya da güç kaynağının düğmesini kapatma. Prize dokunmuyorsan bilgisayar kapanırken takılıyor olabilir, sürücüleri güncelle.|After shutting down, wait until the lights are off before switching off the socket or power supply. If you do not touch them, the PC may hang while shutting down; update the drivers.
+dr_off|Kapanma yarıda kalıyor|Shutdown gets cut off
+dr_off_no|Son 30 günde {0} kez bilgisayar kapanmasını bitirmeden elektriği kesilmiş. Prizi erken kapatıyorsan birkaç saniye bekle, yoksa dosyalar bozulabilir.|{0} times in the last 30 days, power was cut before the PC finished shutting down. If you switch off the socket early, wait a few seconds, or files may be damaged.
