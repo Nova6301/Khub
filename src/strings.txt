@@ -817,3 +817,9 @@ ck_temp|Sıcaklıklar|Temperatures
 ck_temp_s|İşlemci, ekran kartı ve diskin kendi sensörlerinden okunur. Sensörlerin kendi hata payı vardır.|Read from the sensors of the CPU, graphics card and disk. Sensors have a margin of error of their own.
 ck_load|Kullanım ve hız|Load and clock
 ck_load_s|Windows sayaçlarından ve ekran kartı sürücüsünden okunur. BIOS bu değerleri Windows açıkken vermez.|Read from Windows counters and the graphics driver. The BIOS does not give these while Windows is running.
+sn_vrm|VRM sıcaklığı|VRM temperature
+nx_g_vrm|Kartın güç devresi|Power circuit of the card
+ck_two_ok|{2} {0} °C, {3} {1} °C · uyumlu|{2} {0} °C, {3} {1} °C · consistent
+ck_two_no|FARKLI: {2} {0} °C, {3} {1} °C|DIFFERENT: {2} {0} °C, {3} {1} °C
+ck_drv|Sürücü|Driver
+ck_whole|İşlemci geneli|Whole CPU

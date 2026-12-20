@@ -111,7 +111,7 @@ The F-key hotkeys can be changed in the app.
 - The overlay needs administrator rights to read FPS and works in windowed and borderless games. It may not be visible in exclusive full screen.
 - Stress tests heat up the PC and can crash an unstable or overclocked one. Save your work first. The load is somewhat lighter than tools that use AVX.
 - CPU temperature is optional and off until you agree, in the installer or in the app. It uses [PawnIO](https://pawnio.eu/), a signed open source driver that comes inside Khub, so nothing is downloaded. Reading needs administrator rights, and Khub only reads. Reading on AMD processors is not tested yet.
-- AMD sensors are tested on a Radeon RX 6000 card. Its driver does not give the video memory temperature; Khub shows it only on cards whose driver does. NVIDIA sensors are supported but not tested yet.
+- AMD sensors are tested on a Radeon RX 6750 XT, including video memory and VRM temperature. Khub shows a temperature only if the driver gives it. NVIDIA sensors are supported but not tested yet.
 - Boosting needs a spare audio output, such as a monitor with audio or a virtual device.
 - To use the macro or auto clicker in a window that runs as administrator, run Khub as administrator too.
 - Many online games forbid macros and auto clickers.

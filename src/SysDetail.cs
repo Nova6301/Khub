@@ -184,6 +184,8 @@ namespace Khub
             long q1 = b.Cache(3), q2 = Proof.Cache(3); if (q1 > 0 && q2 > 0) row("r_cache", Mem(q1), Mem(q2), q1 == q2);
             long m1 = b.Modules().Sum(x => x.Size); Native.MemStatus m = new Native.MemStatus(); m.len = (uint)Marshal.SizeOf(m); Native.GlobalMemoryStatusEx(ref m); if (m1 > 0) row("r_total", string.Format(L.T("ck_ram"), Mem(m1), Mem((long)m.total)), Mem((long)m.total), (long)m.total <= m1 && m.total > m1 * 0.8);
             string name; double timed = 0, counted = 0, mhz = BaseMhz(out name); for (int i = 0; i < 3 && (i == 0 || Math.Abs(timed - counted) / timed >= 0.04); i++) Proof.Clock(mhz, out timed, out counted); /* the clock changes all the time, so one miss is not a difference */ if (timed > 0 && counted > 0) Add(l, "ck_clock", string.Format(L.T(Math.Abs(timed - counted) / timed < 0.04 ? "ck_clock_ok" : "ck_clock_no"), counted.ToString("N0"), timed.ToString("N0")));
+            double g1 = SensorHub.GpuTempOnly(); List<double> g2 = WinGpu.Temps(); if (g1 > 0 && g2.Count > 0) { double near = g2.OrderBy(x => Math.Abs(x - g1)).First(); Add(l, "nn_g_temp", string.Format(L.T(Math.Abs(near - g1) <= 3 ? "ck_two_ok" : "ck_two_no"), g1.ToString("0"), near.ToString("0"), L.T("ck_drv"), "Windows")); }
+            List<double> ct = CpuTemp.Read(), each = ct.Skip(1).Where(x => !double.IsNaN(x)).ToList(); if (ct.Count > 0 && each.Count > 0) Add(l, "nn_c_temp", string.Format(L.T(ct[0] >= each.Max() - 5 && ct[0] <= each.Max() + 20 ? "ck_two_ok" : "ck_two_no"), ct[0].ToString("0"), each.Max().ToString("0"), L.T("ck_whole"), L.T("sn_hotcore").ToLower()));
             Add(l, "ck_temp", L.T("ck_temp_s")); Add(l, "ck_load", L.T("ck_load_s"));
         }
         static void DiskRows(List<Row> l)

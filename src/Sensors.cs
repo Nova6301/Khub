@@ -80,7 +80,7 @@ namespace Khub
         public static double CpuTempC, CpuLoad, CpuWatts, CpuMhz, GpuTemp, GpuHot, GpuLoad, GpuWatts, RamLoad, GpuMhz, GpuMemMhz, GpuMemTemp, GpuFan, CpuCoreC, VramUsed, VramTotal = -1; public static bool GpuFanPercent;
         /// Group name to its kind: c processor, g graphics, m memory, d disk, n network
         internal static readonly Dictionary<string, string> Kinds = new Dictionary<string, string>(); static readonly HashSet<string> netSeen = new HashSet<string>();
-        static readonly string[] noted = { "c_load", "c_clock", "c_pkg", "c_corew", "c_temp", "c_hotcore", "c_limit", "g_load", "g_temp", "g_hot", "g_memtemp", "g_clock", "g_memclock", "g_power", "g_volt", "g_fan", "g_vram", "g_vrampct", "m_load", "m_used", "m_free", "m_commit", "d_active", "d_read", "d_write", "d_temp", "n_down", "n_up" };
+        static readonly string[] noted = { "c_load", "c_clock", "c_pkg", "c_corew", "c_temp", "c_hotcore", "c_limit", "g_load", "g_temp", "g_hot", "g_memtemp", "g_vrm", "g_clock", "g_memclock", "g_power", "g_volt", "g_fan", "g_vram", "g_vrampct", "m_load", "m_used", "m_free", "m_commit", "d_active", "d_read", "d_write", "d_temp", "n_down", "n_up" };
         public static string Note(string group, string name) { string id = IdOf(group, name); return id == null ? null : L.T("nx_" + id); }
         public static string IdOf(string group, string name)
         {
@@ -177,7 +177,7 @@ namespace Khub
                 add(L.T("ram"), L.T("sn_load"), "%", RamLoad); add(L.T("ram"), L.T("sn_used"), "B", m.total - m.avail); add(L.T("ram"), L.T("sn_free"), "B", m.avail); add(L.T("ram"), L.T("sn_commit"), "B", m.totalPage - m.availPage);
 
                 GpuTemp = GpuHot = GpuWatts = GpuMemTemp = GpuMhz = 0; GpuLoad = double.NaN; string g0 = GpuName(); Kind(g0, "g");
-                if (!Adl.Read(g0, add) && !Nvml.Read(g0, add)) GpuLoad = double.NaN;
+                if (!Adl.Read(g0, add) && !Nvml.Read(g0, add)) { GpuLoad = double.NaN; List<double> own = WinGpu.Temps(); if (own.Count > 0) { GpuTemp = own.Max(); add(g0, L.T("r_temp"), "°C", GpuTemp); } }
                 if (double.IsNaN(GpuLoad)) { GpuLoad = Speed.GpuLoad(); add(g0, L.T("sn_load"), "%", GpuLoad); }
                 ReadVram(g0); if (VramUsed > 0) { if (VramTotal > 0) add(g0, L.T("sn_vrampct"), "%", Math.Min(100, 100 * VramUsed / VramTotal)); add(g0, L.T("sn_vram"), "B", VramUsed); }
 
@@ -207,6 +207,36 @@ namespace Khub
         }
     }
 
+    /// Graphics card temperature as Windows itself gets it from the driver model (also shown in Task Manager)
+    internal static class WinGpu
+    {
+        [StructLayout(LayoutKind.Sequential)] struct Adapter { public uint Handle, Low; public int High; public uint Sources; public int Move; }
+        [StructLayout(LayoutKind.Sequential)] struct Enum_ { public uint Count; public IntPtr List; }
+        [StructLayout(LayoutKind.Sequential)] struct Query { public uint Handle; public int Type; public IntPtr Data; public uint Size; }
+        [StructLayout(LayoutKind.Sequential)] struct Close_ { public uint Handle; }
+        [DllImport("gdi32.dll")] static extern int D3DKMTEnumAdapters2(ref Enum_ e);
+        [DllImport("gdi32.dll")] static extern int D3DKMTQueryAdapterInfo(ref Query q);
+        [DllImport("gdi32.dll")] static extern int D3DKMTCloseAdapter(ref Close_ c);
+        /// One value per adapter that reports a temperature
+        public static List<double> Temps()
+        {
+            List<double> r = new List<double>(); IntPtr list = IntPtr.Zero, data = IntPtr.Zero;
+            try
+            {
+                Enum_ e = new Enum_(); if (D3DKMTEnumAdapters2(ref e) != 0 || e.Count == 0) return r; int size = Marshal.SizeOf(typeof(Adapter)); list = e.List = Marshal.AllocHGlobal((int)e.Count * size); data = Marshal.AllocHGlobal(64); if (D3DKMTEnumAdapters2(ref e) != 0) return r;
+                for (int i = 0; i < e.Count; i++)
+                {
+                    Adapter a = (Adapter)Marshal.PtrToStructure(IntPtr.Add(list, i * size), typeof(Adapter)); for (int k = 0; k < 64; k += 4) Marshal.WriteInt32(data, k, 0);
+                    Query q = new Query { Handle = a.Handle, Type = 62, Data = data, Size = 64 }; if (D3DKMTQueryAdapterInfo(ref q) == 0) { double t = Marshal.ReadInt32(data, 56) / 10.0; if (t > 0 && t < 130) r.Add(t); } // tenths of a degree
+                    Close_ c = new Close_ { Handle = a.Handle }; D3DKMTCloseAdapter(ref c);
+                }
+            }
+            catch (EntryPointNotFoundException) { }
+            finally { if (list != IntPtr.Zero) Marshal.FreeHGlobal(list); if (data != IntPtr.Zero) Marshal.FreeHGlobal(data); }
+            return r;
+        }
+    }
+
     /// AMD: sensor log of the installed graphics driver.
     internal static class Adl
     {
@@ -214,7 +244,32 @@ namespace Khub
         [DllImport("atiadlxx.dll")] static extern int ADL2_Main_Control_Create(Malloc m, int connected, out IntPtr ctx);
         [DllImport("atiadlxx.dll")] static extern int ADL2_Adapter_NumberOfAdapters_Get(IntPtr ctx, out int n);
         [DllImport("atiadlxx.dll")] static extern int ADL2_New_QueryPMLogData_Get(IntPtr ctx, int adapter, int[] data);
+        [DllImport("atiadlxx.dll")] static extern int ADL2_Device_PMLog_Device_Create(IntPtr ctx, int adapter, out uint dev);
+        [DllImport("atiadlxx.dll")] static extern int ADL2_Adapter_PMLog_Start(IntPtr ctx, int adapter, byte[] input, byte[] output, uint dev);
+        [DllImport("atiadlxx.dll")] static extern int ADL2_Adapter_PMLog_Stop(IntPtr ctx, int adapter, uint dev);
         static IntPtr ctx; static int adapter = -1; static bool off;
+        static IntPtr log; static uint logDev; static int logTries; static long logStamp; static DateTime logSeen;
+        /// Some cards, such as the RX 6750 XT, leave video memory and VRM temperature out of the normal query, but the driver does write them to its running log.
+        /// Returns NaN unless the log is alive and the value is a possible temperature.
+        static double Logged(int slot)
+        {
+            try
+            {
+                if (log != IntPtr.Zero)
+                {
+                    long now = Marshal.ReadInt64(log, 8); if (now != logStamp) { logStamp = now; logSeen = DateTime.UtcNow; }
+                    if ((DateTime.UtcNow - logSeen).TotalSeconds > 6) { ADL2_Adapter_PMLog_Stop(ctx, adapter, logDev); log = IntPtr.Zero; } // an old value is worse than none
+                }
+                if (log == IntPtr.Zero)
+                {
+                    if (logTries >= 3) return double.NaN; logTries++; if (logDev == 0 && ADL2_Device_PMLog_Device_Create(ctx, adapter, out logDev) != 0) { logTries = 3; return double.NaN; }
+                    byte[] i = new byte[640], o = new byte[256]; BitConverter.GetBytes((ushort)9).CopyTo(i, 0); BitConverter.GetBytes((ushort)10).CopyTo(i, 2); BitConverter.GetBytes(500u).CopyTo(i, 512); // sensors, then milliseconds between samples
+                    if (ADL2_Adapter_PMLog_Start(ctx, adapter, i, o, logDev) != 0) return double.NaN; log = new IntPtr(BitConverter.ToInt64(o, 0)); logSeen = DateTime.UtcNow; return double.NaN;
+                }
+                if (Marshal.ReadInt32(log, 16 + slot * 8) != 9 + slot) return double.NaN; int v = Marshal.ReadInt32(log, 20 + slot * 8); return v > 0 && v < 130 ? v : double.NaN;
+            }
+            catch (EntryPointNotFoundException) { logTries = 3; return double.NaN; }
+        }
 
         public static bool Read(string g, Action<string, string, string, double> add)
         {
@@ -230,8 +285,8 @@ namespace Khub
                 }
                 Array.Clear(d, 0, d.Length); if (ADL2_New_QueryPMLogData_Get(ctx, adapter, d) != 0) return false;
                 Func<int, double> v = id => d[1 + id * 2] != 0 ? d[2 + id * 2] : double.NaN;
-                SensorHub.GpuTemp = v(8); SensorHub.GpuHot = double.IsNaN(v(27)) ? 0 : v(27); SensorHub.GpuLoad = v(19); SensorHub.GpuWatts = double.IsNaN(v(23)) ? 0 : v(23); SensorHub.GpuMhz = v(1); SensorHub.GpuMemMhz = v(2); SensorHub.GpuMemTemp = v(9); SensorHub.GpuFan = v(14); SensorHub.GpuFanPercent = false;
-                add(g, L.T("sn_load"), "%", v(19)); add(g, L.T("r_temp"), "°C", v(8)); add(g, L.T("sn_hot"), "°C", v(27)); add(g, L.T("sn_memtemp"), "°C", v(9)); add(g, L.T("sn_clock"), "MHz", v(1)); add(g, L.T("sn_memclock"), "MHz", v(2));
+                SensorHub.GpuTemp = v(8); SensorHub.GpuHot = double.IsNaN(v(27)) ? 0 : v(27); SensorHub.GpuLoad = v(19); SensorHub.GpuWatts = double.IsNaN(v(23)) ? 0 : v(23); SensorHub.GpuMhz = v(1); SensorHub.GpuMemMhz = v(2); double memT = v(9), vrmT = v(10); if (double.IsNaN(memT) || memT <= 0) memT = Logged(0); if (double.IsNaN(vrmT) || vrmT <= 0) vrmT = Logged(1); SensorHub.GpuMemTemp = memT; SensorHub.GpuFan = v(14); SensorHub.GpuFanPercent = false;
+                add(g, L.T("sn_load"), "%", v(19)); add(g, L.T("r_temp"), "°C", v(8)); add(g, L.T("sn_hot"), "°C", v(27)); add(g, L.T("sn_memtemp"), "°C", memT); add(g, L.T("sn_vrm"), "°C", vrmT); add(g, L.T("sn_clock"), "MHz", v(1)); add(g, L.T("sn_memclock"), "MHz", v(2));
                 add(g, L.T("sn_power"), "W", v(23)); add(g, L.T("sn_volt"), "V", v(21) / 1000); add(g, L.T("sn_fan"), "RPM", v(14)); add(g, L.T("sn_fan"), "%", double.NaN);
                 return true;
             }
