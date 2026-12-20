@@ -39,7 +39,7 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **Apps:** programs, games and Store apps with icon, location, drive and size; sort, filter by drive and uninstall
 
 ### 🖥️ System
-- **System info:** the essentials on top, every detail below, with search
+- **System info:** the essentials on top, every detail below, with search. Board, BIOS, memory and processor are read straight from the BIOS table, each section names its source, and an accuracy check compares them with a second source
 - **Disk health:** health percentage calculated from SMART data, temperature, wear and bad sectors
 - **Drivers:** search and install driver updates from the official Windows Update catalog
 

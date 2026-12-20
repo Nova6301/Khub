@@ -16,6 +16,8 @@ namespace Khub
     public class Section : Notify
     {
         public string Title { get; set; }
+        /// Where the values come from
+        public string Source { get; set; }
         public List<Row> All = new List<Row>();
         List<Row> shown; bool open;
         public List<Row> Rows { get { return shown ?? All; } }
@@ -43,24 +45,27 @@ namespace Khub
         const string Nt = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
 
         static string Date(string wmi) { try { return ManagementDateTimeConverter.ToDateTime(wmi).ToString("dd.MM.yyyy"); } catch { return ""; } }
+        /// A plain date without a time zone: converting it could move it by a day
+        static string Day(string wmi) { DateTime d; return wmi.Length >= 8 && DateTime.TryParseExact(wmi.Substring(0, 8), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) ? d.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : ""; }
         static string DateTimeOf(string wmi) { try { return ManagementDateTimeConverter.ToDateTime(wmi).ToString("dd.MM.yyyy HH:mm"); } catch { return ""; } }
         static string Join(params string[] a) { return string.Join(" · ", a.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim())); }
         static void Raw(List<Row> l, string k, string v) { if (!string.IsNullOrWhiteSpace(v)) l.Add(new Row { Key = k.Trim(), Value = v.Trim() }); }
         static string YesNo(bool b) { return L.T(b ? "yes" : "no"); }
         static string Mem(long b) { return b > 0 ? Util.Size(b) : ""; }
-        static string MemType(long t) { return t == 34 || t == 35 ? "DDR5" : t == 26 || t == 30 ? "DDR4" : t == 24 ? "DDR3" : ""; }
+        static string MemType(long t) { return Bios.MemType(t); }
 
         static List<Section> Build(params KeyValuePair<string, Action<List<Row>>>[] parts)
         {
             Task<Section>[] t = parts.Select(p => Task.Run(() =>
             {
-                Section s = new Section { Title = L.T(p.Key) };
+                Section s = new Section { Title = L.T(p.Key), Source = SourceOf(p.Key) };
                 try { p.Value(s.All); } catch { } // one unreadable section must not block the rest
                 return s;
             })).ToArray();
             Task.WaitAll(t);
             return t.Select(x => x.Result).Where(s => s.All.Count > 0).ToList();
         }
+        static string SourceOf(string key) { string s = key == "s_board" || key == "s_ram" || key == "s_cpu" ? Bios.Read() == null ? "src_win" : key == "s_cpu" ? "src_cpu" : "src_bios" : key == "s_gpu" ? "src_drv" : key == "s_disk" ? "src_disk" : key == "s_check" ? null : "src_win"; return s == null ? "" : L.T(s); }
         static KeyValuePair<string, Action<List<Row>>> P(string k, Action<List<Row>> a) { return new KeyValuePair<string, Action<List<Row>>>(k, a); }
 
         /// Sections that read quickly
@@ -73,13 +78,13 @@ namespace Khub
         /// Slow sections with long lists
         public static List<Section> Slow()
         {
-            return Build(P("s_dev", Devices), P("s_print", l => { foreach (ManagementObject o in Q("SELECT Name,DriverName,Default FROM Win32_Printer")) Raw(l, S(o, "Name"), Join(S(o, "DriverName"), S(o, "Default") == "True" ? L.T("def") : "")); }),
+            return Build(P("s_check", Checks), P("s_dev", Devices), P("s_print", l => { foreach (ManagementObject o in Q("SELECT Name,DriverName,Default FROM Win32_Printer")) Raw(l, S(o, "Name"), Join(S(o, "DriverName"), S(o, "Default") == "True" ? L.T("def") : "")); }),
                 P("s_start", l => { foreach (ManagementObject o in Q("SELECT Name,Command FROM Win32_StartupCommand").OrderBy(x => S(x, "Name"))) Raw(l, S(o, "Name"), S(o, "Command")); }),
                 P("s_upd", l => { foreach (ManagementObject o in Q("SELECT HotFixID,Description,InstalledOn FROM Win32_QuickFixEngineering")) Raw(l, S(o, "HotFixID"), Join(S(o, "Description"), S(o, "InstalledOn"))); }),
                 P("s_drv", l =>
                 {
                     foreach (ManagementObject o in Q("SELECT DeviceName,DriverVersion,DriverDate,DriverProviderName FROM Win32_PnPSignedDriver WHERE DeviceName IS NOT NULL").OrderBy(x => S(x, "DeviceName")))
-                        Raw(l, S(o, "DeviceName"), Join(S(o, "DriverVersion"), Date(S(o, "DriverDate")), S(o, "DriverProviderName")));
+                        Raw(l, S(o, "DeviceName"), Join(S(o, "DriverVersion"), Day(S(o, "DriverDate")), S(o, "DriverProviderName")));
                 }),
                 P("s_svc", l => { foreach (ManagementObject o in Q("SELECT DisplayName,StartMode,PathName FROM Win32_Service WHERE State='Running'").OrderBy(x => S(x, "DisplayName"))) Raw(l, S(o, "DisplayName"), Join(S(o, "StartMode"), S(o, "PathName"))); }));
         }
@@ -117,10 +122,10 @@ namespace Khub
         {
             foreach (ManagementObject o in Q("SELECT * FROM Win32_Processor"))
             {
-                Add(l, "r_model", S(o, "Name")); Add(l, "r_maker", S(o, "Manufacturer")); Add(l, "r_socket", S(o, "SocketDesignation"));
+                Add(l, "r_model", S(o, "Name")); Add(l, "r_maker", S(o, "Manufacturer")); Bios sb = Bios.Read(); string sock = sb == null || sb.Cpu == null ? "" : Bios.Socket(sb.Cpu.Byte(25)); Add(l, "r_socket", sock != "" ? sock : Bios.Real(S(o, "SocketDesignation")));
                 Add(l, "r_cores", S(o, "NumberOfCores") + " / " + S(o, "NumberOfLogicalProcessors"));
                 Add(l, "r_clock", (N(o, "MaxClockSpeed") / 1000.0).ToString("0.00") + " GHz");
-                Add(l, "r_l2", Mem(N(o, "L2CacheSize") * 1024)); Add(l, "r_cache", Mem(N(o, "L3CacheSize") * 1024));
+                Bios b = Bios.Read(); Add(l, "r_l2", Mem(b != null && b.Cache(2) > 0 ? b.Cache(2) : N(o, "L2CacheSize") * 1024)); Add(l, "r_cache", Mem(b != null && b.Cache(3) > 0 ? b.Cache(3) : N(o, "L3CacheSize") * 1024));
                 Add(l, "r_cpuid", S(o, "Description")); Add(l, "r_ucode", S(o, "ProcessorId"));
                 bool hyper = Q("SELECT HypervisorPresent FROM Win32_ComputerSystem").Any(c => S(c, "HypervisorPresent") == "True");
                 Add(l, "r_virt", YesNo(hyper || S(o, "VirtualizationFirmwareEnabled") == "True"));
@@ -131,13 +136,21 @@ namespace Khub
             foreach (ManagementObject o in Q("SELECT * FROM Win32_VideoController").OrderByDescending(x => Vram(S(x, "Name"))))
             {
                 Add(l, "r_model", S(o, "Name")); Add(l, "r_vram", Mem(Vram(S(o, "Name")))); Add(l, "r_maker", S(o, "AdapterCompatibility"));
-                Add(l, "r_driver", Join(S(o, "DriverVersion"), Date(S(o, "DriverDate"))));
+                Add(l, "r_driver", Join(S(o, "DriverVersion"), Day(S(o, "DriverDate"))));
                 if (N(o, "CurrentHorizontalResolution") > 0)
                     Add(l, "r_screen", S(o, "CurrentHorizontalResolution") + " × " + S(o, "CurrentVerticalResolution") + " · " + S(o, "CurrentRefreshRate") + " Hz · " + S(o, "CurrentBitsPerPixel") + " bit");
             }
         }
         static void Ram(List<Row> l)
         {
+            Bios b = Bios.Read(); List<Bios.Module> mods = b == null ? new List<Bios.Module>() : b.Modules();
+            if (mods.Count > 0)
+            {
+                Add(l, "r_total", Mem(mods.Sum(x => x.Size)) + " " + mods[0].Type); if (b.Slots > 0) Add(l, "r_slots", mods.Count + " / " + b.Slots); Add(l, "r_maxram", Mem(b.MaxMemory));
+                foreach (Bios.Module x in mods) Raw(l, x.Slot == "" ? L.T("ram") : x.Slot, Join(Mem(x.Size) + " " + x.Type, x.Speed > 0 ? x.Speed + " MT/s" + (x.Rated > 0 && x.Rated != x.Speed ? " (" + string.Format(L.T("r_rated"), x.Rated) + ")" : "") : "", x.Volts > 0 ? x.Volts.ToString("0.00") + " V" : "", x.Ranks > 0 ? string.Format(L.T("r_rank"), x.Ranks) : "", (x.Maker + " " + x.Part).Trim()));
+                foreach (ManagementObject o in Q("SELECT Name,AllocatedBaseSize,CurrentUsage FROM Win32_PageFileUsage")) Add(l, "r_page", S(o, "Name") + " · " + Mem(N(o, "AllocatedBaseSize") << 20));
+                return;
+            }
             List<ManagementObject> m = Q("SELECT * FROM Win32_PhysicalMemory").ToList();
             Add(l, "r_total", Mem(m.Sum(o => Math.Max(0, N(o, "Capacity")))));
             foreach (ManagementObject o in Q("SELECT MemoryDevices,MaxCapacityEx FROM Win32_PhysicalMemoryArray"))
@@ -153,13 +166,25 @@ namespace Khub
         }
         static void Board(List<Row> l)
         {
-            foreach (ManagementObject o in Q("SELECT Manufacturer,Model FROM Win32_ComputerSystem")) Add(l, "r_pcmodel", S(o, "Manufacturer") + " " + S(o, "Model"));
-            foreach (ManagementObject o in Q("SELECT Manufacturer,Product,Version,SerialNumber FROM Win32_BaseBoard"))
-            { Add(l, "r_model", S(o, "Manufacturer") + " " + S(o, "Product")); Add(l, "r_rev", S(o, "Version")); Add(l, "r_serial", S(o, "SerialNumber")); }
-            foreach (ManagementObject o in Q("SELECT Manufacturer,SMBIOSBIOSVersion,ReleaseDate FROM Win32_BIOS"))
-                Add(l, "r_bios", Join(S(o, "Manufacturer"), S(o, "SMBIOSBIOSVersion"), Date(S(o, "ReleaseDate"))));
+            Bios b = Bios.Read(); Bios.Entry pc = b == null ? null : b.First(1), mb = b == null ? null : b.First(2), fw = b == null ? null : b.First(0);
+            if (pc != null) Add(l, "r_pcmodel", pc.Str(4) + " " + pc.Str(5)); else foreach (ManagementObject o in Q("SELECT Manufacturer,Model FROM Win32_ComputerSystem")) Add(l, "r_pcmodel", S(o, "Manufacturer") + " " + S(o, "Model"));
+            if (mb != null) { Add(l, "r_model", mb.Str(4) + " " + mb.Str(5)); Add(l, "r_rev", mb.Str(6)); Add(l, "r_serial", mb.Str(7)); }
+            else foreach (ManagementObject o in Q("SELECT Manufacturer,Product,Version,SerialNumber FROM Win32_BaseBoard")) { Add(l, "r_model", S(o, "Manufacturer") + " " + S(o, "Product")); Add(l, "r_rev", Bios.Real(S(o, "Version"))); Add(l, "r_serial", Bios.Real(S(o, "SerialNumber"))); }
+            if (fw != null) Add(l, "r_bios", Join(fw.Str(4), fw.Str(5), b.Date)); else foreach (ManagementObject o in Q("SELECT Manufacturer,SMBIOSBIOSVersion,ReleaseDate FROM Win32_BIOS")) Add(l, "r_bios", Join(S(o, "Manufacturer"), S(o, "SMBIOSBIOSVersion"), Day(S(o, "ReleaseDate"))));
             Add(l, "r_fwtype", BootType());
             string sb = Reg(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled"); if (sb != "") Add(l, "r_secure", YesNo(sb == "1"));
+        }
+        /// Compares the BIOS with what the processor and Windows say on their own. A difference is shown, never hidden.
+        internal static void Checks(List<Row> l)
+        {
+            Bios b = Bios.Read(); if (b == null) { Add(l, "s_board", L.T("ck_nobios")); return; } string same = L.T("ck_same");
+            Action<string, string, string, bool> row = (k, bios, other, ok) => Add(l, k, ok ? bios + " · " + same : string.Format(L.T("ck_diff"), bios, other));
+            string n1 = b.Cpu == null ? "" : b.Cpu.Str(16), n2 = Reg(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString").Trim(); if (n1 != "" && n2 != "") row("r_model", Clean(n1), Clean(n2), n1 == n2);
+            int c1 = b.CpuCount(35, 42), c2 = Proof.Cores(), t1 = b.CpuCount(37, 46), t2 = Environment.ProcessorCount; if (c1 > 0 && c2 > 0 && t2 <= 64) row("r_cores", c1 + " / " + t1, c2 + " / " + t2, c1 == c2 && t1 == t2);
+            long q1 = b.Cache(3), q2 = Proof.Cache(3); if (q1 > 0 && q2 > 0) row("r_cache", Mem(q1), Mem(q2), q1 == q2);
+            long m1 = b.Modules().Sum(x => x.Size); Native.MemStatus m = new Native.MemStatus(); m.len = (uint)Marshal.SizeOf(m); Native.GlobalMemoryStatusEx(ref m); if (m1 > 0) row("r_total", string.Format(L.T("ck_ram"), Mem(m1), Mem((long)m.total)), Mem((long)m.total), (long)m.total <= m1 && m.total > m1 * 0.8);
+            string name; double timed = 0, counted = 0, mhz = BaseMhz(out name); for (int i = 0; i < 3 && (i == 0 || Math.Abs(timed - counted) / timed >= 0.04); i++) Proof.Clock(mhz, out timed, out counted); /* the clock changes all the time, so one miss is not a difference */ if (timed > 0 && counted > 0) Add(l, "ck_clock", string.Format(L.T(Math.Abs(timed - counted) / timed < 0.04 ? "ck_clock_ok" : "ck_clock_no"), counted.ToString("N0"), timed.ToString("N0")));
+            Add(l, "ck_temp", L.T("ck_temp_s")); Add(l, "ck_load", L.T("ck_load_s"));
         }
         static void DiskRows(List<Row> l)
         {
@@ -215,8 +240,9 @@ namespace Khub
             if (c != null) r.Add(T("\uE950", "cpu", Clean(S(c, "Name")), string.Format(L.T("sum_cores"), S(c, "NumberOfCores"), S(c, "NumberOfLogicalProcessors"))));
             ManagementObject g = Q("SELECT Name,DriverVersion FROM Win32_VideoController").OrderByDescending(x => Vram(S(x, "Name"))).FirstOrDefault();
             if (g != null) r.Add(T("\uE7F4", "s_gpu", S(g, "Name"), Join(Mem(Vram(S(g, "Name"))), L.T("r_driver") + " " + S(g, "DriverVersion"))));
-            List<ManagementObject> m = Q("SELECT Capacity,ConfiguredClockSpeed,SMBIOSMemoryType FROM Win32_PhysicalMemory").ToList();
-            if (m.Count > 0) r.Add(T("\uE9D9", "ram", (Mem(m.Sum(o => Math.Max(0, N(o, "Capacity")))) + " " + MemType(N(m[0], "SMBIOSMemoryType"))).Trim(), string.Format(L.T("sum_mods"), m.Count, N(m[0], "ConfiguredClockSpeed"))));
+            Bios bt = Bios.Read(); List<Bios.Module> mods = bt == null ? new List<Bios.Module>() : bt.Modules(); List<ManagementObject> m = mods.Count > 0 ? new List<ManagementObject>() : Q("SELECT Capacity,ConfiguredClockSpeed,SMBIOSMemoryType FROM Win32_PhysicalMemory").ToList();
+            if (mods.Count > 0) r.Add(T("\uE9D9", "ram", (Mem(mods.Sum(x => x.Size)) + " " + mods[0].Type).Trim(), string.Format(L.T("sum_mods"), mods.Count, mods[0].Speed)));
+            else if (m.Count > 0) r.Add(T("\uE9D9", "ram", (Mem(m.Sum(o => Math.Max(0, N(o, "Capacity")))) + " " + MemType(N(m[0], "SMBIOSMemoryType"))).Trim(), string.Format(L.T("sum_mods"), m.Count, N(m[0], "ConfiguredClockSpeed"))));
             ManagementObject b = Q("SELECT Manufacturer,Product FROM Win32_BaseBoard").FirstOrDefault(); ManagementObject bi = Q("SELECT SMBIOSBIOSVersion FROM Win32_BIOS").FirstOrDefault();
             if (b != null) r.Add(T("\uE964", "s_board", S(b, "Product"), Join(S(b, "Manufacturer"), bi == null ? "" : "BIOS " + S(bi, "SMBIOSBIOSVersion")) + Line(BootType())));
             List<DiskItem> d = Disks();

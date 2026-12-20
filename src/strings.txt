@@ -798,3 +798,22 @@ nn_n_down|İndirme hızı|Download speed
 nn_n_up|Yükleme hızı|Upload speed
 dl_title|Canlı disk değerleri|Live disk values
 dl_sub|Kullanım, okuma ve yazma hızı, sıcaklık|Activity, read and write speed, temperature
+src_bios|Kaynak: BIOS|Source: BIOS
+src_cpu|Kaynak: BIOS ve işlemcinin kendisi|Source: BIOS and the processor itself
+src_win|Kaynak: Windows|Source: Windows
+src_drv|Kaynak: ekran kartı sürücüsü|Source: graphics driver
+src_disk|Kaynak: diskin kendisi ve Windows|Source: the disk itself and Windows
+r_rated|modül {0} destekler|module supports {0}
+r_rank|{0} rank|{0} rank
+s_check|Doğruluk denetimi|Accuracy check
+ck_same|iki kaynak aynı|both sources agree
+ck_diff|FARKLI: BIOS {0}, ikinci kaynak {1}|DIFFERENT: BIOS {0}, second source {1}
+ck_nobios|BIOS bilgi tablosunu vermiyor, değerler Windows'tan|The BIOS gives no information table, values come from Windows
+ck_ram|{0} takılı, {1} Windows'ta kullanılabilir|{0} installed, {1} usable in Windows
+ck_clock|Hız ölçümü|Clock measurement
+ck_clock_ok|Windows {0} MHz, Khub'ın ölçümü {1} MHz · uyumlu|Windows {0} MHz, measured by Khub {1} MHz · consistent
+ck_clock_no|FARKLI: Windows {0} MHz, Khub'ın ölçümü {1} MHz|DIFFERENT: Windows {0} MHz, measured by Khub {1} MHz
+ck_temp|Sıcaklıklar|Temperatures
+ck_temp_s|İşlemci, ekran kartı ve diskin kendi sensörlerinden okunur. Sensörlerin kendi hata payı vardır.|Read from the sensors of the CPU, graphics card and disk. Sensors have a margin of error of their own.
+ck_load|Kullanım ve hız|Load and clock
+ck_load_s|Windows sayaçlarından ve ekran kartı sürücüsünden okunur. BIOS bu değerleri Windows açıkken vermez.|Read from Windows counters and the graphics driver. The BIOS does not give these while Windows is running.
