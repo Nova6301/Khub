@@ -50,7 +50,7 @@ namespace Khub
             Window.Height = Math.Min(Window.Height, SystemParameters.WorkArea.Height - 10); Window.Width = Math.Min(Window.Width, SystemParameters.WorkArea.Width - 10);
             pages = Enumerable.Range(0, 21).Select(i => F<FrameworkElement>(i == 19 ? "LDup" : "P" + i)).ToArray();
 
-            InitNav();
+            InitNav(); InitMouse();
 
             Txt("AdminText").Visibility = App.Admin ? Visibility.Visible : Visibility.Collapsed;
             Btn("AdminBtn").Visibility = App.Admin ? Visibility.Collapsed : Visibility.Visible;
@@ -83,7 +83,7 @@ namespace Khub
         public void ShowPage(int n)
         {
             for (int i = 0; i < pages.Length; i++) if (i != 19) pages[i].Visibility = i == n ? Visibility.Visible : Visibility.Collapsed;
-            trimAt = tick + 40; // six seconds after the last page change
+            Remember(n); trimAt = tick + 40; // six seconds after the last page change
             Fade(pages[n]); Settings.Set("page", n); if (Demo) return;
             if (n == HomePage) LoadHome(); if (n == 14) LoadScreens();
             if (n == 0 && !cleanLoaded) ScanClean();

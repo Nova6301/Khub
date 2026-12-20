@@ -231,6 +231,13 @@ namespace Khub
             foreach (int p in new int[] { 0, 10, 7, 2, 3, 4, 9, 12, 13, 14, 15, 17, 8, 5, 6, 16 }) { mw.Go(p); if (p == 7) PumpUntil(() => ((ListView)mw.Window.FindName("XList")).ItemsSource != null, 30000); else Pump(p == 2 || p == 3 ? 5000 : 1200); Mem("page " + p); }
             mw.Go(11); Pump(6000); Mem("back on overview"); for (int i = 0; i < 2; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); } Pump(500); Mem("after a full collection"); mw.Window.Close();
         }
+        /// Folding really moves: run with motion on, outside the normal test mode
+        static void FoldMotion()
+        {
+            MainWindow.TestMode = false; Fold f = new Fold { Child = new System.Windows.Controls.Border { Height = 200 } }; StackPanel p = new StackPanel(); p.Children.Add(f); Window w = new Window { Left = -5000, WindowStartupLocation = WindowStartupLocation.Manual, ShowInTaskbar = false, ShowActivated = false, Width = 300, Height = 400, Content = p }; w.Show(); Pump(300);
+            List<double> h = new List<double>(); f.IsOpen = false; for (int i = 0; i < 12; i++) { h.Add(f.ActualHeight); Pump(25); } bool shut = f.ActualHeight == 0 && f.Child.Visibility == Visibility.Collapsed; f.IsOpen = true; Pump(400); w.Close(); MainWindow.TestMode = true;
+            int between = h.Count(x => x > 1 && x < 199); if (SystemParameters.ClientAreaAnimation) Ok(shut && f.ActualHeight == 200 && between >= 2, "folding moves smoothly: " + string.Join(" ", h.Select(x => x.ToString("0")))); else Ok(shut && f.ActualHeight == 200, "folding without motion, as set in Windows");
+        }
         static void TempParts()
         {
             System.Reflection.Assembly a = typeof(CpuTemp).Assembly; using (Stream s = a.GetManifestResourceStream("PawnIO_setup.exe")) using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create()) Ok(s != null && BitConverter.ToString(h.ComputeHash(s)).Replace("-", "") == "1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032", "temperature driver is inside Khub and unchanged");
@@ -288,9 +295,14 @@ namespace Khub
             App.LoadSettings(); L.Lang = 0; if (Environment.GetEnvironmentVariable("KHUB_LIGHT") == "1") Settings.Set("theme", "light"); new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             // Input tests use their own target window, so clicks only land there
             if (shots == null) { MacroTest(); ClickerTest(); return; }
-            Directory.CreateDirectory(shots); MainWindow.TestMode = true; MainWindow mw = Open("11"); Pump(400);
+            Directory.CreateDirectory(shots); FoldMotion(); MainWindow.TestMode = true; MainWindow mw = Open("11"); Pump(400);
             ListBox nv = (ListBox)mw.Window.FindName("Nav"); List<NavFold> folds = Find<NavFold>(nv).Where(f => f.IsVisible).ToList(); List<string> order = nv.Items.Cast<NavItem>().Select(n => n.Group).Distinct().ToList(); Ok(folds.Count == 4 && order[1] == L.T("g_sys") && order[2] == L.T("g_tests") && order.Last() == L.T("g_clean"), "menu: system and tests first, clean and speed last");
-            ListBoxItem test = (ListBoxItem)nv.ItemContainerGenerator.ContainerFromIndex(5); bool was = test.IsVisible; folds[1].IsChecked = false; Pump(200); bool now = test.IsVisible; Shot(mw.Window, shots + @"\menu-folded.png"); mw.Go(13); Pump(200); Ok(was && !now && test.IsVisible && folds[1].IsChecked == true && folds[1].Holds, "menu: groups fold, and unfold for a page opened from elsewhere"); mw.Go(11);
+            Ok(folds[0].IsChecked == true && folds[1].IsChecked == true && folds[2].IsChecked == false && folds[3].IsChecked == false, "menu: tools and clean start folded");
+            ListBoxItem test = (ListBoxItem)nv.ItemContainerGenerator.ContainerFromIndex(5); bool was = test.IsVisible; folds[1].IsChecked = false; Pump(200); bool now = test.IsVisible; Shot(mw.Window, shots + @"\menu-folded.png"); mw.Go(13); Pump(200); Ok(was && !now && test.IsVisible && folds[1].IsChecked == true && folds[1].Holds, "menu: groups fold, and unfold for a page opened from elsewhere");
+            double wide = test.ActualWidth; foreach (NavFold f in folds) f.IsChecked = true; Pump(150); double all4 = test.ActualWidth; foreach (NavFold f in folds) f.IsChecked = f == folds[1]; Pump(150); Ok(wide == all4 && test.ActualWidth == wide, "menu: nothing moves sideways when groups fold (" + wide + ")"); folds[0].IsChecked = true;
+            mw.Go(11); mw.Go(13); mw.Go(6); mw.GoBack(); bool b1 = Shown(mw, 13); mw.GoBack(); bool b2 = Shown(mw, 11); mw.GoForward(); mw.GoForward(); bool b3 = Shown(mw, 6); mw.GoForward(); Ok(b1 && b2 && b3 && Shown(mw, 6), "mouse: back and forward walk through the pages"); mw.Go(13); mw.GoForward(); Ok(Shown(mw, 13), "mouse: opening a page ends forward");
+            mw.Go(6); Pump(200); ScrollViewer rs = MainWindow.Scroller(mw.Window.FindName("KPos") as DependencyObject); mw.Go(17); Pump(300); rs = MainWindow.Scroller(mw.Window.FindName("OGraphs") as DependencyObject); if (rs != null) { mw.StartRoll(rs, new Point(0, 0)); mw.Roll(5); double still = rs.VerticalOffset; for (int i = 0; i < 12; i++) { mw.Roll(120); Pump(20); } double down = rs.VerticalOffset; mw.StopRoll(); mw.Roll(120); Pump(50); Ok(still == 0 && down > 60 && rs.VerticalOffset == down, "mouse: middle button scrolls and stops (" + down.ToString("0") + ")"); } else Ok(false, "mouse: nothing to scroll");
+            mw.Go(11);
             Pump(1500); PumpUntil(() => ((Button)mw.Window.FindName("CScan")).IsEnabled, 25000); Pump(2500); Shot(mw.Window, shots + @"\home.png");
             mw.Go(0); ((ListBox)mw.Window.FindName("CList")).SelectedIndex = 0; Pump(400); Shot(mw.Window, shots + @"\clean.png");
             mw.Go(10); Pump(2500); Shot(mw.Window, shots + @"\speed.png"); ((RadioButton)mw.Window.FindName("QTab2")).IsChecked = true; Pump(400); Shot(mw.Window, shots + @"\startup.png");
@@ -354,6 +366,7 @@ namespace Khub
             for (int i = 0; i < 400; i++) { k.Key(18, true, 1000 + i * 200, "E"); k.Key(18, false, 1060 + i * 200, "E"); } Ok(k.Log.Count == 300, "key history: length is limited"); k.Reset(); Ok(k.Log.Count == 0 && k.Faulty.Count == 0, "key history: clear");
         }
         static IEnumerable<T> Find<T>(DependencyObject d) where T : DependencyObject { for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) { DependencyObject c = VisualTreeHelper.GetChild(d, i); if (c is T) yield return (T)c; foreach (T x in Find<T>(c)) yield return x; } }
+        static bool Shown(MainWindow mw, int page) { return ((FrameworkElement)mw.Window.FindName("P" + page)).Visibility == Visibility.Visible; }
         static MainWindow Open(string page)
         {
             MainWindow mw = new MainWindow(page); mw.Window.Left = -5000; mw.Window.WindowStartupLocation = WindowStartupLocation.Manual; mw.Window.ShowInTaskbar = false; mw.Window.ShowActivated = false; mw.Window.Show(); return mw;

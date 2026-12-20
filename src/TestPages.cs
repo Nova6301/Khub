@@ -66,9 +66,9 @@ namespace Khub
             // The name column, which also holds the explanation, takes the space that is left
             v.SizeChanged += delegate { Txt("NHead0").Width = ((GridView)v.View).Columns[0].Width = Math.Max(250, v.ActualWidth - 366); };
             page.ScrollChanged += delegate { Show_("NHead", v.IsVisible && v.TranslatePoint(new Point(0, 0), page).Y < -4); };
-            Slot.Sensors = F<FrameworkElement>("NThreadCard"); Slot.Stress = F<FrameworkElement>("TCoreCard"); ToggleButton open = F<ToggleButton>("NThreadOpen"); open.Checked += delegate { Show_("NThreadBody", true); }; open.Unchecked += delegate { Show_("NThreadBody", false); tl.SelectedItem = null; };
+            Slot.Sensors = F<FrameworkElement>("NThreadCard"); Slot.Stress = F<FrameworkElement>("TCoreCard"); ToggleButton open = F<ToggleButton>("NThreadOpen"); open.Checked += delegate { F<Fold>("NThreadBody").IsOpen = true; }; open.Unchecked += delegate { F<Fold>("NThreadBody").IsOpen = false; tl.SelectedItem = null; };
             ListCollectionView dl = new ListCollectionView(sensors); dl.Filter = x => SensorHub.IsDisk(((Sensor)x).Group); dl.GroupDescriptions.Add(new PropertyGroupDescription("Group")); F<ItemsControl>("DLive").ItemsSource = dl;
-            ToggleButton dopen = F<ToggleButton>("DLiveOpen"); dopen.Checked += delegate { Show_("DLiveBody", true); }; dopen.Unchecked += delegate { Show_("DLiveBody", false); };
+            ToggleButton dopen = F<ToggleButton>("DLiveOpen"); dopen.Checked += delegate { F<Fold>("DLiveBody").IsOpen = true; }; dopen.Unchecked += delegate { F<Fold>("DLiveBody").IsOpen = false; };
             ShowLive();
             v.SelectionChanged += delegate { DrawGraph(); }; Btn("NReset").Click += delegate { foreach (Sensor s in sensors) s.Reset(); }; Btn("NLog").Click += delegate { ToggleLog(); }; F<Canvas>("NGraph").SizeChanged += delegate { DrawGraph(); }; F<Canvas>("NGraph").MouseMove += (s, e) => { graphX = e.GetPosition((Canvas)s).X; DrawGraph(); }; F<Canvas>("NGraph").MouseLeave += delegate { graphX = -1; Bubble.Hide(); DrawGraph(); };
             // ---- Load tests ----

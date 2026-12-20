@@ -19,8 +19,7 @@ namespace Khub
         public List<Row> All = new List<Row>();
         List<Row> shown; bool open;
         public List<Row> Rows { get { return shown ?? All; } }
-        public bool Open { get { return open; } set { open = value; Raise("Open"); Raise("RowsVis"); Raise("Arrow"); } }
-        public string RowsVis { get { return open ? "Visible" : "Collapsed"; } }
+        public bool Open { get { return open; } set { open = value; Raise("Open"); Raise("Arrow"); } }
         public string Arrow { get { return open ? "\uE70E" : "\uE70D"; } }
         public string Vis { get { return Rows.Count > 0 ? "Visible" : "Collapsed"; } }
         public string CountText { get { return Rows.Count.ToString(); } }

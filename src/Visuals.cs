@@ -88,23 +88,44 @@ namespace Khub
         }
     }
 
+    /// Opens and closes its content with a short motion
+    public class Fold : System.Windows.Controls.Decorator
+    {
+        public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register("IsOpen", typeof(bool), typeof(Fold), new PropertyMetadata(true, (d, e) => ((Fold)d).Move()));
+        public bool IsOpen { get { return (bool)GetValue(IsOpenProperty); } set { SetValue(IsOpenProperty, value); } }
+        static readonly DependencyProperty PartProperty = DependencyProperty.Register("Part", typeof(double), typeof(Fold), new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsMeasure, (d, e) => { UIElement c = ((Fold)d).Child; if (c != null) c.Opacity = (double)e.NewValue; }));
+        double Part { get { return (double)GetValue(PartProperty); } }
+        bool ready;
+        public Fold() { ClipToBounds = true; Loaded += delegate { Dispatcher.BeginInvoke((Action)(() => ready = true), System.Windows.Threading.DispatcherPriority.ContextIdle); }; } // no motion while a page is being built
+        public override UIElement Child { get { return base.Child; } set { base.Child = value; if (value != null && !IsOpen) { value.Opacity = 0; value.Visibility = Visibility.Collapsed; } } }
+        void Move()
+        {
+            double to = IsOpen ? 1 : 0; if (IsOpen && Child != null) Child.Visibility = Visibility.Visible;
+            if (!ready || !IsVisible || MainWindow.TestMode || !SystemParameters.ClientAreaAnimation) { BeginAnimation(PartProperty, null); SetValue(PartProperty, to); Done(); return; }
+            DoubleAnimation a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(IsOpen ? 220 : 180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } }; a.Completed += delegate { Done(); }; BeginAnimation(PartProperty, a);
+        }
+        void Done() { if (!IsOpen && Child != null) Child.Visibility = Visibility.Collapsed; }
+        protected override Size MeasureOverride(Size s) { if (Child == null) return new Size(); Child.Measure(new Size(s.Width, double.PositiveInfinity)); return new Size(Child.DesiredSize.Width, Child.DesiredSize.Height * Part); }
+        protected override Size ArrangeOverride(Size s) { if (Child != null) { double h = Child.DesiredSize.Height; Child.Arrange(new Rect(0, -(1 - Part) * Math.Min(30, h), s.Width, h)); } return s; }
+    }
+
     /// Header of a menu group that folds it; the choice is kept
     public class NavFold : System.Windows.Controls.Primitives.ToggleButton
     {
-        internal static readonly Dictionary<string, string> Keys = new Dictionary<string, string>(); static readonly List<NavFold> all = new List<NavFold>(); static string marked = "";
+        internal static readonly Dictionary<string, string> Keys = new Dictionary<string, string>(); static readonly List<NavFold> all = new List<NavFold>(); static string marked = ""; static bool quiet; bool ready;
         /// The open page is in this group
         public static readonly DependencyProperty HoldsProperty = DependencyProperty.Register("Holds", typeof(bool), typeof(NavFold), new PropertyMetadata(false));
         public bool Holds { get { return (bool)GetValue(HoldsProperty); } set { SetValue(HoldsProperty, value); } }
         string Group { get { System.Windows.Data.CollectionViewGroup g = DataContext as System.Windows.Data.CollectionViewGroup; return g == null ? "" : Convert.ToString(g.Name); } }
-        string Key { get { string k; return Keys.TryGetValue(Group, out k) ? "fold_" + k : null; } }
+        string Key { get { string k; return Keys.TryGetValue(Group, out k) ? "menu_" + k : null; } }
         public NavFold()
         {
-            IsChecked = true; bool ready = false;
-            Loaded += delegate { if (ready) return; all.Add(this); if (Key != null && !MainWindow.TestMode) IsChecked = Settings.Int(Key, 0) == 0; Holds = Group == marked; ready = true; };
-            RoutedEventHandler save = delegate { if (ready && Key != null) { Settings.Set(Key, IsChecked == true ? 0 : 1); if (!MainWindow.TestMode) Settings.Save(); } }; Checked += save; Unchecked += save;
+            IsChecked = true;
+            Loaded += delegate { if (ready) return; all.Add(this); int rare = Key == "menu_g_tools" || Key == "menu_g_clean" ? 1 : 0; /* folded until somebody opens them */ if (Key != null) IsChecked = Group == marked || (MainWindow.TestMode ? rare : Settings.Int(Key, rare)) == 0; Holds = Group == marked; ready = true; };
+            RoutedEventHandler save = delegate { if (ready && !quiet && Key != null) { Settings.Set(Key, IsChecked == true ? 0 : 1); if (!MainWindow.TestMode) Settings.Save(); } }; Checked += save; Unchecked += save;
         }
         /// A page opened from elsewhere unfolds its group
-        internal static void Mark(string group) { marked = group; foreach (NavFold f in all) { f.Holds = f.Group == group; if (f.Holds) f.IsChecked = true; } }
+        internal static void Mark(string group) { marked = group; quiet = true; try { foreach (NavFold f in all) { f.Holds = f.Group == group; if (f.Holds) f.IsChecked = true; } } finally { quiet = false; } }
     }
 
     /// Drawing with the graphics card loads its driver into Khub, about half of all memory. Normal pages look the same without it.
