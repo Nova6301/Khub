@@ -82,7 +82,7 @@ namespace Khub
 
         public static Node Scan(string drive, long used, CancellationToken ct, Action<long, long> progress)
         {
-            long files = 0, bytes = 0;
+            names = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(); long files = 0, bytes = 0;
             Node root = Dir(drive, null, 0, ct, delegate(long n, long b)
             {
                 long f = Interlocked.Add(ref files, n), t = Interlocked.Add(ref bytes, b);
@@ -91,13 +91,16 @@ namespace Khub
             // Folders that need administrator rights cannot be read; show the gap instead of hiding it
             long gap = used - root.Size;
             if (used > 0 && gap > used / 100) { root.Kids.Add(new Node { Name = "unread", Virtual = true, Size = gap, Parent = root }); root.Size += gap; root.Kids.Sort(BySize); }
-            return root;
+            names = null; return root;
         }
+        // The same folder names appear thousands of times; keep each text once
+        static System.Collections.Concurrent.ConcurrentDictionary<string, string> names;
+        static string Once(string s) { System.Collections.Concurrent.ConcurrentDictionary<string, string> d = names; return d == null ? s : d.GetOrAdd(s, s); }
         static int BySize(Node a, Node b) { return b.Size.CompareTo(a.Size); }
 
         static Node Dir(string path, Node parent, int depth, CancellationToken ct, Action<long, long> count)
         {
-            Node n = new Node { Name = parent == null ? path : path.Substring(path.LastIndexOf('\\') + 1), IsDir = true, Parent = parent };
+            Node n = new Node { Name = parent == null ? path : Once(path.Substring(path.LastIndexOf('\\') + 1)), IsDir = true, Parent = parent };
             List<Node> kids = new List<Node>(); List<string> subs = new List<string>(); long smallSize = 0, smallCount = 0, here = 0;
             Util.Walk(path, delegate(string d) { subs.Add(d); return false; }, delegate(string f, long s, DateTime w, uint a)
             {
@@ -114,7 +117,7 @@ namespace Khub
             foreach (Node d in ds) if (d != null) { n.Size += d.Size; n.Files += d.Files; if (d.Size > 0) kids.Add(d); }
             if (smallCount > 0) kids.Add(new Node { Name = "small", Virtual = true, Size = smallSize, Files = smallCount, Parent = n });
             kids.Sort(BySize);
-            if (n.Size >= 1 << 20 || parent == null) n.Kids = kids; // contents of folders under 1 MB are not kept
+            if (n.Size >= 1 << 20 || parent == null) { kids.TrimExcess(); n.Kids = kids; } // contents of folders under 1 MB are not kept
             return n;
         }
     }

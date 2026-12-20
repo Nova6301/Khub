@@ -1,7 +1,7 @@
-[Setup]
+﻿[Setup]
 AppId={{7B1F0B64-2C0E-4E0A-9B53-6C1D2A4F8E21}
 AppName=Khub
-AppVersion=2.2.0
+AppVersion=3.0.0
 AppPublisher=Khub
 DefaultDirName={autopf}\Khub
 DefaultGroupName=Khub
@@ -27,9 +27,20 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "cputemp"; Description: "{cm:CpuTemp}"; GroupDescription: "{cm:Extras}"; Check: NoDriver
+
+[CustomMessages]
+tr.Extras=Ek özellikler:
+tr.CpuTemp=İşlemci sıcaklığını göster (PawnIO sürücüsünü de kurar)
+tr.CpuTempBusy=İşlemci sıcaklığı hazırlanıyor…
+en.Extras=Extras:
+en.CpuTemp=Show the CPU temperature (also installs the PawnIO driver)
+en.CpuTempBusy=Preparing the CPU temperature…
 
 [Files]
 Source: "dist\Khub.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "THIRD-PARTY.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Khub"; Filename: "{app}\Khub.exe"
@@ -51,6 +62,22 @@ Filename: "{app}\Khub.exe"; Parameters: "--restart"; Flags: nowait runasoriginal
 function Relaunch: Boolean;
 begin
   Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
+function NoDriver: Boolean;
+begin
+  Result := not FileExists(ExpandConstant('{commonpf64}\PawnIO\PawnIOLib.dll'));
+end;
+
+// Never during silent updates: the driver is installed only by someone who saw the choice
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Code: Integer;
+begin
+  if (CurStep = ssPostInstall) and not WizardSilent and NoDriver and WizardIsTaskSelected('cputemp') then begin
+    WizardForm.StatusLabel.Caption := CustomMessage('CpuTempBusy');
+    ShellExec('runas', ExpandConstant('{app}\Khub.exe'), '--install-temp', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  end;
 end;
 
 function InitializeSetup: Boolean;

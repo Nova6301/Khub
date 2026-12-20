@@ -28,6 +28,7 @@ namespace Khub
             Raise("Now"); Raise("Min"); Raise("Max"); Raise("Avg");
         }
         public void Reset() { min = double.MaxValue; max = double.MinValue; sum = 0; n = 0; History.Clear(); }
+        public string Text(double v) { return F(v); }
         string F(double v)
         {
             if (n == 0) return "—";
@@ -54,6 +55,9 @@ namespace Khub
     public class LiveValue : Notify
     {
         public string Title { get; set; }
+        public double From { get { return Lo; } }
+        public double To { get { return Hi; } }
+        public string Unit { get { return Lo > 0 ? "°C" : "%"; } }
         internal double Lo = 0, Hi = 100; readonly List<double> past = new List<double>();
         public double[] Points { get { return past.Count < 2 ? null : past.ToArray(); } }
         internal void Push(double v) { if (double.IsNaN(v) || v <= 0 && Lo > 0) return; past.Add(Math.Max(0, Math.Min(1, (v - Lo) / (Hi - Lo)))); if (past.Count > Spark.Length) past.RemoveAt(0); Raise("Points"); }

@@ -225,7 +225,7 @@ namespace Khub
             if (procBusy) return; procBusy = true;
             try
             {
-                List<ProcItem> now = await Task.Run(() => Speed.Snapshot()); if (closing) return; bool first = procs.Count == 0;
+                List<ProcItem> now = await Task.Run(() => { gpuHeat = SensorHub.GpuTempOnly(); return Speed.Snapshot(); }); if (closing) return; bool first = procs.Count == 0;
                 for (int i = procs.Count - 1; i >= 0; i--) if (!now.Any(n => n.Path == procs[i].Path)) procs.RemoveAt(i);
                 foreach (ProcItem n in now)
                 {

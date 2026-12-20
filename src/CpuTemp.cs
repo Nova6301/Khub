@@ -1,15 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
-using System.Net;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
 namespace Khub
 {
-    /// Optional CPU temperature through PawnIO, a signed open source driver the user installs. Khub only reads.
+    /// Optional CPU temperature through PawnIO, a signed open source driver that comes inside Khub.exe and is installed only when the user agrees. Khub only reads.
     internal static class CpuTemp
     {
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibraryEx(string f, IntPtr h, uint flags);
@@ -17,20 +15,17 @@ namespace Khub
         [DllImport("kernel32.dll")] static extern IntPtr GetCurrentThread();
         [DllImport("kernel32.dll")] static extern UIntPtr SetThreadAffinityMask(IntPtr t, UIntPtr m);
         delegate int DOpen(out IntPtr h); delegate int DLoad(IntPtr h, byte[] b, IntPtr n); delegate int DExec(IntPtr h, [MarshalAs(UnmanagedType.LPStr)] string name, ulong[] i, IntPtr ni, ulong[] o, IntPtr no, out IntPtr ret); delegate int DClose(IntPtr h);
-        // Pinned releases; the driver additionally checks the signature of the module itself
-        const string Url = "https://github.com/namazso/PawnIO.Modules/releases/download/0.2.12/release_0_2_12.zip", Sha = "09698897ce19b92f1043a2e322cfcf0b1fe823e0b576971b178a65244fb0af9d";
-        const string SetupUrl = "https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe", SetupSha = "1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032";
+        const string SetupSha = "1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032";
         static IntPtr handle; static DExec exec; static bool intel, tried; static double tjMax; static readonly object gate = new object(); public static string Error;
 
         static string Lib { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"PawnIO\PawnIOLib.dll"); } }
-        static string Dir { get { return Path.Combine(Settings.Dir, "pawnio"); } }
         static bool IsIntel { get { return (Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "").Contains("GenuineIntel"); } }
-        static string Module { get { return Path.Combine(Dir, IsIntel ? "IntelMSR.bin" : "AMDFamily17.bin"); } }
+        static byte[] Part(string name) { using (Stream s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(name)) using (MemoryStream m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); } }
+        internal static byte[] Module(bool forIntel) { return Part(forIntel ? "IntelMSR.bin" : "AMDFamily17.bin"); }
         public static bool DriverInstalled { get { return File.Exists(Lib); } }
-        public static bool ModuleReady { get { return File.Exists(Module); } }
         public static bool Active { get { return handle != IntPtr.Zero; } }
 
-        /// Installs what is missing; needs administrator rights
+        /// Installs the driver if it is missing; needs administrator rights, downloads nothing
         public static void Install()
         {
             if (!DriverInstalled)
@@ -38,7 +33,7 @@ namespace Khub
                 string dir = Path.Combine(Path.GetTempPath(), "KhubUpdate_" + Guid.NewGuid().ToString("N")), file = Path.Combine(dir, "PawnIO_setup.exe"); Directory.CreateDirectory(dir);
                 try
                 {
-                    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "Khub"; w.DownloadFile(SetupUrl, file); }
+                    File.WriteAllBytes(file, Part("PawnIO_setup.exe"));
                     // Keep the file open so it cannot be swapped between the check and the start
                     using (FileStream hold = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
                     {
@@ -49,28 +44,16 @@ namespace Khub
                 }
                 finally { try { Directory.Delete(dir, true); } catch { } }
             }
-            if (!ModuleReady) Download(); lock (gate) { tried = false; Error = null; }
-        }
-        public static void Download()
-        {
-            Directory.CreateDirectory(Dir); string zip = Path.Combine(Dir, "modules.zip");
-            try
-            {
-                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; using (WebClient w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "Khub"; w.DownloadFile(Url, zip); }
-                if (Update.Hash(zip) != Sha) throw new InvalidDataException(L.T("upd_hash"));
-                using (ZipArchive z = ZipFile.OpenRead(zip)) foreach (string n in new string[] { "IntelMSR.bin", "AMDFamily17.bin" }) { ZipArchiveEntry e = z.Entries.FirstOrDefault(x => x.Name.Equals(n, StringComparison.OrdinalIgnoreCase)); if (e == null) throw new InvalidDataException(n); e.ExtractToFile(Path.Combine(Dir, n), true); }
-            }
-            finally { try { File.Delete(zip); } catch { } }
-            lock (gate) tried = false;
+            lock (gate) { tried = false; Error = null; }
         }
         static bool Open()
         {
-            if (handle != IntPtr.Zero) return true; if (tried || !App.Admin || !DriverInstalled || !ModuleReady) return false; tried = true;
+            if (handle != IntPtr.Zero) return true; if (tried || !App.Admin || !DriverInstalled) return false; tried = true;
             try
             {
                 IntPtr lib = LoadLibraryEx(Lib, IntPtr.Zero, 0x1100); if (lib == IntPtr.Zero) { Error = "PawnIOLib " + Marshal.GetLastWin32Error(); return false; }
                 Func<string, Type, Delegate> f = (n, t) => Marshal.GetDelegateForFunctionPointer(GetProcAddress(lib, n), t); DOpen open = (DOpen)f("pawnio_open", typeof(DOpen)); DLoad load = (DLoad)f("pawnio_load", typeof(DLoad)); exec = (DExec)f("pawnio_execute", typeof(DExec)); DClose close = (DClose)f("pawnio_close", typeof(DClose));
-                IntPtr h; int hr = open(out h); if (hr < 0) { Error = "open 0x" + hr.ToString("X8"); return false; } byte[] b = File.ReadAllBytes(Module); hr = load(h, b, new IntPtr(b.Length)); if (hr < 0) { close(h); Error = "load 0x" + hr.ToString("X8"); return false; }
+                IntPtr h; int hr = open(out h); if (hr < 0) { Error = "open 0x" + hr.ToString("X8"); return false; } byte[] b = Module(IsIntel); hr = load(h, b, new IntPtr(b.Length)); if (hr < 0) { close(h); Error = "load 0x" + hr.ToString("X8"); return false; }
                 intel = IsIntel; handle = h; ulong v; if (intel) tjMax = Call("ioctl_read_msr", 0x1A2, out v) && (v >> 16 & 0xFF) > 50 ? v >> 16 & 0xFF : 100; return true;
             }
             catch (Exception e) { Error = e.Message; return false; }

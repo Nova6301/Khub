@@ -70,7 +70,7 @@ namespace Khub
             ListCollectionView dl = new ListCollectionView(sensors); dl.Filter = x => SensorHub.IsDisk(((Sensor)x).Group); dl.GroupDescriptions.Add(new PropertyGroupDescription("Group")); F<ItemsControl>("DLive").ItemsSource = dl;
             ToggleButton dopen = F<ToggleButton>("DLiveOpen"); dopen.Checked += delegate { Show_("DLiveBody", true); }; dopen.Unchecked += delegate { Show_("DLiveBody", false); };
             ShowLive();
-            v.SelectionChanged += delegate { DrawGraph(); }; Btn("NReset").Click += delegate { foreach (Sensor s in sensors) s.Reset(); }; Btn("NLog").Click += delegate { ToggleLog(); }; F<Canvas>("NGraph").SizeChanged += delegate { DrawGraph(); };
+            v.SelectionChanged += delegate { DrawGraph(); }; Btn("NReset").Click += delegate { foreach (Sensor s in sensors) s.Reset(); }; Btn("NLog").Click += delegate { ToggleLog(); }; F<Canvas>("NGraph").SizeChanged += delegate { DrawGraph(); }; F<Canvas>("NGraph").MouseMove += (s, e) => { graphX = e.GetPosition((Canvas)s).X; DrawGraph(); }; F<Canvas>("NGraph").MouseLeave += delegate { graphX = -1; Bubble.Hide(); DrawGraph(); };
             // ---- Load tests ----
             List<DriveInfo> drives = DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed || d.DriveType == DriveType.Removable).ToList();
             stress = new List<StressCard> {
@@ -109,7 +109,7 @@ namespace Khub
         /// Asks once, then does the rest: administrator rights, driver and module
         public async void SetupTemp(bool agreed = false)
         {
-            if (tempBusy) return; bool ready = CpuTemp.DriverInstalled && CpuTemp.ModuleReady; if (!ready && !agreed && !Ask(L.T("ct_ask"))) return;
+            if (tempBusy) return; if (!CpuTemp.DriverInstalled && !agreed && !Ask(L.T("ct_ask"))) return;
             if (!App.Admin) { Persist(); App.Restart(true, "--cputemp"); return; }
             tempBusy = true; Btn("NTemp").IsEnabled = false; ShowLive(); string err = null; List<double> t = new List<double>();
             try { t = await Task.Run(() => { CpuTemp.Install(); return CpuTemp.Read(); }); } catch (Exception e) { err = e.Message; }
@@ -180,12 +180,15 @@ namespace Khub
             Microsoft.Win32.SaveFileDialog d = new Microsoft.Win32.SaveFileDialog { Filter = "CSV|*.csv", FileName = "khub-sensors-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv" }; if (d.ShowDialog(Window) != true) return;
             try { sensorLog = new StreamWriter(d.FileName, false, new UTF8Encoding(true)); Btn("NLog").Content = L.T("sn_logstop"); } catch (Exception e) { Warn(e.Message); }
         }
-        void DrawGraph()
+        internal double graphX = -1;
+        internal void DrawGraph()
         {
             Canvas c = F<Canvas>("NGraph"); ThreadTile tile = F<ListBox>("NThreads").SelectedItem as ThreadTile; Sensor s = tile != null ? tile.Load : F<ListView>("NList").SelectedItem as Sensor; c.Children.Clear(); F<FrameworkElement>("NGraphCard").Visibility = s == null ? Visibility.Collapsed : Visibility.Visible; if (s == null || s.History.Count < 2 || c.ActualWidth < 10) return;
             double lo = s.History.Min(), hi = s.History.Max(); if (s.Unit == "%") { lo = 0; hi = 100; } if (hi - lo < 1e-6) { hi += 1; lo -= 1; } int n = s.History.Count; double w = c.ActualWidth, h = c.ActualHeight;
             PointCollection p = new PointCollection(s.History.Select((v, i) => new Point(w * i / (n - 1), h - 4 - (h - 8) * (v - lo) / (hi - lo)))); PointCollection area = new PointCollection(p); area.Add(new Point(w, h)); area.Add(new Point(0, h));
             c.Children.Add(new System.Windows.Shapes.Polygon { Points = area, Fill = new SolidColorBrush(Color.FromArgb(50, 110, 92, 240)) }); c.Children.Add(new System.Windows.Shapes.Polyline { Points = p, Stroke = (Brush)Window.FindResource("AccentText"), StrokeThickness = 2 }); Txt("NGraphT").Text = s.Title + "   " + s.Now;
+            if (graphX < 0) return; int i0 = Math.Max(0, Math.Min(n - 1, (int)Math.Round(graphX / w * (n - 1)))); Point at = p[i0]; c.Children.Add(new System.Windows.Shapes.Line { X1 = at.X, X2 = at.X, Y1 = 0, Y2 = h, Stroke = (Brush)Window.FindResource("Muted"), StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 2, 3 }, IsHitTestVisible = false });
+            System.Windows.Shapes.Ellipse dot = new System.Windows.Shapes.Ellipse { Width = 9, Height = 9, Fill = (Brush)Window.FindResource("Text"), Stroke = (Brush)Window.FindResource("Accent"), StrokeThickness = 2, IsHitTestVisible = false }; Canvas.SetLeft(dot, at.X - 4.5); Canvas.SetTop(dot, at.Y - 4.5); c.Children.Add(dot); Bubble.Show(c, s.Text(s.History[i0]), at);
         }
         void StopTests()
         {

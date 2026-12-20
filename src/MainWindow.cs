@@ -45,7 +45,7 @@ namespace Khub
         {
             // The window is created before Application.Run; needed so awaits return to the UI thread
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-            Window = (Window)XamlReader.Parse(Theme.Apply(L.Xaml(App.Resource("MainWindow.xaml"))).Replace("assembly=SELF", "assembly=" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Name));
+            Render.Normal(); Window = (Window)XamlReader.Parse(Theme.Apply(L.Xaml(App.Resource("MainWindow.xaml"))).Replace("assembly=SELF", "assembly=" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Name));
             try { Window.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, null); } catch { }
             Window.Height = Math.Min(Window.Height, SystemParameters.WorkArea.Height - 10); Window.Width = Math.Min(Window.Width, SystemParameters.WorkArea.Width - 10);
             pages = Enumerable.Range(0, 21).Select(i => F<FrameworkElement>(i == 19 ? "LDup" : "P" + i)).ToArray();
@@ -74,6 +74,7 @@ namespace Khub
                 if (!Exiting && !TestMode && Opt("tray", false)) { e.Cancel = true; Persist(); Window.Hide(); if (Settings.Int("trayhint", 0) == 0) { Settings.Set("trayhint", 1); Settings.Save(); Notify("Khub", L.T("tr_hint"), null); } TrayState(); return; }
                 Shutdown();
             };
+            Window.StateChanged += delegate { if (Window.WindowState == WindowState.Minimized) Render.Trim(true); }; Window.IsVisibleChanged += delegate { if (!Window.IsVisible && hwnd != IntPtr.Zero && !Exiting && !TestMode) Render.Trim(true); };
             timer.Tick += delegate { Tick(); }; timer.Start();
             int p; int.TryParse(page, out p); Go(p);
         }
@@ -82,6 +83,7 @@ namespace Khub
         public void ShowPage(int n)
         {
             for (int i = 0; i < pages.Length; i++) if (i != 19) pages[i].Visibility = i == n ? Visibility.Visible : Visibility.Collapsed;
+            trimAt = tick + 40; // six seconds after the last page change
             Fade(pages[n]); Settings.Set("page", n); if (Demo) return;
             if (n == HomePage) LoadHome(); if (n == 14) LoadScreens();
             if (n == 0 && !cleanLoaded) ScanClean();
@@ -524,9 +526,10 @@ namespace Khub
         }
 
         // ================= Shared =================
+        int trimAt;
         void Tick()
         {
-            tick++;
+            tick++; if (trimAt > 0 && tick >= trimAt && !StressRunning) { trimAt = 0; Render.Trim(false); }
             if (macro.Recording || macro.Playing || wasPlaying) MacroState();
             wasPlaying = macro.Playing; SoundTick(); TestTick();
             if (pages[6].IsVisible && !Demo) ClickState();

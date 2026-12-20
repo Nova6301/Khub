@@ -679,7 +679,7 @@ bn_note|Puanlar yalnızca Khub'a özeldir; kendi bilgisayarını zamanla ya da a
 sn_hotcore|En sıcak çekirdek|Hottest core
 st_hotcpu|İşlemci 100 °C'ye ulaştığı için durduruldu|Stopped because the CPU reached 100 °C
 ct_btn|İşlemci sıcaklığı…|CPU temperature…
-ct_ask|İşlemci sıcaklığı için küçük ve ücretsiz bir sürücü (PawnIO) gerekiyor. Khub onu indirip kendisi kursun mu?\n\nSürücü imzalı ve açık kaynak. Khub yalnızca okur, hiçbir ayarı değiştirmez.|The CPU temperature needs a small, free driver (PawnIO). Should Khub download and install it?\n\nThe driver is signed and open source. Khub only reads and changes no setting.
+ct_ask|İşlemci sıcaklığı gösterilsin mi?\n\nBunun için Khub'ın içindeki PawnIO sürücüsü kurulur. İnternetten bir şey indirilmez, Windows yönetici izni ister. Khub yalnızca okur, hiçbir ayarı değiştirmez.|Show the CPU temperature?\n\nThis installs the PawnIO driver that comes with Khub. Nothing is downloaded, and Windows asks for administrator permission. Khub only reads and changes no setting.
 ct_busy|Kuruluyor…|Installing…
 ct_fail|İşlemci sıcaklığı okunamadı: {0}|The CPU temperature could not be read: {0}
 og_ctemp|İşlemci sıcaklığı (Sensörler'den açılırsa)|CPU temperature (if enabled in Sensors)

@@ -34,19 +34,21 @@ namespace Khub
     internal partial class MainWindow
     {
         public static bool Demo; // sample data for screenshots, nothing is read from the PC
-        static readonly int[] Order = { 11, 0, 10, 7, 1, 2, 3, 4, 9, 12, 13, 18, 20, 14, 15, 17, 8, 5, 6 };
+        static readonly int[] Order = { 11, 3, 4, 9, 12, 13, 18, 20, 14, 15, 17, 8, 5, 6, 0, 10, 7, 1, 2 };
         const int HomePage = 11;
 
         public void Go(int page) { if (page == SettingsPage) { F<ListBox>("Nav").SelectedIndex = -1; ShowPage(page); return; } F<ListBox>("Nav").SelectedIndex = Math.Max(0, Array.IndexOf(Order, page)); }
 
         void InitNav()
         {
-            string[] icons = { "\uE80F", "\uE74D", "\uE945", "\uEB05", "\uE7C3", "\uE71D", "\uE7F8", "\uEDA2", "\uE90F", "\uE9D9", "\uE945", "\uEC4A", "\uE774", "\uE7F4", "\uE765", "\uE7FC", "\uE995", "\uE7C8", "\uE962" };
-            string[] keys = { "n_home", "n_clean", "n_speed", "n_map", "n_large", "n_apps", "n_sys", "n_disk", "n_drv", "n_sens", "n_stress", "n_bench", "n_net", "n_disp", "n_input", "n_over", "n_sound", "n_macro", "n_click" };
-            string[] groups = { "", "g_clean", "g_clean", "g_clean", "g_clean", "g_clean", "g_sys", "g_sys", "g_sys", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tools", "g_tools", "g_tools", "g_tools" };
+            // In the order of Order: overview, system, tests, tools, clean and speed
+            string[] icons = { "\uE80F", "\uE7F8", "\uEDA2", "\uE90F", "\uE9D9", "\uE945", "\uEC4A", "\uE774", "\uE7F4", "\uE765", "\uE7FC", "\uE995", "\uE7C8", "\uE962", "\uE74D", "\uE945", "\uEB05", "\uE7C3", "\uE71D" };
+            string[] keys = { "n_home", "n_sys", "n_disk", "n_drv", "n_sens", "n_stress", "n_bench", "n_net", "n_disp", "n_input", "n_over", "n_sound", "n_macro", "n_click", "n_clean", "n_speed", "n_map", "n_large", "n_apps" };
+            string[] groups = { "", "g_sys", "g_sys", "g_sys", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tools", "g_tools", "g_tools", "g_tools", "g_clean", "g_clean", "g_clean", "g_clean", "g_clean" };
+            foreach (string g in groups.Where(x => x != "").Distinct()) NavFold.Keys[L.T(g)] = g;
             ListCollectionView v = new ListCollectionView(keys.Select((k, i) => new NavItem { Key = icons[i], Value = L.T(k), Group = groups[i] == "" ? "" : L.T(groups[i]) }).ToList());
             v.GroupDescriptions.Add(new PropertyGroupDescription("Group")); ListBox nav = F<ListBox>("Nav"); nav.ItemsSource = v; nav.SelectedIndex = -1;
-            nav.SelectionChanged += delegate { if (nav.SelectedIndex >= 0) ShowPage(Order[nav.SelectedIndex]); };
+            nav.SelectionChanged += delegate { NavFold.Mark(nav.SelectedItem == null ? "" : ((NavItem)nav.SelectedItem).Group); if (nav.SelectedIndex >= 0) ShowPage(Order[nav.SelectedIndex]); };
             foreach (string[] a in new string[][] { new string[] { "HGoClean", "0" }, new string[] { "HGoSpeed", "10" }, new string[] { "HGoMap", "7" }, new string[] { "HGoApps", "2" }, new string[] { "HGoSound", "8" }, new string[] { "HGoMacro", "5" } })
             { int p = int.Parse(a[1]); Btn(a[0]).Click += delegate { Go(p); }; }
             ListBox d = F<ListBox>("HDrives");
@@ -68,12 +70,12 @@ namespace Khub
             if (homeCpu == null) { string n = null, g = null; await Task.Run(() => { SysInfo.BaseMhz(out n); g = SysInfo.MainGpu(); }); homeCpu = n ?? ""; homeGpu = g ?? ""; }
             if (F<ItemsControl>("HDisks").ItemsSource == null) F<ItemsControl>("HDisks").ItemsSource = await Task.Run(() => SysInfo.Disks());
         }
-        string homeCpu, homeGpu;
+        string homeCpu, homeGpu; double gpuHeat;
         void Meters(double cpu, double ram, string ramText, double gpu)
         {
             F<ProgressBar>("QCpu").Value = cpu; F<ProgressBar>("QRam").Value = ram; F<ProgressBar>("QGpu").Value = gpu; double[] v = { cpu, ram, gpu }; string[] id = { "HCpu", "HRam", "HGpu" };
             for (int i = 0; i < 3; i++) { F<Gauge>(id[i]).Set(v[i]); F<Spark>(id[i] + "S0").Push(v[i] / 100); Txt(id[i] + "T").Text = L.Pct(v[i].ToString("0")); }
-            Txt("QCpuT").Text = L.Pct(cpu.ToString("0")); Txt("QGpuT").Text = L.Pct(gpu.ToString("0")); Txt("QRamT").Text = Txt("HRamS").Text = ramText; Txt("HCpuS").Text = homeCpu ?? ""; Txt("HGpuS").Text = homeGpu ?? "";
+            Txt("QCpuT").Text = L.Pct(cpu.ToString("0")); Txt("QGpuT").Text = L.Pct(gpu.ToString("0")); Txt("QRamT").Text = Txt("HRamS").Text = ramText; Txt("HCpuS").Text = homeCpu ?? ""; Txt("HGpuS").Text = (gpuHeat > 0 ? gpuHeat.ToString("0") + " °C · " : "") + (homeGpu ?? "");
         }
         void HomeTexts()
         {

@@ -36,23 +36,92 @@ namespace Khub
         }
     }
 
+    /// Small label next to the mouse with the value under it
+    internal static class Bubble
+    {
+        static System.Windows.Controls.ToolTip tip; static System.Windows.Controls.TextBlock text;
+        public static FrameworkElement Build(FrameworkElement on, string s)
+        {
+            text = new System.Windows.Controls.TextBlock { Text = s, Foreground = (Brush)on.FindResource("Text"), FontWeight = FontWeights.SemiBold, FontSize = 12.5 };
+            return new System.Windows.Controls.Border { Background = (Brush)on.FindResource("Raised"), BorderBrush = (Brush)on.FindResource("Accent"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(7), Padding = new Thickness(9, 4, 9, 5), Child = text };
+        }
+        public static void Show(FrameworkElement on, string s, Point at)
+        {
+            if (MainWindow.TestMode) return; // never on the screen of someone who is working
+            if (tip == null) { tip = new System.Windows.Controls.ToolTip { Content = Build(on, s), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0), HasDropShadow = false, Placement = System.Windows.Controls.Primitives.PlacementMode.Relative, IsHitTestVisible = false }; }
+            if (tip.PlacementTarget != on) { tip.IsOpen = false; tip.PlacementTarget = on; }
+            text.Text = s; tip.HorizontalOffset = at.X + 12; tip.VerticalOffset = at.Y - 34; tip.IsOpen = true;
+        }
+        public static void Hide() { if (tip != null) tip.IsOpen = false; }
+    }
+
     /// Small line graph without axes.
     public class Spark : FrameworkElement
     {
         public static readonly DependencyProperty ValuesProperty = DependencyProperty.Register("Values", typeof(double[]), typeof(Spark), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
         public double[] Values { get { return (double[])GetValue(ValuesProperty); } set { SetValue(ValuesProperty, value); } }
-        public const int Length = 60;
+        public const int Length = 60; double mouse = -1;
+        /// Real range behind 0 and 1, and the unit: for the value under the mouse
+        public static readonly DependencyProperty LoProperty = DependencyProperty.Register("Lo", typeof(double), typeof(Spark), new PropertyMetadata(0.0)), HiProperty = DependencyProperty.Register("Hi", typeof(double), typeof(Spark), new PropertyMetadata(100.0)), UnitProperty = DependencyProperty.Register("Unit", typeof(string), typeof(Spark), new PropertyMetadata("%"));
+        public double Lo { get { return (double)GetValue(LoProperty); } set { SetValue(LoProperty, value); } }
+        public double Hi { get { return (double)GetValue(HiProperty); } set { SetValue(HiProperty, value); } }
+        public string Unit { get { return (string)GetValue(UnitProperty); } set { SetValue(UnitProperty, value); } }
+        /// Value nearest to a horizontal position, or -1 left of the first one
+        internal static int Nearest(int count, double x, double w) { double step = w / (Length - 1), x0 = w - step * (count - 1); return count < 2 || x < x0 - step ? -1 : Math.Max(0, Math.Min(count - 1, (int)Math.Round((x - x0) / step))); }
+        internal string TextAt(int i) { string v = (Lo + Values[i] * (Hi - Lo)).ToString("0"); return Unit == "%" ? L.Pct(v) : v + " " + Unit; }
+        internal void Hover(double x) { mouse = x; InvalidateVisual(); }
+        protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e) { Hover(e.GetPosition(this).X); }
+        protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e) { Hover(-1); Bubble.Hide(); }
         /// Values are between 0 and 1; a short history starts at the right edge
         public void Push(double v) { List<double> l = new List<double>(Values ?? new double[0]); l.Add(Math.Max(0, Math.Min(1, v))); if (l.Count > Length) l.RemoveAt(0); Values = l.ToArray(); }
         protected override void OnRender(DrawingContext d)
         {
-            double[] v = Values; double w = ActualWidth, h = ActualHeight; if (v == null || v.Length < 2 || w < 8 || h < 4) return; double step = w / (Length - 1), x0 = w - step * (v.Length - 1);
+            double[] v = Values; double w = ActualWidth, h = ActualHeight; d.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h)); if (v == null || v.Length < 2 || w < 8 || h < 4) return; double step = w / (Length - 1), x0 = w - step * (v.Length - 1);
             Func<int, Point> at = i => new Point(x0 + i * step, h - 2 - (h - 4) * v[i]); StreamGeometry line = new StreamGeometry(), area = new StreamGeometry();
             Action<StreamGeometryContext> curve = s => { for (int i = 1; i < v.Length; i++) { Point a = at(i - 1), b = at(i); double m = (a.X + b.X) / 2; s.BezierTo(new Point(m, a.Y), new Point(m, b.Y), b, true, true); } };
             using (StreamGeometryContext s = line.Open()) { s.BeginFigure(at(0), false, false); curve(s); }
             using (StreamGeometryContext s = area.Open()) { s.BeginFigure(new Point(x0, h), true, true); s.LineTo(at(0), false, false); curve(s); s.LineTo(new Point(w, h), false, false); }
             Color c = ((SolidColorBrush)FindResource("Accent")).Color; d.DrawGeometry(new LinearGradientBrush(Color.FromArgb(70, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B), 90), null, area);
             d.DrawGeometry(null, new Pen((Brush)FindResource("AccentText"), 1.4) { LineJoin = PenLineJoin.Round }, line);
+            int k = mouse < 0 ? -1 : Nearest(v.Length, mouse, w); if (k < 0) { if (mouse >= 0) Bubble.Hide(); return; }
+            Point p = at(k); d.DrawLine(new Pen((Brush)FindResource("Muted"), 1) { DashStyle = DashStyles.Dot }, new Point(p.X, 0), new Point(p.X, h)); d.DrawEllipse((Brush)FindResource("Text"), new Pen((Brush)FindResource("Accent"), 2), p, 3, 3); Bubble.Show(this, TextAt(k), p);
+        }
+    }
+
+    /// Header of a menu group that folds it; the choice is kept
+    public class NavFold : System.Windows.Controls.Primitives.ToggleButton
+    {
+        internal static readonly Dictionary<string, string> Keys = new Dictionary<string, string>(); static readonly List<NavFold> all = new List<NavFold>(); static string marked = "";
+        /// The open page is in this group
+        public static readonly DependencyProperty HoldsProperty = DependencyProperty.Register("Holds", typeof(bool), typeof(NavFold), new PropertyMetadata(false));
+        public bool Holds { get { return (bool)GetValue(HoldsProperty); } set { SetValue(HoldsProperty, value); } }
+        string Group { get { System.Windows.Data.CollectionViewGroup g = DataContext as System.Windows.Data.CollectionViewGroup; return g == null ? "" : Convert.ToString(g.Name); } }
+        string Key { get { string k; return Keys.TryGetValue(Group, out k) ? "fold_" + k : null; } }
+        public NavFold()
+        {
+            IsChecked = true; bool ready = false;
+            Loaded += delegate { if (ready) return; all.Add(this); if (Key != null && !MainWindow.TestMode) IsChecked = Settings.Int(Key, 0) == 0; Holds = Group == marked; ready = true; };
+            RoutedEventHandler save = delegate { if (ready && Key != null) { Settings.Set(Key, IsChecked == true ? 0 : 1); if (!MainWindow.TestMode) Settings.Save(); } }; Checked += save; Unchecked += save;
+        }
+        /// A page opened from elsewhere unfolds its group
+        internal static void Mark(string group) { marked = group; foreach (NavFold f in all) { f.Holds = f.Group == group; if (f.Holds) f.IsChecked = true; } }
+    }
+
+    /// Drawing with the graphics card loads its driver into Khub, about half of all memory. Normal pages look the same without it.
+    internal static class Render
+    {
+        static bool Small { get { System.Drawing.Rectangle b = System.Windows.Forms.Screen.AllScreens.Select(s => s.Bounds).OrderByDescending(s => (long)s.Width * s.Height).First(); return (long)b.Width * b.Height <= 2560L * 1440; } } // larger windows scroll better with the card
+        public static void Normal() { RenderOptions.ProcessRenderMode = Small ? System.Windows.Interop.RenderMode.SoftwareOnly : System.Windows.Interop.RenderMode.Default; }
+        public static void Fast() { RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.Default; }
+        [DllImport("kernel32.dll")] static extern bool SetProcessWorkingSetSize(IntPtr p, IntPtr min, IntPtr max);
+        /// Gives memory back that finished work left behind
+        public static void Trim(bool away)
+        {
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+                if (away) using (System.Diagnostics.Process p = System.Diagnostics.Process.GetCurrentProcess()) SetProcessWorkingSetSize(p.Handle, new IntPtr(-1), new IntPtr(-1)); // Windows brings back what is needed
+            });
         }
     }
 

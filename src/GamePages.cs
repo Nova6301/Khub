@@ -34,11 +34,12 @@ namespace Khub
             ContentControl box = F<ContentControl>("OPreview"); OverlayPanel o = box.Content as OverlayPanel; if (o == null) box.Content = o = new OverlayPanel { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
             OverlayStyle small = ReadStyle(); small.Scale = Math.Min(small.Scale, 1.1); o.Update(small, OverlayData.Sample());
         }
+        internal static bool OverlayOn;
         internal GameOverlay Overlay { get { return overlay; } }
         internal void ToggleOverlay()
         {
-            if (overlay != null) { overlay.Close(); overlay = null; fpsTask = fpsTask.ContinueWith(t => fps.Stop()); OverlayState(); return; }
-            fps.Error = 0; if (App.Admin) fpsTask = fpsTask.ContinueWith(t => { fps.Start(); Window.Dispatcher.BeginInvoke((Action)OverlayState); }); // starting and stopping stay in order
+            if (overlay != null) { overlay.Close(); overlay = null; OverlayOn = false; Render.Normal(); fpsTask = fpsTask.ContinueWith(t => fps.Stop()); OverlayState(); return; }
+            OverlayOn = true; Render.Fast(); /* the moving panel costs a game less this way */ fps.Error = 0; if (App.Admin) fpsTask = fpsTask.ContinueWith(t => { fps.Start(); Window.Dispatcher.BeginInvoke((Action)OverlayState); }); // starting and stopping stay in order
             GameOverlay o = overlay = new GameOverlay(ReadStyle(), fps); o.Failed = e => Window.Dispatcher.BeginInvoke((Action)(() => { if (overlay == o) ToggleOverlay(); })); o.Start(); OverlayState();
         }
 

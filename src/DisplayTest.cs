@@ -137,7 +137,7 @@ namespace Khub
             };
             w.MouseDown += (s, e) => { if (mode == DisplayMode.Fixer) { cv.Spot = e.GetPosition(cv); if (e.RightButton == MouseButtonState.Pressed) w.Close(); } else go(e.ChangedButton == MouseButton.Right ? -1 : 1); };
             w.MouseMove += (s, e) => { if (mode == DisplayMode.Fixer && e.LeftButton == MouseButtonState.Pressed) cv.Spot = e.GetPosition(cv); };
-            w.ShowDialog(); if (!MainWindow.TestMode) owner.Activate();
+            Render.Fast(); try { w.ShowDialog(); } finally { if (!MainWindow.OverlayOn) Render.Normal(); } if (!MainWindow.TestMode) owner.Activate();
         }
     }
 }

@@ -38,6 +38,7 @@ namespace Khub
                 else if (mode == "fps") FpsTest();
                 else if (mode == "net") NetTests();
                 else if (mode == "temp") TempTest();
+                else if (mode == "mem") MemTest(args.Length > 1 ? args[1] : "");
                 else if (mode == "demo") DemoShots(args[1]);
                 else Ui(mode == "shots" ? args[1] : null);
             }
@@ -213,12 +214,31 @@ namespace Khub
             string j = Path.Combine(tmp, "auto"); Directory.CreateDirectory(j); File.WriteAllBytes(j + @"\old.tmp", new byte[900]); File.SetCreationTime(j + @"\old.tmp", DateTime.Now.AddDays(-3)); File.SetLastWriteTime(j + @"\old.tmp", DateTime.Now.AddDays(-3)); File.WriteAllBytes(j + @"\new.tmp", new byte[10]); Category k = new Category { Id = "temp", MinAgeHours = 24 }; k.Roots.Add(j); Ok(AutoClean.Run(new List<Category> { k }) == 900 && File.Exists(j + @"\new.tmp") && History.Read()[0].Type == "auto", "scheduled cleanup: old file only, logged");
             Ok(AutoClean.Groups(false).All(g => !g.Bin && !g.NeedsAdmin) && AutoClean.Groups(true).Any(g => g.Bin), "scheduled cleanup: safe groups");
             double av, ji, lo; NetTest.Stats(new List<long> { 10, 14, 10, 14 }, 5, out av, out ji, out lo); Ok(av == 12 && ji == 4 && lo == 20, "ping math"); Ok(NetTest.Ping("me", "127.0.0.1", 3, CancellationToken.None).Loss == L.Pct(0), "ping works");
-            Ok(CpuTemp.FromIntel(0x88330000, 100) == 49 && CpuTemp.FromAmd(0x49A00000) == 73.625 && CpuTemp.FromAmd(0x80080000) == 79, "cpu temperature math " + CpuTemp.FromIntel(0x88330000, 100) + " " + CpuTemp.FromAmd(0x49A00000) + " " + CpuTemp.FromAmd(0x80080000));
+            Ok(CpuTemp.FromIntel(0x88330000, 100) == 49 && CpuTemp.FromAmd(0x49A00000) == 73.625 && CpuTemp.FromAmd(0x80080000) == 79, "cpu temperature math " + CpuTemp.FromIntel(0x88330000, 100) + " " + CpuTemp.FromAmd(0x49A00000) + " " + CpuTemp.FromAmd(0x80080000)); TempParts();
         }
         static void NetTests() { long u; double d = NetTest.Speed(false, 3, 4, CancellationToken.None, delegate { }, out u); Ok(d > 1e6, "download " + NetTest.Mbps(d) + " Mbps, " + Util.Size(u)); d = NetTest.Speed(true, 3, 3, CancellationToken.None, delegate { }, out u); Ok(d > 1e5, "upload " + NetTest.Mbps(d) + " Mbps, " + Util.Size(u)); PingRow p = NetTest.Ping("c", "1.1.1.1", 5, CancellationToken.None); Note("ping " + p.Avg + ", jitter " + p.Jitter + ", loss " + p.Loss); }
+        /// What Task Manager shows (private working set), all private memory, .NET objects, processor time
+        static double Mem(string what)
+        {
+            Process p = Process.GetCurrentProcess(); double mine; using (PerformanceCounter c = new PerformanceCounter("Process V2", "Working Set - Private", p.ProcessName + ":" + p.Id, true)) try { mine = c.NextValue() / 1048576; } catch { mine = double.NaN; }
+            Console.WriteLine("     " + what.PadRight(26) + mine.ToString("0").PadLeft(6) + " MB shown, " + (p.PrivateMemorySize64 / 1048576.0).ToString("0").PadLeft(5) + " private, " + (GC.GetTotalMemory(false) / 1048576.0).ToString("0.0").PadLeft(6) + " objects, " + p.Threads.Count + " threads, cpu " + p.TotalProcessorTime.TotalSeconds.ToString("0.0")); return mine;
+        }
+        static void MemTest(string how)
+        {
+            Mem("start");
+            if (how.Contains("empty")) { Window w = new Window { Left = -5000, WindowStartupLocation = WindowStartupLocation.Manual, ShowInTaskbar = false, ShowActivated = false, Width = 1200, Height = 880 }; w.Show(); Pump(2000); Mem("empty window"); return; }
+            MainWindow.TestMode = true; MainWindow mw = Open("11"); if (how.Contains("card")) Render.Fast(); Pump(600); Mem("window open"); Pump(9000); Mem("overview after 10 s");
+            foreach (int p in new int[] { 0, 10, 7, 2, 3, 4, 9, 12, 13, 14, 15, 17, 8, 5, 6, 16 }) { mw.Go(p); if (p == 7) PumpUntil(() => ((ListView)mw.Window.FindName("XList")).ItemsSource != null, 30000); else Pump(p == 2 || p == 3 ? 5000 : 1200); Mem("page " + p); }
+            mw.Go(11); Pump(6000); Mem("back on overview"); for (int i = 0; i < 2; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); } Pump(500); Mem("after a full collection"); mw.Window.Close();
+        }
+        static void TempParts()
+        {
+            System.Reflection.Assembly a = typeof(CpuTemp).Assembly; using (Stream s = a.GetManifestResourceStream("PawnIO_setup.exe")) using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create()) Ok(s != null && BitConverter.ToString(h.ComputeHash(s)).Replace("-", "") == "1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032", "temperature driver is inside Khub and unchanged");
+            Ok(CpuTemp.Module(true).Length > 1000 && CpuTemp.Module(false).Length > 1000, "temperature modules are inside Khub");
+        }
         static void TempTest()
         {
-            Note("driver " + CpuTemp.DriverInstalled + ", admin " + App.Admin); if (Ci && App.Admin) { CpuTemp.Install(); Ok(CpuTemp.DriverInstalled, "driver installed by Khub itself"); } else CpuTemp.Download(); Ok(CpuTemp.ModuleReady, "module downloaded and verified"); if (!App.Admin || !CpuTemp.DriverInstalled) return;
+            Note("driver " + CpuTemp.DriverInstalled + ", admin " + App.Admin); if (Ci && App.Admin) { CpuTemp.Install(); Ok(CpuTemp.DriverInstalled, "driver installed by Khub itself"); } if (!App.Admin || !CpuTemp.DriverInstalled) return;
             List<double> t = CpuTemp.Read(); Note("active " + CpuTemp.Active + ", error " + CpuTemp.Error + ", values " + string.Join(" ", t)); Ok(CpuTemp.Active, "driver opened and module loaded"); if (Ci) Ok(t.Count == 0, "virtual machine without a sensor gives no temperature");
         }
         static void BenchTests()
@@ -268,7 +288,9 @@ namespace Khub
             App.LoadSettings(); L.Lang = 0; if (Environment.GetEnvironmentVariable("KHUB_LIGHT") == "1") Settings.Set("theme", "light"); new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             // Input tests use their own target window, so clicks only land there
             if (shots == null) { MacroTest(); ClickerTest(); return; }
-            Directory.CreateDirectory(shots); MainWindow.TestMode = true; MainWindow mw = Open("11");
+            Directory.CreateDirectory(shots); MainWindow.TestMode = true; MainWindow mw = Open("11"); Pump(400);
+            ListBox nv = (ListBox)mw.Window.FindName("Nav"); List<NavFold> folds = Find<NavFold>(nv).Where(f => f.IsVisible).ToList(); List<string> order = nv.Items.Cast<NavItem>().Select(n => n.Group).Distinct().ToList(); Ok(folds.Count == 4 && order[1] == L.T("g_sys") && order[2] == L.T("g_tests") && order.Last() == L.T("g_clean"), "menu: system and tests first, clean and speed last");
+            ListBoxItem test = (ListBoxItem)nv.ItemContainerGenerator.ContainerFromIndex(5); bool was = test.IsVisible; folds[1].IsChecked = false; Pump(200); bool now = test.IsVisible; Shot(mw.Window, shots + @"\menu-folded.png"); mw.Go(13); Pump(200); Ok(was && !now && test.IsVisible && folds[1].IsChecked == true && folds[1].Holds, "menu: groups fold, and unfold for a page opened from elsewhere"); mw.Go(11);
             Pump(1500); PumpUntil(() => ((Button)mw.Window.FindName("CScan")).IsEnabled, 25000); Pump(2500); Shot(mw.Window, shots + @"\home.png");
             mw.Go(0); ((ListBox)mw.Window.FindName("CList")).SelectedIndex = 0; Pump(400); Shot(mw.Window, shots + @"\clean.png");
             mw.Go(10); Pump(2500); Shot(mw.Window, shots + @"\speed.png"); ((RadioButton)mw.Window.FindName("QTab2")).IsChecked = true; Pump(400); Shot(mw.Window, shots + @"\startup.png");
@@ -286,6 +308,8 @@ namespace Khub
             nt.SelectedItem = null; ((System.Windows.Controls.Primitives.ToggleButton)mw.Window.FindName("NThreadOpen")).IsChecked = false; ((ScrollViewer)mw.Window.FindName("NScroll")).ScrollToVerticalOffset(420); Pump(300); Shot(mw.Window, shots + @"\sensors-2.png");
             Border nh = (Border)mw.Window.FindName("NHead"); Ok(nh.IsVisible, "column titles stay in view while scrolling"); ((ScrollViewer)mw.Window.FindName("NScroll")).ScrollToVerticalOffset(0); Pump(200); Ok(!nh.IsVisible, "no second column titles at the top"); Ok(ss.All(s => !SensorHub.IsDisk(s.Group)) && ss.Where(s => s.Unit == "MHz").All(s => s.Title != s.Name || s.Name.Contains("VRAM")), "disks are not on the sensors page, clocks say whose they are");
             mw.Go(4); Pump(300); ItemsControl dv = (ItemsControl)mw.Window.FindName("DLive"); Ok(!dv.IsVisible, "live disk values start folded"); ((System.Windows.Controls.Primitives.ToggleButton)mw.Window.FindName("DLiveOpen")).IsChecked = true; Pump(1500); Ok(dv.IsVisible && dv.Items.Count >= 3, "live disk values: " + dv.Items.Count); Shot(mw.Window, shots + @"\disk-live.png"); mw.Go(12);
+            Spark sp = Find<Spark>((ItemsControl)mw.Window.FindName("NLive")).First(); int at = Spark.Nearest(sp.Values.Length, sp.ActualWidth, sp.ActualWidth); string shown = sp.TextAt(at), real = ((LiveValue)((ItemsControl)mw.Window.FindName("NLive")).Items[0]).Main; sp.Hover(sp.ActualWidth); Pump(100); Ok(at == sp.Values.Length - 1 && shown == real, "graph shows the value under the mouse: " + shown + " = " + real); Ok(Spark.Nearest(60, 0, 590) == 0 && Spark.Nearest(60, 300, 590) == 30 && Spark.Nearest(10, 5, 590) == -1, "graph: nearest value"); sp.Hover(-1);
+            nl.SelectedIndex = 0; mw.graphX = 60; mw.DrawGraph(); Pump(200); Ok(((Canvas)mw.Window.FindName("NGraph")).Children.OfType<System.Windows.Shapes.Ellipse>().Count() == 1, "sensor graph marks the value under the mouse"); FrameworkElement bub = Bubble.Build(mw.Window, "%43"); bub.Measure(new Size(300, 100)); bub.Arrange(new Rect(bub.DesiredSize)); RenderTargetBitmap bb = new RenderTargetBitmap(80, 40, 96, 96, PixelFormats.Pbgra32); bb.Render(bub); using (FileStream fs = File.Create(shots + @"\bubble.png")) { PngBitmapEncoder en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(bb)); en.Save(fs); } Shot(mw.Window, shots + @"\graph-hover.png"); mw.graphX = -1; nl.SelectedIndex = -1;
             foreach (LiveValue lv in ((ItemsControl)mw.Window.FindName("NLive")).Items) Console.WriteLine("     live: " + lv.Title + " = " + lv.Main + " | " + lv.Sub);
             foreach (Tile tl in ((ItemsControl)mw.Window.FindName("STiles")).Items) if (tl.Title == L.T("s_os") || tl.Title == L.T("s_board")) Console.WriteLine("     tile: " + tl.Title + " = " + tl.Sub.Replace("\n", " / "));
             foreach (Sensor s in ss.Where(x => !x.Name.StartsWith("İş par"))) Console.WriteLine("     " + s.Group + " | " + s.Name + " = " + s.Now); Ok(ss.All(s => s.Unit != "%" || s.Value >= -0.01 && s.Value <= 130), "sensor percentages plausible");
@@ -329,6 +353,7 @@ namespace Khub
             k.Key(17, true, 140, "W"); k.Key(17, false, 200, "W"); k.Key(17, true, 290, "W"); Ok(!k.Log[3].Twice && k.Log[3].Gap == 90 && k.Faulty.Count == 1, "key history: a real double press is not a fault"); Ok(string.Join("", k.Log.Select(x => x.Name)) == "QQWW", "key history: order");
             for (int i = 0; i < 400; i++) { k.Key(18, true, 1000 + i * 200, "E"); k.Key(18, false, 1060 + i * 200, "E"); } Ok(k.Log.Count == 300, "key history: length is limited"); k.Reset(); Ok(k.Log.Count == 0 && k.Faulty.Count == 0, "key history: clear");
         }
+        static IEnumerable<T> Find<T>(DependencyObject d) where T : DependencyObject { for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) { DependencyObject c = VisualTreeHelper.GetChild(d, i); if (c is T) yield return (T)c; foreach (T x in Find<T>(c)) yield return x; } }
         static MainWindow Open(string page)
         {
             MainWindow mw = new MainWindow(page); mw.Window.Left = -5000; mw.Window.WindowStartupLocation = WindowStartupLocation.Manual; mw.Window.ShowInTaskbar = false; mw.Window.ShowActivated = false; mw.Window.Show(); return mw;
