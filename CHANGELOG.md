@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.4.1
+
+### Changed
+- **Extras in the menu:** the 3D case, PC card, game reports and phone panel are grouped under Extras at the end of the menu, folded until you open them
+
+### Fixed
+- **Khub closed while updating drivers:** drivers of the PCI Express slot the graphics card sits in restart the card for a moment, and Khub was reading the card at that moment. Now nothing is read from the graphics card while drivers are installed, those slot drivers go last, and if the card restarts for any other reason (a driver setup, a reset) Khub opens its connection again instead of closing
+
 ## 5.4.0
 
 ### New

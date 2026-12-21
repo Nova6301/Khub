@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -16,6 +17,9 @@ namespace Khub
         {
             System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("tr-TR"); // the app runs in Turkish: dotted and dotless i must not break anything
             QrTests(); PhoneTests(); CulpritTests();
+            bool reset = false; bool got = DriverGuard.Run(() => { Marshal.ReadInt32(new IntPtr(16)); return true; }, () => reset = true); Ok(!got && reset, "graphics driver fault: a bad read is caught, the session is reset, Khub keeps running");
+            SensorHub.Hold = true; bool held = Adl.Read("", delegate { }) || Nvml.Read("", delegate { }); SensorHub.Hold = false; Ok(!held, "graphics driver: nothing is read while drivers are installed");
+            Ok(Catalog.Restarts(new DriverUpdate { Title = "Intel(R) PEG10 - 460D" }) && Catalog.Restarts(new DriverUpdate { Title = "Intel(R) PCI Express Root Port #4 - 7A3B" }) && !Catalog.Restarts(new DriverUpdate { Title = "Intel(R) SMBus - 7A23" }), "drivers of the graphics card's slot go last");
             Ok(GpuFanControl.Modes.Where(m => m != "auto").All(m => { FanCurve cv = GpuFanControl.Curve(m, 40); return cv.Temp[4] <= 85 && cv.Speed[4] == 100 && cv.At(90) == 100; }) && GpuFanControl.Curve("fixed", 10).Speed[0] == 30 && GpuFanControl.Curve("fixed", 60).At(50) == 60, "fan: every mode reaches full speed by 85 °C, a fixed speed is never below 30%");
             FanCurve fc = new FanCurve { Temp = new int[] { 20, 20, 90, 95, 200 }, Speed = new int[] { 10, 50, 40, 100, 120 } }.Clamp(25, 100, 20, 100); Ok(fc.Temp[0] == 25 && fc.Temp[1] == 26 && fc.Speed[0] == 20 && fc.Speed[2] == 50 && fc.Temp[4] == 100 && fc.Speed[4] == 100 && FanCurve.Mode("quiet").At(60) == 30, "fan: curves kept rising and inside the card's limits");
             int[] nt = new int[32]; nt[0] = 52 * 256; nt[1] = 64 * 256 + 128; nt[9] = 70 * 256; double nh, nm; NvApi.Pick(nt, out nh, out nm); double eh, em; NvApi.Pick(new int[32], out eh, out em);

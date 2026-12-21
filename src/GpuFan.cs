@@ -39,7 +39,8 @@ namespace Khub
         public const int ZeroRpm = 15, CurveTemp1 = 19; // the curve: temperature n is 19 + 2n, speed n is 20 + 2n
         public class Feature { public int Id, Default, Min, Max, Now; }
         /// The driver's whole tuning table: for each setting its range, its default and what is set now
-        public static List<Feature> Read(out int caps)
+        public static List<Feature> Read(out int caps) { int c = 0; List<Feature> r = new List<Feature>(); DriverGuard.Run(() => { r = ReadNow(out c); return true; }, Adl.Reset); caps = c; return r; }
+        static List<Feature> ReadNow(out int caps)
         {
             caps = 0; List<Feature> r = new List<Feature>(); IntPtr ctx; int adapter; if (!Adl.Handle(out ctx, out adapter)) return r; const int room = 128;
             IntPtr init = Marshal.AllocHGlobal(8 + room * 16), cur = Marshal.AllocHGlobal(4 + room * 4);
@@ -56,7 +57,8 @@ namespace Khub
         /// True if this card takes a fan curve
         public static bool Can(List<Feature> f) { return f.Count > CurveTemp1 + 9 && Enumerable.Range(0, 10).All(i => f[CurveTemp1 + i].Max > f[CurveTemp1 + i].Min); }
         /// Writes the given features; reset puts them back to the card's own values
-        static bool Set(Dictionary<int, int> values, bool reset, int count)
+        static bool Set(Dictionary<int, int> values, bool reset, int count) { return DriverGuard.Run(() => SetNow(values, reset, count), Adl.Reset); }
+        static bool SetNow(Dictionary<int, int> values, bool reset, int count)
         {
             IntPtr ctx; int adapter; if (!Adl.Handle(out ctx, out adapter)) return false; int size = 4 + count * 12; IntPtr set = Marshal.AllocHGlobal(size), cur = Marshal.AllocHGlobal(4 + count * 4);
             try
@@ -109,7 +111,8 @@ namespace Khub
             if (getControl(gpu, b) != 0) { Marshal.FreeHGlobal(b); return IntPtr.Zero; } count = Math.Min(Items, Marshal.ReadInt32(b, 8)); return b;
         }
         /// percent 0 hands the fans back to the card
-        public static bool Set(int percent)
+        public static bool Set(int percent) { return DriverGuard.Run(() => SetNow(percent), () => { tried = false; off = false; }); }
+        static bool SetNow(int percent)
         {
             if (!Ready()) return false; int n; IntPtr b = Read(out n); if (b == IntPtr.Zero) return false;
             try { for (int i = 0; i < n; i++) { int at = 44 + i * Item; Marshal.WriteInt32(b, at + 4, Math.Max(0, Math.Min(100, percent))); Marshal.WriteInt32(b, at + 8, percent > 0 ? 1 : 0); } return setControl(gpu, b) == 0; }

@@ -1185,3 +1185,4 @@ fn_back_s|Kapalıysa AMD kartlarda seçtiğin eğri bilgisayar yeniden başlayan
 fn_amd|AMD: eğri kartın sürücüsüne yazılır, Adrenalin'deki fan ayarıyla aynı yerdir.|AMD: the curve is written to the card's driver, the same place as Adrenalin's fan tuning.
 fn_nvidia|NVIDIA: Khub açıkken eğriyi her 2 saniyede kendisi uygular; Khub kapanınca fan kartın kendi ayarına döner.|NVIDIA: while Khub runs it follows the curve every 2 seconds; when Khub closes, the fan goes back to the card's own settings.
 fn_fail|Fan ayarı uygulanamadı. Khub'ı yönetici olarak açmayı dene.|The fan setting could not be applied. Try running Khub as administrator.
+g_extra|Ekstralar|Extras

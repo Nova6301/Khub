@@ -243,12 +243,13 @@ namespace Khub
             Action<DriverUpdate, int> mark = (u, s) => Window.Dispatcher.BeginInvoke((Action)(() => { u.State = L.T(s == 0 ? "drv_busy" : s == 1 ? "drv_done1" : "drv_fail1"); if (s > 0) { finished++; bar.Value = 100.0 * finished / pick.Count; } }));
             try
             {
-                Action<string> say = s => Window.Dispatcher.BeginInvoke((Action)(() => Txt("GInfo").Text = s)); List<DriverUpdate> fromWu = pick.Where(u => !u.Id.StartsWith("catalog:")).ToList(), fromCat = pick.Where(u => u.Id.StartsWith("catalog:")).ToList();
+                Action<string> say = s => Window.Dispatcher.BeginInvoke((Action)(() => Txt("GInfo").Text = s)); List<DriverUpdate> fromWu = pick.Where(u => !u.Id.StartsWith("catalog:")).ToList(), fromCat = pick.Where(u => u.Id.StartsWith("catalog:")).OrderBy(u => Catalog.Restarts(u) ? 1 : 0).ToList(); SensorHub.Hold = true;
                 InstallResult r = await Task.Run(() => { if (fromWu.Count > 0) return Drivers.Install(fromWu, say, mark); say(L.T("drv_point")); return new InstallResult { RestorePoint = Drivers.RestorePoint() }; });
                 foreach (DriverUpdate u in fromCat) { DriverUpdate k = u; say(Fmt("drv_doing", k.Title)); mark(k, 0); bool boot = false; bool ok = await Task.Run(() => { try { return Catalog.Install(k, out boot); } catch (Exception) { return false; } }); mark(k, ok ? 1 : 2); if (ok) r.Ok++; else r.Failed++; if (boot) r.Reboot = true; }
                 History.Add("driver", string.Join(", ", pick.Select(u => u.Title)) + " · " + Fmt("drv_done", r.Ok, r.Failed), ""); msg = Fmt("drv_done", r.Ok, r.Failed) + (r.Reboot ? "\n\n" + L.T("drv_reboot") : "") + (r.RestorePoint ? "" : "\n\n" + L.T("drv_nopoint"));
             }
             catch (Exception e) { msg = Fmt("drv_err", e.Message); }
+            finally { SensorHub.Hold = false; Adl.Reset(); Nvml.Reset(); NvApi.Reset(); }
             drvBusy = false; Warn(msg); LoadDrivers();
         }
     }

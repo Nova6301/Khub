@@ -71,8 +71,22 @@ namespace Khub
     }
 
     /// Reads everything that is available without a kernel driver. CPU temperature is optional, see CpuTemp.
+    /// Reads from a graphics driver can fault when the card restarts under them, for example while a driver is installed.
+    /// Such a fault is caught here and the session is opened again later, instead of closing Khub.
+    internal static class DriverGuard
+    {
+        [System.Runtime.ExceptionServices.HandleProcessCorruptedStateExceptions, System.Security.SecurityCritical]
+        public static bool Run(Func<bool> read, Action reset)
+        {
+            if (SensorHub.Hold) return false; try { return read(); }
+            catch (AccessViolationException e) { CrashLog.Write(e, "gpu-reset"); reset(); return false; } catch (SEHException e) { CrashLog.Write(e, "gpu-reset"); reset(); return false; }
+        }
+    }
+
     internal static class SensorHub
     {
+        /// True while drivers are being installed: the graphics card may restart, so nothing is read from it
+        public static volatile bool Hold;
         struct Reading { public string Group, Name, Unit; public double Value; }
         static readonly Dictionary<string, PerformanceCounter> counters = new Dictionary<string, PerformanceCounter>();
         static readonly HashSet<string> dead = new HashSet<string>(); static string[] cores, nets, rapl; static double baseMhz; static string cpuName, gpuName;
@@ -273,7 +287,10 @@ namespace Khub
 
         /// The driver session and the card, opened by the first reading
         internal static bool Handle(out IntPtr c, out int a) { if (ctx == IntPtr.Zero && !off) Read("", delegate { }); c = ctx; a = adapter; return !off && ctx != IntPtr.Zero && adapter >= 0; }
-        public static bool Read(string g, Action<string, string, string, double> add)
+        /// Forgets the driver session; the next reading opens a new one
+        internal static void Reset() { ctx = IntPtr.Zero; adapter = -1; off = false; log = IntPtr.Zero; logDev = 0; logTries = 0; }
+        public static bool Read(string g, Action<string, string, string, double> add) { return DriverGuard.Run(() => ReadNow(g, add), Reset); }
+        static bool ReadNow(string g, Action<string, string, string, double> add)
         {
             if (off) return false;
             try
@@ -328,7 +345,9 @@ namespace Khub
         {
             Func<int, double> c = i => { if (t == null || i >= t.Length) return double.NaN; double v = t[i] / 256.0; return v > 5 && v < 150 ? v : double.NaN; }; hot = c(1); mem = c(9);
         }
-        public static bool Thermal(out double hot, out double mem)
+        internal static void Reset() { tried = false; off = false; }
+        public static bool Thermal(out double hot, out double mem) { double h = double.NaN, m = double.NaN; bool ok = DriverGuard.Run(() => ThermalNow(out h, out m), Reset); hot = h; mem = m; return ok; }
+        static bool ThermalNow(out double hot, out double mem)
         {
             hot = mem = double.NaN; if (!Ready()) return false; int[] t = new int[32];
             try { if (Call(mask, t) != 0) return false; } catch (AccessViolationException) { off = true; return false; } Pick(t, out hot, out mem); return true;
@@ -346,7 +365,9 @@ namespace Khub
         [StructLayout(LayoutKind.Sequential)] struct Util_ { public uint gpu, mem; }
         [DllImport("nvml.dll")] static extern int nvmlDeviceGetUtilizationRates(IntPtr d, out Util_ u);
         static IntPtr dev; static bool off;
-        public static bool Read(string g, Action<string, string, string, double> add)
+        internal static void Reset() { dev = IntPtr.Zero; off = false; }
+        public static bool Read(string g, Action<string, string, string, double> add) { return DriverGuard.Run(() => ReadNow(g, add), Reset); }
+        static bool ReadNow(string g, Action<string, string, string, double> add)
         {
             if (off) return false;
             try

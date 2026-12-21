@@ -121,7 +121,7 @@ namespace Khub
         public NavFold()
         {
             IsChecked = true;
-            Loaded += delegate { if (ready) return; all.Add(this); int rare = Key == "menu_g_tools" || Key == "menu_g_clean" ? 1 : 0; /* folded until somebody opens them */ if (Key != null) IsChecked = Group == marked || (MainWindow.TestMode ? rare : Settings.Int(Key, rare)) == 0; Holds = Group == marked; ready = true; };
+            Loaded += delegate { if (ready) return; all.Add(this); int rare = Key == "menu_g_tools" || Key == "menu_g_clean" || Key == "menu_g_extra" ? 1 : 0; /* folded until somebody opens them */ if (Key != null) IsChecked = Group == marked || (MainWindow.TestMode ? rare : Settings.Int(Key, rare)) == 0; Holds = Group == marked; ready = true; };
             RoutedEventHandler save = delegate { if (ready && !quiet && Key != null) { Settings.Set(Key, IsChecked == true ? 0 : 1); if (!MainWindow.TestMode) Settings.Save(); } }; Checked += save; Unchecked += save;
         }
         /// A page opened from elsewhere unfolds its group

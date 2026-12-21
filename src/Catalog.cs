@@ -98,6 +98,8 @@ namespace Khub
         }
 
         // ---- Installing ----
+        /// Drivers of the PCI Express slots and the host bridge restart the slot the graphics card sits in; they are installed last
+        internal static bool Restarts(DriverUpdate u) { return System.Text.RegularExpressions.Regex.IsMatch(u.Title ?? "", @"PCI Express|PEG\d|Root Port|Host Bridge|PCIe Controller", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant); }
         internal static string LinkOf(string id)
         {
             string js = Fetch(Site + "DownloadDialog.aspx", "updateIDs=" + Uri.EscapeDataString("[{\"size\":0,\"languages\":\"\",\"uidInfo\":\"" + id + "\",\"updateID\":\"" + id + "\"}]"));
