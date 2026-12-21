@@ -10,7 +10,15 @@ using System.Windows.Media.Animation;
 
 namespace Khub
 {
-    public class NavItem { public string Key { get; set; } public string Value { get; set; } public string Group { get; set; } }
+    public class NavItem : Notify
+    {
+        public string Key { get; set; } public string Value { get; set; } public string Group { get; set; } internal int Page;
+        /// Pages that got something new, and in which version; the label goes once the page has been opened
+        internal static readonly Dictionary<int, string> Fresh = new Dictionary<int, string> { { 24, "5.0" }, { 25, "5.0" }, { 26, "5.0" }, { 14, "5.1" }, { 9, "5.2" } };
+        public bool IsNew { get { string v; return Fresh.TryGetValue(Page, out v) && Settings.Get("new_" + Page, "") != v; } }
+        public string NewVis { get { return IsNew ? "Visible" : "Collapsed"; } }
+        internal void Seen() { string v; if (!Fresh.TryGetValue(Page, out v) || !IsNew) return; Settings.Set("new_" + Page, v); if (!MainWindow.TestMode) Settings.Save(); Raise("NewVis"); }
+    }
 
     /// Dark in-app dialog that replaces the system message box.
     internal static class Dialog
@@ -46,9 +54,9 @@ namespace Khub
             string[] keys = { "n_home", "n_doc", "n_sys", "n_case", "n_disk", "n_drv", "n_hist", "n_sens", "n_stress", "n_bench", "n_card", "n_net", "n_disp", "n_input", "n_over", "n_game", "n_phone", "n_sound", "n_macro", "n_click", "n_clean", "n_speed", "n_map", "n_large", "n_apps" };
             string[] groups = { "", "g_sys", "g_sys", "g_sys", "g_sys", "g_sys", "g_sys", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tools", "g_tools", "g_tools", "g_tools", "g_tools", "g_tools", "g_clean", "g_clean", "g_clean", "g_clean", "g_clean" };
             foreach (string g in groups.Where(x => x != "").Distinct()) NavFold.Keys[L.T(g)] = g;
-            ListCollectionView v = new ListCollectionView(keys.Select((k, i) => new NavItem { Key = icons[i], Value = L.T(k), Group = groups[i] == "" ? "" : L.T(groups[i]) }).ToList());
+            ListCollectionView v = new ListCollectionView(keys.Select((k, i) => new NavItem { Key = icons[i], Value = L.T(k), Group = groups[i] == "" ? "" : L.T(groups[i]), Page = Order[i] }).ToList());
             v.GroupDescriptions.Add(new PropertyGroupDescription("Group")); ListBox nav = F<ListBox>("Nav"); nav.ItemsSource = v; nav.SelectedIndex = -1;
-            nav.SelectionChanged += delegate { NavFold.Mark(nav.SelectedItem == null ? "" : ((NavItem)nav.SelectedItem).Group); if (nav.SelectedIndex >= 0) ShowPage(Order[nav.SelectedIndex]); };
+            nav.SelectionChanged += delegate { NavFold.Mark(nav.SelectedItem == null ? "" : ((NavItem)nav.SelectedItem).Group); if (nav.SelectedIndex >= 0) { ShowPage(Order[nav.SelectedIndex]); ((NavItem)nav.SelectedItem).Seen(); } };
             foreach (string[] a in new string[][] { new string[] { "HGoClean", "0" }, new string[] { "HGoSpeed", "10" }, new string[] { "HGoMap", "7" }, new string[] { "HGoApps", "2" }, new string[] { "HGoSound", "8" }, new string[] { "HGoDoc", "21" } })
             { int p = int.Parse(a[1]); Btn(a[0]).Click += delegate { Go(p); }; }
             ListBox d = F<ListBox>("HDrives");

@@ -1095,3 +1095,37 @@ dt_st_wait|ÖLÇÜLÜYOR…|MEASURING…
 dt_st_skip|KARE ATLANDI|FRAMES SKIPPED
 dt_st_slow|KARE HIZI EKRANA YETİŞMİYOR|FRAME RATE BELOW REFRESH RATE
 dt_ufo_keys|↑ ↓ hız   1–5 UFO sayısı   Boşluk: arka plan   Esc: çık|↑ ↓ speed   1–5 number of UFOs   Space: background   Esc: leave
+gd_title|Ekran kartı sürücüsü · üreticinin kendi sitesinden|Graphics driver · from the maker's own site
+gd_checking|Bakılıyor…|Checking…
+gd_now|Kurulu: {0} · {1}|Installed: {0} · {1}
+gd_new|Üreticinin en yenisi ({0}): {1} · {2}|Newest from {0}: {1} · {2}
+gd_intel|Intel'in kendi yardımcısı karta uygun en yeni sürücüyü bulup kurar.|Intel's own assistant finds and installs the newest driver for this card.
+gd_err|{0} sitesinden en yeni sürüm okunamadı. İnternet bağlantını kontrol et ya da "Üretici sayfasını aç" ile siteye git.|Could not read the newest version from {0}. Check the internet connection or use "Open vendor page".
+gd_newer|Yeni sürüm var|Update available
+gd_same|Ekran kartı sürücüsü güncel görünüyor.|The graphics driver looks up to date.
+gd_go|İndir ve kur|Download and install
+gd_again|Yine de indir|Download anyway
+gd_helper|Intel yardımcısını kur|Install Intel's assistant
+gd_ask|{0} sürücü kurulumu ({1}) üreticinin kendi sitesinden indirilecek. İmzası doğrulanınca kurulum penceresi açılır, oradan devam edersin. Kurulum sırasında ekran birkaç kez kararabilir. Devam edilsin mi?|The official {0} driver setup ({1}) will be downloaded from the maker's own site. Once its signature is checked, the setup opens and you continue there. The screen may go dark a few times. Continue?
+gd_ask_intel|Intel Driver & Support Assistant, Intel sitesinden indirilip kurulacak. Sürücüleri o bulup kurar. Devam edilsin mi?|Intel Driver & Support Assistant will be downloaded from Intel's own site and installed. It finds and installs the drivers. Continue?
+gd_loading|İndiriliyor %{0}|Downloading {0}%
+gd_started|Kurulum açıldı. Bitince bilgisayarı yeniden başlatman gerekebilir.|The setup is open. You may need to restart the PC when it is done.
+gd_unsigned|İndirilen dosya {0} tarafından imzalanmamış, silindi ve çalıştırılmadı.|The downloaded file is not signed by {0}. It was deleted and not run.
+new_tag|Yeni|New
+cs_sub_laptop|Dizüstü bilgisayarın. Parçalar sıcaklıklarına, pil sağlığına göre renk alır.|Your laptop. Parts take the colour of their temperature, the battery the colour of its health.
+bt_name|Pil|Battery
+bt_health|Pil sağlığı|Battery health
+bt_charge|Şarj|Charge
+bt_full|Şu an tam dolu|Full charge now
+bt_design|Yeniyken|When new
+bt_cycles|Şarj döngüsü|Charge cycles
+bt_charging|şarj oluyor|charging
+bt_plugged|prize takılı|plugged in
+bt_good|iyi|good
+bt_ok|biraz yıpranmış|a little worn
+bt_worn|yıpranmış, eskisi kadar dayanmaz|worn, it lasts less than before
+bt_bad|değiştirme zamanı gelmiş|time for a new one
+bt_unknown|pil kapasitesini bildirmiyor|does not report its capacity
+dr_batt|Pil sağlığı|Battery health
+dr_batt_t|{0}: {1}.|{0}: {1}.
+dr_batt_c|{0} şarj döngüsü.|{0} charge cycles.

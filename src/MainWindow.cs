@@ -59,7 +59,7 @@ namespace Khub
             F<RadioButton>("LangTr").Checked += delegate { SetLang("tr"); }; F<RadioButton>("LangEn").Checked += delegate { SetLang("en"); };
 
             Txt("KJitT").Text = L.Pct(0);
-            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitGame(); InitDup(); InitAutoClean(); InitNet(); InitTemp(); InitDoctor(); InitHeat(); InitGames(); InitPhone(); InitCard(); InitUpdate();
+            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitGame(); InitDup(); InitAutoClean(); InitNet(); InitTemp(); InitDoctor(); InitHeat(); InitGames(); InitPhone(); InitCard(); Switch("NRgb", Opt("case_rgb", true), v => { Settings.Set("case_rgb", v ? 1 : 0); if (caseView != null) caseView.RgbOn = v; }); InitUpdate();
 
             Window.SourceInitialized += delegate
             {

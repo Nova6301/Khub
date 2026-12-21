@@ -220,6 +220,7 @@ namespace Khub
         static void Battery(List<Row> l)
         {
             foreach (ManagementObject o in Q("SELECT Name,EstimatedChargeRemaining FROM Win32_Battery")) Raw(l, S(o, "Name"), L.Pct(S(o, "EstimatedChargeRemaining")));
+            BatteryInfo b = Portable.Battery(); if (b != null) l.AddRange(b.Rows());
         }
         static void Security(List<Row> l)
         {

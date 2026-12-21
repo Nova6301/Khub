@@ -157,6 +157,7 @@ namespace Khub
             progress(L.T("dr_p_hw")); Bios b = Bios.Read();
             if (b != null) { check(() => one(RamCount(b.Modules(), b.Slots))); check(() => one(RamSpeed(b.Modules()))); }
             check(Screens);
+            check(() => { BatteryInfo bt = Portable.Battery(); return bt == null || double.IsNaN(bt.Health) ? null : one(F(bt.Level, "batt", Fmt("dr_batt_t", bt.HealthText, bt.Verdict) + (bt.Cycles >= 0 ? " " + Fmt("dr_batt_c", bt.Cycles.ToString("N0")) : ""))); });
             check(() => { List<Finding> l = DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => Space(d.Name.TrimEnd('\\'), d.TotalFreeSpace, d.TotalSize)).Where(x => x != null).ToList(); return l.Count > 0 ? l : one(F(0, "space", L.T("dr_space_ok"))).ToList(); });
             check(() =>
             {

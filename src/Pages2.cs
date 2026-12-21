@@ -187,7 +187,7 @@ namespace Khub
         void InitDrivers()
         {
             Btn("GScan").Click += delegate { LoadDrivers(); };
-            Btn("GInstall").Click += delegate { InstallDrivers(); }; Btn("GAll").Click += delegate { InstallAllDrivers(); };
+            Btn("GInstall").Click += delegate { InstallDrivers(); }; Btn("GAll").Click += delegate { InstallAllDrivers(); }; InitGpuDriver();
             Btn("GSite").Click += delegate { DriverItem d = F<ListView>("GList").SelectedItem as DriverItem; if (d != null) System.Diagnostics.Process.Start(Drivers.VendorPage(d)); };
             F<ListView>("GList").SelectionChanged += delegate { Btn("GSite").IsEnabled = F<ListView>("GList").SelectedItem != null; };
             Btn("GSite").IsEnabled = false; Btn("GInstall").IsEnabled = false; Fill("GList", 0); Fill("GUpd", 1); Sortable("GList");
@@ -195,7 +195,7 @@ namespace Khub
         async void LoadDrivers() { await LoadDriversNow(); }
         async Task LoadDriversNow()
         {
-            if (drvBusy) return; drvBusy = true; Btn("GScan").IsEnabled = Btn("GAll").IsEnabled = false; Btn("GInstall").IsEnabled = false; Txt("GInfo").Text = L.T("drv_read");
+            if (drvBusy) return; drvBusy = true; Btn("GScan").IsEnabled = Btn("GAll").IsEnabled = false; Btn("GInstall").IsEnabled = false; Txt("GInfo").Text = L.T("drv_read"); if (gpuCts == null) gpuCheck = CheckGpuDriver();
             try
             {
                 drivers = await Task.Run(() => Drivers.Installed()); missing = await Task.Run(() => { try { return Drivers.Missing(); } catch (Exception) { return new List<string[]>(); } }); F<ListView>("GList").ItemsSource = Drivers.Vendor(drivers);
@@ -212,11 +212,13 @@ namespace Khub
         internal async void InstallAllDrivers()
         {
             if (drvBusy) return; if (!App.Admin) { if (Ask(L.T("drv_admin"))) { Persist(); App.Restart(true, "--drivers"); } return; }
-            Go(9); await LoadDriversNow(); if (updates == null) return; if (updates.Count == 0) { Warn(L.T("drv_none") + (missing.Count > 0 ? "\n\n" + Txt("GNoWu").Text : "")); return; }
-            foreach (DriverUpdate u in updates) u.On = true; InstallDrivers();
+            Go(9); await LoadDriversNow(); if (updates == null) return; await gpuCheck; bool gpu = gpuOffer != null && gpuOffer.Newer;
+            if (updates.Count == 0 && !gpu) { Warn(L.T("drv_none") + " " + L.T("gd_same") + (missing.Count > 0 ? "\n\n" + Txt("GNoWu").Text : "")); return; }
+            if (updates.Count > 0) { foreach (DriverUpdate u in updates) u.On = true; await InstallDriversNow(); } if (gpu) await GpuDriverRun(false);
         }
         void DriverButtons() { Btn("GInstall").IsEnabled = !drvBusy && updates != null && updates.Any(u => u.On); }
-        async void InstallDrivers()
+        async void InstallDrivers() { await InstallDriversNow(); }
+        async Task InstallDriversNow()
         {
             List<DriverUpdate> pick = updates.Where(u => u.On).ToList(); if (pick.Count == 0) return;
             if (!App.Admin) { if (Ask(L.T("drv_admin"))) { Persist(); App.Restart(true); } return; }

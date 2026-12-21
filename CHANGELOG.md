@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.2.0
+
+### New
+- **Graphics drivers from the maker:** the Drivers page checks AMD's, NVIDIA's or Intel's own site for the newest graphics driver, compares it with the installed one and downloads the official setup. It only runs if the file is signed by that maker; Intel cards get Intel's own assistant. "Install all in one click" includes it
+- **Laptops:** Khub tells a laptop from a desktop by itself, from the case type and a real battery. On a laptop the 3D view shows a laptop, and System info, the problem finder and the 3D view show battery health, charge cycles and capacity. Desktops see none of it
+- **Detailed 3D models with RGB:** a liquid cooler with a lit pump and a radiator, lit memory, power stage heatsinks, cables, light strips and fans with light rings; laptops get a rainbow keyboard, a dashboard on the screen and lights along the edges. The colours flow and can be switched off
+- **New labels:** new and changed pages show a small "New" label in the menu until you open them
+
+### Better
+- Laptops with two graphics choose the gaming card, and NVIDIA cards with unusual names still get the right desktop or laptop driver
+
 ## 5.1.0
 
 ### New
