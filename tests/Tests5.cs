@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+
+namespace Khub
+{
+    /// Tests for 5.0: QR codes, the phone panel, stutter causes and the PC card
+    internal static partial class Tests
+    {
+        static void Five()
+        {
+            QrTests(); PhoneTests(); CulpritTests();
+            CardData c = new CardData(); Ok(c.Level == 0 && c.Tier == -1, "card: no level without scores");
+            c.CpuScore = 4700; c.GpuScore = 11200; int high = c.Level; c.CpuScore = 1200; c.GpuScore = 600; int office = c.Level; c.CpuScore = 9000; c.GpuScore = 35000; int top = c.Level;
+            Ok(high > 60 && high < 85 && office > 15 && office < 35 && top > 90 && top <= 99, "card: levels " + office + " / " + high + " / " + top);
+            System.Windows.Media.Imaging.BitmapSource b = PcCard.Draw(new CardData { Cpu = "8-Core Processor", Gpu = "Graphics Card", Ram = "32 GB", Disk = "SSD", CpuScore = 4700, GpuScore = 11200, Fps = 224 }); Ok(b.PixelWidth == PcCard.W && b.PixelHeight == PcCard.H, "card: picture drawn " + b.PixelWidth + "x" + b.PixelHeight);
+        }
+
+        /// Reads a code back the way a scanner does: format bits, mask, zigzag, blocks, Reed-Solomon check, text
+        static string QrRead(bool[,] m)
+        {
+            int n = m.GetLength(0), v = (n - 17) / 4, f = 0; for (int i = 0; i < 15; i++) { bool on = i < 6 ? m[i, 8] : i < 8 ? m[i + 1, 8] : i == 8 ? m[8, 7] : m[8, 14 - i]; if (on) f |= 1 << i; }
+            int mask = -1; for (int k = 0; k < 8; k++) if (Qr.Format(k) == f) mask = k; if (mask < 0) return "bad format " + f;
+            bool[,] fn = new bool[n, n]; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { bool finder = (y < 9 && x < 9) || (y < 9 && x >= n - 8) || (y >= n - 8 && x < 9); bool timing = y == 6 || x == 6; bool align = v > 1 && Math.Abs(y - (n - 7)) <= 2 && Math.Abs(x - (n - 7)) <= 2; fn[y, x] = finder || timing || align; }
+            List<bool> bits = new List<bool>(); bool up = true;
+            for (int right = n - 1; right > 0; right -= 2) { if (right == 6) right--; for (int k = 0; k < n; k++) { int y = up ? n - 1 - k : k; for (int x = right; x > right - 2; x--) if (!fn[y, x]) { bool d = m[y, x]; bool flip = mask == 0 ? (y + x) % 2 == 0 : mask == 1 ? y % 2 == 0 : mask == 2 ? x % 3 == 0 : mask == 3 ? (y + x) % 3 == 0 : mask == 4 ? (y / 2 + x / 3) % 2 == 0 : mask == 5 ? y * x % 2 + y * x % 3 == 0 : mask == 6 ? (y * x % 2 + y * x % 3) % 2 == 0 : ((y + x) % 2 + y * x % 3) % 2 == 0; bits.Add(d ^ flip); } } up = !up; }
+            int[][] sizes = { null, new int[] { 16, 10, 1 }, new int[] { 28, 16, 1 }, new int[] { 44, 26, 1 }, new int[] { 64, 18, 2 }, new int[] { 86, 24, 2 }, new int[] { 108, 16, 4 } }; int[] z = sizes[v]; int per = z[0] / z[2], total = z[0] + z[1] * z[2];
+            byte[] cw = new byte[total]; for (int i = 0; i < total * 8; i++) if (bits[i]) cw[i / 8] |= (byte)(0x80 >> i % 8);
+            byte[] data = new byte[z[0]]; for (int b = 0; b < z[2]; b++) { byte[] d = new byte[per], e = new byte[z[1]]; for (int i = 0; i < per; i++) d[i] = cw[i * z[2] + b]; for (int i = 0; i < z[1]; i++) e[i] = cw[z[0] + i * z[2] + b]; if (!Qr.Correction(d, z[1]).SequenceEqual(e)) return "bad block " + b; d.CopyTo(data, b * per); }
+            Func<int, int, int> take = (at, len) => { int r = 0; for (int i = 0; i < len; i++) r = r << 1 | (data[(at + i) / 8] >> (7 - (at + i) % 8) & 1); return r; };
+            if (take(0, 4) != 4) return "not bytes"; int count = take(4, 8); return Encoding.UTF8.GetString(Enumerable.Range(0, count).Select(i => (byte)take(12 + i * 8, 8)).ToArray());
+        }
+        static void QrTests()
+        {
+            byte[] hello = { 32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17 }; Ok(Qr.Correction(hello, 10).SequenceEqual(new byte[] { 196, 35, 39, 119, 235, 215, 231, 226, 93, 23 }), "QR: error correction matches the standard's example");
+            Ok(Qr.Format(0) == Convert.ToInt32("101010000010010", 2) && Qr.Format(1) == Convert.ToInt32("101000100100101", 2) && Qr.Format(2) == Convert.ToInt32("101111001111100", 2), "QR: format bits match the standard's table");
+            bool all = true; string bad = ""; foreach (string s in new string[] { "x", "http://192.168.1.34:8765/abcdefghjkmnpqrs", "http://172.16.200.201:8765/k7mx2qp9abcdefgh", new string('a', 100) }) { bool[,] m = Qr.Make(s); string back = QrRead(m); if (back != s) { all = false; bad += s.Length + ":" + back + " "; } }
+            Ok(all, "QR: codes read back with every check " + bad); Ok(Qr.Make("http://192.168.100.200:8765/abcdefghjkmnpqrs").GetLength(0) <= 33, "QR: a phone address fits a small code");
+        }
+        static int port = PhoneServer.Port;
+        static string Get(string path, string method = "GET")
+        {
+            using (TcpClient c = new TcpClient("127.0.0.1", port)) { c.ReceiveTimeout = 4000; NetworkStream s = c.GetStream(); byte[] q = Encoding.ASCII.GetBytes(method + " " + path + " HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"); s.Write(q, 0, q.Length); using (StreamReader r = new StreamReader(s, Encoding.UTF8)) return r.ReadToEnd(); }
+        }
+        static void PhoneTests()
+        {
+            string code = PhoneServer.NewCode(); Ok(code.Length == 16 && code != PhoneServer.NewCode(), "phone: secret codes are long and new each time");
+            Ok(PhoneServer.Local(IPAddress.Parse("192.168.1.5")) && PhoneServer.Local(IPAddress.Parse("10.0.0.2")) && PhoneServer.Local(IPAddress.Parse("172.20.1.1")) && PhoneServer.Local(IPAddress.Parse("127.0.0.1")) && !PhoneServer.Local(IPAddress.Parse("8.8.8.8")) && !PhoneServer.Local(IPAddress.Parse("172.32.0.1")) && !PhoneServer.Local(IPAddress.Parse("100.64.0.1")), "phone: only home network addresses are served");
+            PhoneServer p = new PhoneServer(code) { Data = () => "{\"fps\":144}" }; TcpListener taken = new TcpListener(IPAddress.Loopback, PhoneServer.Port); bool held = false; try { taken.Start(); held = true; } catch (SocketException) { } /* the first port in use by someone else */
+            string err = p.Start(true); port = p.At; if (held) taken.Stop(); Ok(err == null && (!held || p.At > PhoneServer.Port), "phone: listens, on port " + p.At + (held ? " because the first one is taken" : "") + " " + err); if (err != null) return;
+            try
+            {
+                string page = Get("/" + code), data = Get("/" + code + "/d"), wrong = Get("/" + code.Substring(1) + "x"), none = Get("/"), post = Get("/" + code + "/d", "POST"), other = Get("/" + code + "/../x");
+                Ok(page.StartsWith("HTTP/1.1 200") && page.Contains("<title>Khub</title>") && !page.Contains("{{") && page.Contains("Content-Security-Policy"), "phone: the page opens with the code");
+                L.Lang = 0; string js = PhoneServer.Fill("var a={{js:ph_admin}};<b>{{ph_sub}}</b>"); Ok(js.Contains("Khub\\u0027\u0131") && !js.Contains("'") && js.StartsWith("var a=\"FPS"), "phone: texts with apostrophes are safe in the page: " + js.Substring(0, 40));
+                Ok(data.StartsWith("HTTP/1.1 200") && data.EndsWith("{\"fps\":144}") && data.Contains("application/json"), "phone: values as JSON");
+                Ok(wrong.StartsWith("HTTP/1.1 404") && none.StartsWith("HTTP/1.1 404") && other.StartsWith("HTTP/1.1 404") && !wrong.Contains("144"), "phone: nothing without the right code");
+                Ok(post.StartsWith("HTTP/1.1 405"), "phone: only reading is allowed");
+                MainWindow.TestMode = true; HwSample s = new HwSample { CpuLoad = 40, GpuLoad = 97, GpuTemp = 64 }; Ok(Limit.Find(new List<HwSample> { s }, 120, 100, 144) == "gpu", "phone: limit from one reading");
+            }
+            finally { p.Stop(); }
+            bool closed; try { Get("/" + code); closed = false; } catch (SocketException) { closed = true; } catch (IOException) { closed = true; } Ok(closed, "phone: stops listening when turned off");
+        }
+        static void CulpritTests()
+        {
+            List<ProcUse.Item> now = ProcUse.Read(); Ok(now.Count > 20 && now.Any(x => x.Name.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) || x.Name.Equals("svchost.exe", StringComparison.OrdinalIgnoreCase)) && now.Sum(x => x.Cpu) > 0, "stutter causes: all programs read in one call (" + now.Count + ")");
+            Dictionary<int, long[]> d = ProcUse.Drives(); Note("drives with timings: " + d.Count); System.Threading.Thread.Sleep(200); double busy = ProcUse.Busy(d, ProcUse.Drives()); Ok(busy >= 0 && busy <= 100, "stutter causes: disk busy " + busy.ToString("0") + "%");
+            // Made-up game: a program spikes the CPU at one stutter; another program is always busy and must not be blamed
+            FrameLog l = new FrameLog(); Suspects s = new Suspects(1000, l); int threads = Environment.ProcessorCount; double big = Math.Max(1, threads * 0.12) * 3;
+            Func<double, double, Dictionary<string, double[]>, Suspects.Step> step = (from, to, use) => { Suspects.Step x = new Suspects.Step { From = from, To = to, Disk = 20 }; foreach (KeyValuePair<string, double[]> u in use) x.Use[u.Key] = u.Value; return x; };
+            for (int i = 0; i < 200; i++) s.Add(step(i * 0.4, i * 0.4 + 0.4, new Dictionary<string, double[]> { { "busy.exe", new double[] { big, 0 } }, { "idle.exe", new double[] { 0.1, 0 } } }));
+            s.Add(step(80, 80.4, new Dictionary<string, double[]> { { "busy.exe", new double[] { big, 0 } }, { "TiWorker.exe", new double[] { big, 0 } } }));
+            Hitch h = s.Judge(80.3, 0.12, DateTime.Now); Ok(h.Name == "TiWorker.exe" && h.Kind == "cpu" && h.Ms == 120, "stutter causes: the program that suddenly got busy is found");
+            s.Add(step(80.4, 80.8, new Dictionary<string, double[]> { { "busy.exe", new double[] { big, 0 } } })); Hitch h2 = s.Judge(80.7, 0.05, DateTime.Now); Ok(h2.Kind == "self", "stutter causes: a program that is always busy is not blamed");
+            s.Add(step(81, 81.4, new Dictionary<string, double[]> { { "busy.exe", new double[] { big, 0 } }, { "MsMpEng.exe", new double[] { 0.2, 80 } } })); s.Recent().Last().Disk = 95; Hitch h3 = s.Judge(81.3, 0.2, DateTime.Now); Ok(h3.Name == "MsMpEng.exe" && h3.Kind == "disk", "stutter causes: disk use with a busy drive");
+            GameRun r = new GameRun { When = DateTime.Now, Name = "G", Exe = "g.exe" }; s.Finish(r); Ok(r.Causes.Count >= 2 && r.Causes[0].Name == "Windows Update" && r.Causes.Any(x => x.Name == "Windows Defender") && r.Hitches.Count == 3, "stutter causes: summed up with friendly names: " + string.Join(", ", r.Causes.Select(x => x.Share + " " + x.Text)));
+            GameRun back = GameRun.Parse(r.Line()); Ok(back.Causes.Count == r.Causes.Count && back.Causes[0].Text == r.Causes[0].Text && back.Hitches.Count == 3 && back.Hitches[0].Ms == r.Hitches[0].Ms && back.CauseVis == "Visible", "stutter causes: saved with the report");
+            Ok(GameRun.Parse(string.Join("\t", "2026-05-01T20:00:00", "100", "Old", "o.exe", "60", "50", "40", "3", "70", "60", "0", "0", "20", "90", "gpu:80")).Causes.Count == 0, "stutter causes: reports of 4.0 still open");
+            FrameLog f = new FrameLog(); double t = 10; for (int i = 0; i < 3000; i++) { t += i % 500 == 250 ? 0.1 : 1 / 100.0; f.Add(t); } List<double[]> hs = f.Hitches(double.MaxValue); Ok(hs.Count == f.Stutters && hs.Count == 6 && Math.Abs(hs[0][1] - 0.1) < 1e-6 && f.Hitches(double.MaxValue).Count == 0, "stutter causes: every stutter is handed over once");
+        }
+    }
+}

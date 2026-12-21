@@ -104,7 +104,7 @@ namespace Khub
             return r.Values.OrderByDescending(x => x.Ram).ToList();
         }
         static readonly Dictionary<string, string> names = new Dictionary<string, string>();
-        static string Nice(string path)
+        internal static string Nice(string path)
         {
             string n; if (names.TryGetValue(path, out n)) return n;
             try { n = FileVersionInfo.GetVersionInfo(path).FileDescription; } catch { n = null; }

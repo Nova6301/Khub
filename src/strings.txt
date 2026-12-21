@@ -996,3 +996,84 @@ cw_off|Bilgisayar kapanırken ya da uykudayken elektriği kesilmiş. Bu bir çö
 ct_do_off|Kapattıktan sonra ışıklar sönene kadar prizi ya da güç kaynağının düğmesini kapatma. Prize dokunmuyorsan bilgisayar kapanırken takılıyor olabilir, sürücüleri güncelle.|After shutting down, wait until the lights are off before switching off the socket or power supply. If you do not touch them, the PC may hang while shutting down; update the drivers.
 dr_off|Kapanma yarıda kalıyor|Shutdown gets cut off
 dr_off_no|Son 30 günde {0} kez bilgisayar kapanmasını bitirmeden elektriği kesilmiş. Prizi erken kapatıyorsan birkaç saniye bekle, yoksa dosyalar bozulabilir.|{0} times in the last 30 days, power was cut before the PC finished shutting down. If you switch off the socket early, wait a few seconds, or files may be damaged.
+n_case|3D kasa|3D case
+n_phone|Telefon paneli|Phone panel
+n_card|Bilgisayar kartı|PC card
+cs_sub|Parçalar sıcaklıklarına göre renk alır. Ekran kartı fanları gerçek hızlarıyla döner.|Parts take the colour of their temperature. The graphics card fans turn at their real speed.
+cs_help|Sürükle: döndür · Tekerlek: yakınlaştır · Tıkla: parça bilgisi|Drag: turn · Wheel: zoom · Click: part details
+cs_pick|Bir parçaya tıkla|Click a part
+cs_scale|Renkler|Colours
+cs_note|Bu genel bir kasa modeli, senin kasanın birebir aynısı değil. Değerler senin bilgisayarından. Gri parçaların sensörü yok.|This is a generic case, not an exact copy of yours. The values are from your PC. Grey parts have no sensor.
+cs_psu|Güç kaynağı|Power supply
+cs_fans|Kasa fanları|Case fans
+cs_slots|Takılı / yuva|Installed / slots
+cs_nosensor|sensör yok|no sensor
+cs_fanspeed|Hız|Speed
+cs_nofan|Windows okuyamıyor, temsili döner|Windows cannot read it, shown turning
+ph_lang|tr|en
+ph_sub|Oyun oynarken FPS ve sıcaklıkları telefonunda canlı gör. Telefona bir şey kurulmaz.|See FPS and temperatures live on your phone while you play. Nothing is installed on the phone.
+ph_on_t|Telefon paneli|Phone panel
+ph_on_s|Açıkken ev ağındaki telefonlar bu bilgisayarın değerlerini görebilir. Yalnızca okunur.|While on, phones on your home network can see this PC's values. Read only.
+ph_off|Kapalı|Off
+ph_wait|Açık. Telefonla QR kodu okut.|On. Scan the QR code with your phone.
+ph_seen|Açık. Telefon bağlı.|On. A phone is connected.
+ph_offtext|Açınca QR kod burada görünür.|The QR code appears here when it is on.
+ph_nonet|Bu bilgisayar bir ağa bağlı değil.|This PC is not connected to a network.
+ph_how|Nasıl açılır?|How to open it
+ph_steps|1. Telefon ve bilgisayar aynı Wi‑Fi'ye ya da modeme bağlı olsun.\n2. Telefonun kamerasıyla QR kodu okut.\n3. Açılan sayfayı ana ekrana ekleyebilirsin.\nFPS için Khub yönetici olarak açık olmalı.|1. The phone and the PC must be on the same Wi‑Fi or router.\n2. Scan the QR code with the phone camera.\n3. You can add the page to your home screen.\nFor FPS, Khub must run as administrator.
+ph_wall|Windows Güvenlik Duvarı|Windows Firewall
+ph_wall_yes|İzin var, yalnızca ev ağından.|Allowed, from the home network only.
+ph_wall_no|İzin yoksa telefon sayfayı açamayabilir.|Without it the phone may not open the page.
+ph_wall_on|İzin ver|Allow
+ph_wall_off|İzni kaldır|Remove
+ph_wallask|Telefonun bağlanabilmesi için Windows Güvenlik Duvarı'nda Khub'a izin vermek gerekiyor. İzin yalnızca ev ağındaki cihazlar için olur ve Windows yönetici onayı ister. Şimdi izin verilsin mi?|For the phone to connect, Khub needs to be allowed in Windows Firewall. It is only for devices on your home network and Windows asks for administrator approval. Allow it now?
+ph_code|Gizli kod|Secret code
+ph_code_s|Adresin sonundaki kod. Bilen herkes değerleri görebilir.|The code at the end of the address. Anyone who has it can see the values.
+ph_new|Kodu değiştir|New code
+ph_newask|Eski adres artık açılmaz, telefonlar QR kodu yeniden okutmalı. Değiştirilsin mi?|The old address stops working and phones need to scan the QR code again. Change it?
+ph_copy|Adresi kopyala|Copy address
+ph_note|Sayfa yalnızca okunur: telefondan bilgisayarda hiçbir şey değiştirilemez. Telefon ekranı kapanırsa sayfa da durur.|The page is read only: nothing on the PC can be changed from the phone. If the phone screen turns off, the page stops too.
+ph_fail|Telefon paneli açılamadı: {0}|The phone panel could not start: {0}
+ph_nogame|Oyun bekleniyor|Waiting for a game
+ph_low|%1 düşük|1% low
+ph_admin|FPS için Khub'ı yönetici olarak aç|Run Khub as administrator for FPS
+ph_lost|Bağlantı yok|No connection
+ph_limit|Sınır|Limit
+pc_tier_none|Puansız|Unrated
+pc_tier0|Bronz|Bronze
+pc_tier1|Gümüş|Silver
+pc_tier2|Altın|Gold
+pc_tier3|Platin|Platinum
+pc_tier4|Elmas|Diamond
+pc_level|Seviye|Level
+pc_cpu|İşlemci puanı|CPU score
+pc_gpu|Ekran kartı puanı|GPU score
+pc_fps|Test FPS|Test FPS
+pc_file|kart|card
+pc_save|Resmi kaydet|Save image
+pc_copy|Kopyala|Copy
+pc_bench|Performans testine git|Go to the benchmark
+pc_noscore|Seviye, performans testindeki işlemci ve ekran kartı puanlarından hesaplanır. İkisini de bir kez çalıştır.|The level comes from the CPU and GPU scores of the benchmark. Run both once.
+pc_none|Kart hazır, ama seviye için performans testi gerekiyor.|The card is ready, but the level needs the benchmark.
+pc_info|Seviye {0} · {1}|Level {0} · {1}
+pc_half|Eksik test var, tam seviye için ikisini de çalıştır.|A test is missing; run both for the full level.
+pc_how_t|Seviye nasıl hesaplanıyor?|How is the level worked out?
+pc_how|İşlemci ve ekran kartı puanları toplanır ve 1–99 arası bir seviyeye çevrilir. Puan iki katına çıkınca seviye 15 artar. Kartta isim, seri numarası ya da adres yok, rahatça paylaşabilirsin.|The CPU and GPU scores are added up and turned into a level from 1 to 99. Twice the score means 15 levels more. The card has no names, serial numbers or addresses, so it is safe to share.
+pc_tiers|Bronz 1–24 · Gümüş 25–44 · Altın 45–59 · Platin 60–79 · Elmas 80–99|Bronze 1–24 · Silver 25–44 · Gold 45–59 · Platinum 60–79 · Diamond 80–99
+cu_head|Takılmaların sebebi|What caused the stutters
+cu_sub|Takıldığı anda ne çalıştığına bakılır. Güçlü bir ipucudur, kesin teşhis değildir.|Shows what was running at the moment of each stutter. A strong hint, not a certain diagnosis.
+cu_disk|{0} diski yoğun kullanıyordu|{0} was using the disk heavily
+cu_cpu|{0} işlemciyi yoğun kullanıyordu|{0} was using the CPU heavily
+cu_ram|RAM dolmuştu|memory was full
+cu_vram|ekran belleği (VRAM) dolmuştu|video memory was full
+cu_heat|parçalar ısınıp yavaşlıyordu|parts were slowing down from heat
+cu_load|oyun diskten yükleme yapıyordu|the game was loading from disk
+cu_self|arka planda bir şey yoktu, oyunun kendisinden|nothing in the background, the game itself
+cu_search|Windows arama dizini|Windows Search indexing
+cu_service|Bir Windows hizmeti|A Windows service
+cu_system|Windows çekirdeği|Windows kernel
+cu_memory|Windows bellek sıkıştırma|Windows memory compression
+cu_desktop|Windows masaüstü|Windows desktop
+cu_telemetry|Windows uyumluluk taraması|Windows compatibility check
+cu_defrag|Disk birleştirme|Drive optimization
+gr_culprit|Takılmaların çoğu: {0}|Most stutters: {0}

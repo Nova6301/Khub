@@ -40,6 +40,8 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 
 ### 🖥️ System
 - **Problem finder:** one click checks hardware, Windows, temperatures and recent crashes, and says in plain words what to do
+- **3D case:** turn a case in 3D; parts glow in the colour of their temperature and the graphics card fans turn at their real speed
+- **PC card:** a picture of your PC with its benchmark level, from Bronze to Diamond, to share with friends
 - **Temperature history:** day, week and month, with a warning when the PC gets hotter at the same load; optionally the temperature next to the clock
 - **System info:** the essentials on top, every detail below, with search. Board, BIOS, memory and processor are read straight from the BIOS table, each section names its source, and an accuracy check compares them with a second source
 - **Disk health:** health percentage calculated from SMART data, temperature, wear and bad sectors
@@ -58,6 +60,8 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **Game overlay:** a live panel with FPS, frame time, 1% and 0.1% lows, GPU, CPU, memory and network values and six moving graphs, without adding anything to the game. Choose what it shows, its corner, size, darkness and refresh rate, or switch to a short list
 - **Game reports:** average FPS, 1% low, stutters, highest temperatures and what limited the frame rate, made by itself when a game closes
 - **Game mode:** raises the power plan during a game and restores it afterwards
+- **What caused the stutters:** each game report names what ran at the moment of a stutter, such as an update using the disk
+- **Phone panel:** scan a QR code to see FPS and temperatures live on your phone, read only and on your home network only
 - **Sound:** play on several outputs at once, with separate volume and delay for each, and boost up to 500%
 - **Macro:** record the mouse and keyboard, then repeat at 0.1x to 10x speed
 - **Auto clicker:** any mouse button or key, up to 500 CPS, fixed point, click limit and hold mode
@@ -80,6 +84,10 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 | <img src="docs/system-info.png" alt="System info page"/> | <img src="docs/disk-health.png" alt="Disk health page"/> |
 | **Problem finder** | **Game reports** |
 | <img src="docs/problem-finder.png" alt="Problem finder page"/> | <img src="docs/game-reports.png" alt="Game reports page"/> |
+| **3D case** | **PC card** |
+| <img src="docs/3d-case.png" alt="3D case page"/> | <img src="docs/pc-card.png" alt="PC card page"/> |
+| **Phone panel** | **Temperature history** |
+| <img src="docs/phone-panel.png" alt="Phone panel page"/> | <img src="docs/temperature-history.png" alt="Temperature history page"/> |
 | **Sensors** | **Stress tests** |
 | <img src="docs/sensors.png" alt="Sensors page"/> | <img src="docs/stress-tests.png" alt="Stress tests page"/> |
 | **Keyboard, mouse and sound** | **Motion test** |

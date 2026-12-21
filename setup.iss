@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId={{7B1F0B64-2C0E-4E0A-9B53-6C1D2A4F8E21}
 AppName=Khub
-AppVersion=4.0.0
+AppVersion=5.0.0
 AppPublisher=Khub
 DefaultDirName={autopf}\Khub
 DefaultGroupName=Khub
@@ -52,6 +52,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [UninstallRun]
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Khub AutoClean"" /F"; Flags: runhidden; RunOnceId: "KhubAutoClean"
+; The phone panel firewall rule, if it was made (needs administrator rights; skipped otherwise)
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Khub phone panel"""; Flags: runhidden; RunOnceId: "KhubPhoneRule"; Check: IsAdmin
 
 [Run]
 Filename: "{app}\Khub.exe"; Description: "{cm:LaunchProgram,Khub}"; Flags: nowait postinstall skipifsilent

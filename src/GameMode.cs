@@ -17,17 +17,19 @@ namespace Khub
     /// Every frame of a whole session in a table of 0.1 ms steps, so hours of play need no more memory than a minute
     internal class FrameLog
     {
-        readonly int[] steps = new int[5000]; double last = -1, mean; public long Frames; public double Seconds; public int Stutters; readonly object gate = new object();
+        readonly int[] steps = new int[5000]; double last = -1, mean; public long Frames; public double Seconds; public int Stutters; readonly object gate = new object(); readonly List<double[]> hitches = new List<double[]>();
         public void Add(double t)
         {
             lock (gate)
             {
                 double d = t - last; last = t; if (d <= 0 || d > 2) { mean = 0; return; } // first frame, or a pause such as loading and switching windows
                 Frames++; Seconds += d; steps[Math.Min(steps.Length - 1, (int)(d * 10000))]++;
-                if (mean > 0 && d > 0.02 && d > mean * 2.5) Stutters++; else mean = mean == 0 ? d : mean * 0.95 + d * 0.05; // a hitch must not raise the level it is measured against
+                if (mean > 0 && d > 0.02 && d > mean * 2.5) { Stutters++; if (hitches.Count < 20000) hitches.Add(new double[] { t, d }); } else mean = mean == 0 ? d : mean * 0.95 + d * 0.05; // a hitch must not raise the level it is measured against
             }
         }
         public double Avg { get { lock (gate) return Seconds > 0 ? Frames / Seconds : 0; } }
+        /// Stutters that ended before a moment, as time and length; they are handed out once
+        public List<double[]> Hitches(double before) { lock (gate) { List<double[]> r = hitches.Where(x => x[0] < before).ToList(); hitches.RemoveAll(x => x[0] < before); return r; } }
         /// Rate of the slowest share of frames: 0.01 for the 1% low
         public double Low(double share)
         {
@@ -60,17 +62,21 @@ namespace Khub
     /// One finished game
     public class GameRun
     {
-        public DateTime When; public int Seconds; public string Exe = ""; public double Avg, Low, Low01, CpuTemp, GpuTemp, Hot, VramTemp, GpuLoad, CpuLoad; public int Stutters; public Dictionary<string, int> Limits = new Dictionary<string, int>(); internal GameRun Before;
+        public DateTime When; public int Seconds; public string Exe = ""; public double Avg, Low, Low01, CpuTemp, GpuTemp, Hot, VramTemp, GpuLoad, CpuLoad; public int Stutters; public Dictionary<string, int> Limits = new Dictionary<string, int>(); internal GameRun Before; List<Suspect> causes = new List<Suspect>(); List<Hitch> hitches = new List<Hitch>();
+        /// What else ran during the stutters, and the worst ones with their time
+        public List<Suspect> Causes { get { return causes; } set { causes = value; } }
+        public List<Hitch> Hitches { get { return hitches; } set { hitches = value; } }
+        public string CauseVis { get { return causes.Count > 0 ? "Visible" : "Collapsed"; } }
         public string Name { get; set; }
         static string N(double v) { return (double.IsNaN(v) ? 0 : v).ToString("0.#", CultureInfo.InvariantCulture); }
         static double P(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
         static string Clean(string s) { return (s ?? "").Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' '); }
-        internal string Line() { return string.Join("\t", When.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture), Seconds.ToString(CultureInfo.InvariantCulture), Clean(Name), Clean(Exe), N(Avg), N(Low), N(Low01), Stutters.ToString(CultureInfo.InvariantCulture), N(CpuTemp), N(GpuTemp), N(Hot), N(VramTemp), N(CpuLoad), N(GpuLoad), string.Join(",", Limits.Select(x => x.Key + ":" + x.Value))); }
+        internal string Line() { return string.Join("\t", When.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture), Seconds.ToString(CultureInfo.InvariantCulture), Clean(Name), Clean(Exe), N(Avg), N(Low), N(Low01), Stutters.ToString(CultureInfo.InvariantCulture), N(CpuTemp), N(GpuTemp), N(Hot), N(VramTemp), N(CpuLoad), N(GpuLoad), string.Join(",", Limits.Select(x => x.Key + ":" + x.Value)), Suspects.Save(causes), Suspects.Save(hitches)); }
         internal static GameRun Parse(string s)
         {
             string[] a = s.Split('\t'); DateTime t; if (a.Length < 15 || !DateTime.TryParseExact(a[0], "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) return null;
             GameRun r = new GameRun { When = t, Seconds = (int)P(a[1]), Name = a[2], Exe = a[3], Avg = P(a[4]), Low = P(a[5]), Low01 = P(a[6]), Stutters = (int)P(a[7]), CpuTemp = P(a[8]), GpuTemp = P(a[9]), Hot = P(a[10]), VramTemp = P(a[11]), CpuLoad = P(a[12]), GpuLoad = P(a[13]) };
-            foreach (string x in a[14].Split(',')) { string[] p = x.Split(':'); if (p.Length == 2) r.Limits[p[0]] = (int)P(p[1]); } return r;
+            foreach (string x in a[14].Split(',')) { string[] p = x.Split(':'); if (p.Length == 2) r.Limits[p[0]] = (int)P(p[1]); } if (a.Length >= 17) { r.causes = Suspects.ReadSuspects(a[15]); r.hitches = Suspects.ReadHitches(a[16]); } return r;
         }
         static string FilePath { get { return Path.Combine(Settings.Dir, "games.txt"); } }
         internal void Save() { try { Directory.CreateDirectory(Settings.Dir); File.AppendAllText(FilePath, Line() + Environment.NewLine); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
@@ -133,7 +139,7 @@ namespace Khub
         /// A program from a game library needs some work for the graphics card; any other one must also fill the screen
         public static bool IsGame(string path, bool full, double gpu) { string n = Path.GetFileNameWithoutExtension(path); if (Never.Contains(n) || path.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase)) return false; return InLibrary(path) ? gpu >= 12 : full && gpu >= 30; }
 
-        readonly ManualResetEvent stop = new ManualResetEvent(false); Thread th; readonly FpsMonitor fps; public Action<string> Began; public Action<GameRun> Ended; public Func<bool> Wanted; public volatile string Playing;
+        readonly ManualResetEvent stop = new ManualResetEvent(false); Thread th; readonly FpsMonitor fps; public Action<string> Began; public Action<GameRun> Ended; public Func<bool> Wanted; public volatile string Playing; public volatile int PlayingPid;
         public GameWatch(FpsMonitor f) { fps = f; }
         public void Start() { th = new Thread(Run) { IsBackground = true, Name = "Games", Priority = ThreadPriority.BelowNormal }; th.Start(); }
         public void Stop() { stop.Set(); if (th != null) th.Join(4000); }
@@ -153,7 +159,7 @@ namespace Khub
         void Follow(int pid, string path)
         {
             string name = Path.GetFileNameWithoutExtension(path); try { string d = FileVersionInfo.GetVersionInfo(path).ProductName; if (!string.IsNullOrWhiteSpace(d) && d.Length < 60 && d.IndexOf("Unreal", StringComparison.OrdinalIgnoreCase) < 0 && d != "BootstrapPackagedGame") name = d.Trim(); } catch (IOException) { }
-            GameRun r = new GameRun { When = DateTime.Now, Name = name, Exe = Path.GetFileName(path).ToLowerInvariant() }; FrameLog log = new FrameLog(); Playing = name; if (Began != null) Began(name); fps.Watch(pid, log);
+            GameRun r = new GameRun { When = DateTime.Now, Name = name, Exe = Path.GetFileName(path).ToLowerInvariant() }; FrameLog log = new FrameLog(); Playing = name; PlayingPid = pid; if (Began != null) Began(name); fps.Watch(pid, log); Suspects who = App.Admin ? new Suspects(pid, log) : null; if (who != null) who.Start();
             List<HwSample> near = new List<HwSample>(); Dictionary<string, int> count = new Dictionary<string, int>(); double cpu = 0, gpu = 0; int n = 0, active = 0; HwSample s = new HwSample(); int hz = Refresh();
             try
             {
@@ -161,12 +167,13 @@ namespace Khub
                     while (!stop.WaitOne(1000) && Wanted() && Alive(p))
                     {
                         uint front; Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out front); if (front != pid) { near.Clear(); continue; } // another window is in front: do not mix it in
-                        s = SensorHub.Fast(s, true); near.Add(s); if (near.Count > 5) near.RemoveAt(0); active++; Peak(r, s); if (!double.IsNaN(s.CpuLoad)) { cpu += s.CpuLoad; gpu += double.IsNaN(s.GpuLoad) ? 0 : s.GpuLoad; n++; }
+                        s = SensorHub.Fast(s, true); if (who != null) who.Hardware = s; near.Add(s); if (near.Count > 5) near.RemoveAt(0); active++; Peak(r, s); if (!double.IsNaN(s.CpuLoad)) { cpu += s.CpuLoad; gpu += double.IsNaN(s.GpuLoad) ? 0 : s.GpuLoad; n++; }
                         if (near.Count == 5) { FrameView v = fps.View(pid); string w = Limit.Find(near, v.Fps, v.Low, hz); int c; count.TryGetValue(w, out c); count[w] = c + 1; }
                     }
             }
             catch (ArgumentException) { }
-            finally { fps.Watch(0, null); Playing = null; }
+            finally { fps.Watch(0, null); if (who != null) who.Stop(); Playing = null; PlayingPid = 0; }
+            if (who != null) who.Finish(r);
             r.Seconds = active; r.Avg = log.Avg; r.Low = log.Low(0.01); r.Low01 = log.Low(0.001); r.Stutters = log.Stutters; if (n > 0) { r.CpuLoad = cpu / n; r.GpuLoad = gpu / n; } int all = count.Values.Sum(); foreach (KeyValuePair<string, int> x in count) r.Limits[x.Key] = (int)Math.Round(100.0 * x.Value / Math.Max(1, all));
             bool keep = active >= 120; if (keep) r.Save(); if (Ended != null) Ended(keep ? r : null);
         }
@@ -196,7 +203,8 @@ namespace Khub
         void GameEnded(GameRun r)
         {
             UseFps(false); GamePower.End(); Txt("UState").Text = L.T("gr_wait"); if (r == null || !Opt("gm_watch", true)) return; LoadGames();
-            Notify(Fmt("gr_ready", r.Name), (r.Avg > 0 ? Fmt("gr_short", r.Avg.ToString("0"), r.Low.ToString("0")) + " · " : "") + L.T("s_gpu") + " " + r.GpuText, () => Go(22));
+            Suspect top = r.Causes.FirstOrDefault(x => x.Kind != "self");
+            Notify(Fmt("gr_ready", r.Name), (r.Avg > 0 ? Fmt("gr_short", r.Avg.ToString("0"), r.Low.ToString("0")) + " · " : "") + L.T("s_gpu") + " " + r.GpuText + (top == null ? "" : "\n" + Fmt("gr_culprit", top.Text)), () => Go(22));
         }
         /// The overlay and the report share one measurement; it ends when neither needs it
         void UseFps(bool on) { trackFps = on; if (!App.Admin) return; if (on) fpsTask = fpsTask.ContinueWith(t => fps.Start()); else if (overlay == null) fpsTask = fpsTask.ContinueWith(t => fps.Stop()); }

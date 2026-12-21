@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.0
+
+### New
+- **Phone panel:** scan a QR code and see FPS, temperatures and load live on your phone. Nothing is installed on the phone; the page is read only, works only on your home network and needs a secret code
+- **What caused the stutters:** game reports now say what ran at the moment of each stutter, for example Windows Update using the disk, with the time of the worst ones
+- **3D case:** a case you can turn, where the parts take the colour of their temperature and the graphics card fans turn at their real speed. Click a part for its values
+- **PC card:** a shareable picture with your parts, benchmark scores and a level from 1 to 99, from Bronze to Diamond. No names or serial numbers on it
+
 ## 4.0.0
 
 ### New
