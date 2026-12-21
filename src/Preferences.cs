@@ -16,8 +16,8 @@ namespace Khub
     /// The dark palette lives in the XAML; the light one replaces it when the window is built.
     internal static class Theme
     {
-        static readonly string[] Map = { "#0F1116", "#F4F5F9", "#171A21", "#FFFFFF", "#232834", "#EBEDF3", "#2D3341", "#D3D8E2", "#222733", "#E0E4EC", "#E9EBF1", "#1A1D26", "#9AA2B3", "#5A6273", "#A99EFF", "#5544D4",
-            "#1E222C", "#F1F2F8", "#26233F", "#E6E2FF", "#2A2650", "#E8E4FF", "#C3C8D4", "#3A4050", "#7C8496", "#677083", "#343A4A", "#DDE1EA", "#3C4355", "#B4BBC9", "#3A4152", "#AEB5C4", "#667183", "#858DA0" };
+        /// Each dark colour of the XAML with its light partner
+        static readonly Dictionary<string, string> Map = new Dictionary<string, string> { { "#202020", "#F3F3F3" }, { "#272727", "#F9F9F9" }, { "#323232", "#FFFFFF" }, { "#3D3D3D", "#F1F1F1" }, { "#4A4A4A", "#CFCFCF" }, { "#1D1D1D", "#E3E3E3" }, { "#F3F3F3", "#1B1B1B" }, { "#BEBEBE", "#5C5C5C" }, { "#4CC2FF", "#0067C0" }, { "#76CFFF", "#005A9E" }, { "#062231", "#FFFFFF" }, { "#383838", "#F3F3F3" }, { "#2C4552", "#DCEBF7" }, { "#3E3E3E", "#EDEDED" }, { "#D6D6D6", "#333333" }, { "#9E9E9E", "#686868" }, { "#4D4D4D", "#E6E6E6" }, { "#5D5D5D", "#B0B0B0" }, { "#6B6B6B", "#8A8A8A" }, { "#8C8C8C", "#858585" }, { "#2A2A2A", "#EBEBEB" }, { "#2F2F2F", "#E6E6E6" } };
         public static bool Light
         {
             get
@@ -28,10 +28,7 @@ namespace Khub
         }
         public static string Apply(string xaml)
         {
-            if (!Light) return xaml;
-            xaml = xaml.Replace("Foreground=\"#0B0D11\"", "Foreground=\"#01\"").Replace("Background=\"#0B0D11\"", "Background=\"#FBFBFD\"").Replace("Value=\"#171A21\"", "Value=\"#EFF0F6\"");
-            for (int i = 0; i < Map.Length; i += 2) xaml = xaml.Replace(Map[i], Map[i + 1]);
-            return xaml.Replace("\"#01\"", "\"#0B0D11\"");
+            if (!Light) return xaml; return System.Text.RegularExpressions.Regex.Replace(xaml, "#[0-9A-F]{6}\\b", m => { string v; return Map.TryGetValue(m.Value, out v) ? v : m.Value; });
         }
     }
 

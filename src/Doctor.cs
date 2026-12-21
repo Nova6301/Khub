@@ -217,7 +217,7 @@ namespace Khub
         }
         internal void ShowDoctor(List<Finding> r, List<CrashItem> c)
         {
-            List<Finding> bad = r.Where(x => x.Level > 0).ToList(), good = r.Where(x => x.Level == 0).ToList(); int fix = bad.Count(x => x.Level > 1);
+            List<Finding> bad = r.Where(x => x.Level > 0).ToList(), good = r.Where(x => x.Level == 0).ToList(); int fix = bad.Count(x => x.Level > 1); Settings.Set("doc_bad", fix);
             Txt("JInfo").Text = fix == 0 ? Fmt("dr_fine", r.Count) : Fmt("dr_found", fix, r.Count); F<ItemsControl>("JList").ItemsSource = bad; F<ItemsControl>("JGood").ItemsSource = good; Show_("JGoodCard", good.Count > 0); Txt("JGoodT").Text = Fmt("dr_good", good.Count);
             F<ItemsControl>("JCrash").ItemsSource = c.Take(12).ToList(); Show_("JCrashBox", true); Show_("JNoCrash", c.Count == 0);
         }

@@ -210,7 +210,7 @@ namespace Khub
                 updates = updates.Concat(more.Where(m => !wu.Any(w => w.Hw != "" && w.Hw.Equals(m.Hw, StringComparison.OrdinalIgnoreCase)))).OrderByDescending(u => u.Missing).ToList(); scanned = devs.Count;
                 foreach (DriverUpdate u in updates) u.Changed = DriverButtons;
                 F<ItemsControl>("GUpd").ItemsSource = updates; Show_("GUpdCard", updates.Count > 0); Txt("GUpdT").Text = Fmt("drv_old_t", updates.Count); F<CheckBox>("GPickAll").IsChecked = true;
-                List<DriverItem> fine = Drivers.Vendor(drivers).Where(d => !updates.Any(u => u.Hw != "" && u.Hw.Equals(d.Hw, StringComparison.OrdinalIgnoreCase))).ToList(); F<ListView>("GList").ItemsSource = fine; Txt("GOkT").Text = Fmt("drv_ok_t", fine.Count); DriverHead(updates.Count);
+                List<DriverItem> fine = Drivers.Vendor(drivers).Where(d => !updates.Any(u => u.Hw != "" && u.Hw.Equals(d.Hw, StringComparison.OrdinalIgnoreCase))).ToList(); F<ListView>("GList").ItemsSource = fine; Txt("GOkT").Text = Fmt("drv_ok_t", fine.Count); DriverHead(updates.Count); Settings.Set("drv_old", updates.Count);
                 Txt("GInfo").Text = Fmt("cat_done", scanned) + " " + (updates.Count == 0 ? L.T("cat_none") : Fmt("drv_found", updates.Count)) + (missing.Count > 0 ? " " + Fmt("drv_gaps", missing.Count) : "");
                 List<string> left = missing.Where(m => !updates.Any(u => Drivers.Fits(u.Hw, m))).Select(m => m[0]).Distinct().ToList(); Txt("GNoWu").Text = left.Count == 0 ? "" : Fmt("drv_nowu", string.Join(", ", left.Take(4)) + (left.Count > 4 ? " +" + (left.Count - 4) : "")); Show_("GNoWu", left.Count > 0);
             }

@@ -133,7 +133,7 @@ namespace Khub
                 c.DrawRectangle(G(bg[r]), null, new Rect(0, rh * r, w, rh + 1)); double s = Math.Min(rh * 0.5, 120), x = Frame * (double)Speed * d % (w + s * 4) - s * 2, y = rh * (r + 0.5) - s / 2;
                 for (int k = 0; k < 3; k++) c.DrawRectangle(G(bg[(r + 1 + k) % 4]), null, new Rect(x + k * s * 1.25, y, s, s));
             }
-            Text(c, string.Format(L.T("dt_motion"), Hz.ToString("0.0"), Speed, (Speed * Hz).ToString("0"), Skips), 24, 16, 17, B(169, 158, 255));
+            Text(c, string.Format(L.T("dt_motion"), Hz.ToString("0.0"), Speed, (Speed * Hz).ToString("0"), Skips), 24, 16, 17, B(118, 207, 255));
         }
     }
 

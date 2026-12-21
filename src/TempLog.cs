@@ -82,7 +82,7 @@ namespace Khub
         protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e) { mouse = e.GetPosition(this).X; InvalidateVisual(); }
         protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e) { mouse = -1; Bubble.Hide(); InvalidateVisual(); }
         FormattedText Text(string s) { return new FormattedText(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, (Brush)FindResource("Muted"), 1.0); }
-        internal static readonly Color CpuColor = Color.FromRgb(110, 160, 255), GpuColor = Color.FromRgb(154, 107, 247);
+        internal static readonly Color CpuColor = Color.FromRgb(58, 160, 230), GpuColor = Color.FromRgb(255, 159, 90);
         protected override void OnRender(DrawingContext d)
         {
             double w = ActualWidth, h = ActualHeight; d.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h)); if (w < 60 || h < 60 || Values.Length == 0) return; const double left = 34, bottom = 20; double pw = w - left - 6, ph = h - bottom - 8;

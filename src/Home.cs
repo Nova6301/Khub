@@ -20,6 +20,14 @@ namespace Khub
         internal void Seen() { string v; if (!Fresh.TryGetValue(Page, out v) || !IsNew) return; Settings.Set("new_" + Page, v); if (!MainWindow.TestMode) Settings.Save(); Raise("NewVis"); }
     }
 
+    /// Something worth doing on this PC, with a button to the page that does it
+    public class TodoItem
+    {
+        public string Glyph { get; set; } public string Title { get; set; } public string Sub { get; set; } public string Button { get; set; } internal int Page; internal bool First;
+        public string FirstVis { get { return Button != null && First ? "Visible" : "Collapsed"; } }
+        public string OtherVis { get { return Button != null && !First ? "Visible" : "Collapsed"; } }
+    }
+
     /// Dark in-app dialog that replaces the system message box.
     internal static class Dialog
     {
@@ -57,8 +65,7 @@ namespace Khub
             ListCollectionView v = new ListCollectionView(keys.Select((k, i) => new NavItem { Key = icons[i], Value = L.T(k), Group = groups[i] == "" ? "" : L.T(groups[i]), Page = Order[i] }).ToList());
             v.GroupDescriptions.Add(new PropertyGroupDescription("Group")); ListBox nav = F<ListBox>("Nav"); nav.ItemsSource = v; nav.SelectedIndex = -1;
             nav.SelectionChanged += delegate { NavFold.Mark(nav.SelectedItem == null ? "" : ((NavItem)nav.SelectedItem).Group); if (nav.SelectedIndex >= 0) { ShowPage(Order[nav.SelectedIndex]); ((NavItem)nav.SelectedItem).Seen(); } };
-            foreach (string[] a in new string[][] { new string[] { "HGoClean", "0" }, new string[] { "HGoSpeed", "10" }, new string[] { "HGoMap", "7" }, new string[] { "HGoApps", "2" }, new string[] { "HGoSound", "8" }, new string[] { "HGoDoc", "21" } })
-            { int p = int.Parse(a[1]); Btn(a[0]).Click += delegate { Go(p); }; }
+            F<ItemsControl>("HTodo").AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { Button b = e.OriginalSource as Button; TodoItem t = b == null ? null : b.Tag as TodoItem; if (t != null) Go(t.Page); }));
             ListBox d = F<ListBox>("HDrives");
             d.SelectionChanged += delegate
             {
@@ -82,13 +89,28 @@ namespace Khub
         void Meters(double cpu, double ram, string ramText, double gpu)
         {
             F<ProgressBar>("QCpu").Value = cpu; F<ProgressBar>("QRam").Value = ram; F<ProgressBar>("QGpu").Value = gpu; double[] v = { cpu, ram, gpu }; string[] id = { "HCpu", "HRam", "HGpu" };
-            for (int i = 0; i < 3; i++) { F<Gauge>(id[i]).Set(v[i]); F<Spark>(id[i] + "S0").Push(v[i] / 100); Txt(id[i] + "T").Text = L.Pct(v[i].ToString("0")); }
+            for (int i = 0; i < 3; i++) { Txt(id[i] + "T").Text = L.Pct(v[i].ToString("0")); }
             Txt("QCpuT").Text = L.Pct(cpu.ToString("0")); Txt("QGpuT").Text = L.Pct(gpu.ToString("0")); Txt("QRamT").Text = Txt("HRamS").Text = ramText; Txt("HCpuS").Text = homeCpu ?? ""; Txt("HGpuS").Text = (gpuHeat > 0 ? gpuHeat.ToString("0") + " °C · " : "") + (homeGpu ?? "");
         }
+        string todoShown;
+        /// Most important first. -1 means that this was never checked.
+        internal static List<TodoItem> Todo(int drivers, int problems, IEnumerable<DriveCard> drives, long junk, int close)
+        {
+            List<TodoItem> l = new List<TodoItem>(); Action<string, string, string, string, int> add = (g, t, s, b, p) => l.Add(new TodoItem { Glyph = g, Title = t, Sub = s, Button = b, Page = p, First = l.Count == 0 });
+            if (problems > 0) add("\uE7BA", Fmt("hd_problem", problems), L.T("hd_problem_s"), L.T("hd_show"), 21);
+            if (drivers > 0) add("\uE90F", Fmt("hd_drv", drivers), L.T("hd_drv_s"), L.T("hd_update"), 9);
+            foreach (DriveCard d in drives.Where(x => x.Letter != null && x.Percent >= 90)) add("\uEDA2", Fmt("hd_full", d.Letter), d.Sub, L.T("hd_space"), 7);
+            if (junk >= 100L << 20) add("\uE74D", Fmt("hd_junk", Util.Size(junk)), L.T("hd_junk_s"), L.T("n_clean"), 0);
+            if (close > 0) add("\uE945", Fmt("sp_info", close), L.T("hd_close_s"), L.T("hd_show"), 10);
+            if (problems < 0) add("\uE95E", L.T("hd_scan"), L.T("hd_scan_s"), L.T("hd_scan_b"), 21);
+            if (drivers < 0) add("\uE90F", L.T("hd_drvscan"), L.T("hd_drvscan_s"), L.T("hd_scan_b"), 9);
+            if (l.Count == 0) add("\uE73E", L.T("hd_none"), L.T("hd_none_s"), null, 11); return l;
+        }
+        internal void ShowTodo(List<TodoItem> l) { string now = string.Join("|", l.Select(x => x.Title + x.Sub)); if (now == todoShown) return; todoShown = now; F<ItemsControl>("HTodo").ItemsSource = l; }
         void HomeTexts()
         {
-            if (cats != null && !cleanBusy) { long s = cats.Sum(c => c.Selected); Txt("HClean").Text = s < 1 << 20 ? L.T("h_tidy") : Fmt("h_canclean", Util.Size(s)); }
-            int n = procs.Count(p => p.Suggested); if (procs.Count > 0) Txt("HSpeed").Text = n == 0 ? L.T("h_nosug") : Fmt("sp_info", n);
+            if (cats == null || cleanBusy || procs.Count == 0) { if (todoShown == null) ShowTodo(new List<TodoItem> { new TodoItem { Glyph = "\uE895", Title = L.T("hd_look"), Sub = "" } }); return; }
+            ShowTodo(Todo(Settings.Int("drv_old", -1), Settings.Int("doc_bad", -1), (F<ListBox>("HDrives").ItemsSource as List<DriveCard>) ?? new List<DriveCard>(), cats.Sum(c => c.Selected), procs.Count(p => p.Suggested)));
         }
     }
 }

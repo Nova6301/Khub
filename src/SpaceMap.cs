@@ -19,7 +19,7 @@ namespace Khub
         public string Sub { get; set; }
         public double Percent { get; set; }
         public string BarVis { get { return Letter == null ? "Collapsed" : "Visible"; } }
-        public string Color { get { return Percent >= 90 ? "#E5675F" : Percent >= 75 ? "#E0A84A" : "#6E5CF0"; } }
+        public string Color { get { return Percent >= 90 ? "#E5675F" : Percent >= 75 ? "#E0A84A" : "#3AA0E6"; } }
         string extra; public string Extra { get { return extra; } set { extra = value; Raise("Extra"); Raise("ExtraVis"); } }
         public string ExtraVis { get { return string.IsNullOrEmpty(extra) ? "Collapsed" : "Visible"; } }
         public long Used;

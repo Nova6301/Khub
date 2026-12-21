@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.0.0
+
+### New
+- **New look:** flat surfaces, one blue and setting rows in the style of Windows 11, in dark and light. The purple gradients, rings and glows are gone
+- **New icon:** a cut K that stays sharp in the taskbar
+- **Overview with a to-do list:** old drivers, problems, almost full drives and unneeded files, most important first, each with a button to the page that deals with it
+
 ## 5.4.1
 
 ### Changed

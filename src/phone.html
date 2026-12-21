@@ -3,36 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0d11">
+<meta name="theme-color" content="#202020">
 <title>Khub</title>
 <style>
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
-body{background:radial-gradient(120% 70% at 0 0,#241d48 0,#0b0d11 60%) fixed #0b0d11;color:#e9ebf1;font-family:system-ui,"Segoe UI",Roboto,sans-serif;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:12px;-webkit-user-select:none;user-select:none}
-header{display:flex;align-items:center;gap:8px;font-size:14px;color:#9aa2b3}
+body{background:#202020;color:#f3f3f3;font-family:system-ui,"Segoe UI",Roboto,sans-serif;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:12px;-webkit-user-select:none;user-select:none}
+header{display:flex;align-items:center;gap:8px;font-size:14px;color:#bebebe}
 #dot{width:9px;height:9px;border-radius:50%;background:#35d0a8;flex:none}
 .off #dot{background:#e5675f}
-#game{color:#e9ebf1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
-.card{background:#171a21e6;border:1px solid #262c39;border-radius:20px;padding:14px 16px}
+#game{color:#f3f3f3;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.card{background:#2d2d2d;border:1px solid #1d1d1d;border-radius:10px;padding:14px 16px}
 main{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;grid-auto-rows:min-content}
 .off main{opacity:.35}
 #top{grid-column:1/3;position:relative;overflow:hidden;min-height:150px}
 #fps{font-size:clamp(72px,24vw,120px);font-weight:700;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-#top small{color:#a99eff;font-weight:700;font-size:20px;margin-left:6px}
-#low{color:#9aa2b3;font-size:15px;position:relative}
+#top small{color:#76cfff;font-weight:700;font-size:20px;margin-left:6px}
+#low{color:#bebebe;font-size:15px;position:relative}
 #line{position:absolute;left:0;right:0;bottom:0;width:100%;height:60%;opacity:.5}
 #num{position:relative}
 .ring{text-align:center}
 .ring svg{width:100%;max-width:170px;display:block;margin:0 auto}
-.ring circle{fill:none;stroke-width:9;stroke:#232834}
+.ring circle{fill:none;stroke-width:9;stroke:#454545}
 .ring .v{stroke-linecap:round;transition:stroke-dashoffset .6s,stroke .6s;transform:rotate(-90deg);transform-origin:50% 50%}
-.ring text{fill:#e9ebf1;text-anchor:middle;font-weight:700;font-size:27px}
-.ring .s{font-size:10px;fill:#9aa2b3;font-weight:600}
-.sub{color:#9aa2b3;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums;min-height:18px}
-.bar h3{font-size:13px;color:#9aa2b3;font-weight:600;display:flex;justify-content:space-between}
-.bar b{color:#e9ebf1;font-size:17px}
-.bar i{display:block;height:7px;border-radius:4px;background:#232834;margin-top:8px;overflow:hidden}
-.bar i u{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#6e5cf0,#9a6bf7);transition:width .6s}
+.ring text{fill:#f3f3f3;text-anchor:middle;font-weight:700;font-size:27px}
+.ring .s{font-size:10px;fill:#bebebe;font-weight:600}
+.sub{color:#bebebe;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums;min-height:18px}
+.bar h3{font-size:13px;color:#bebebe;font-weight:600;display:flex;justify-content:space-between}
+.bar b{color:#f3f3f3;font-size:17px}
+.bar i{display:block;height:7px;border-radius:4px;background:#454545;margin-top:8px;overflow:hidden}
+.bar i u{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#4cc2ff,#4cc2ff);transition:width .6s}
 #why{grid-column:1/3;text-align:center;font-size:15px}
 #why b{color:#35d0a8}
 [hidden]{display:none!important}
@@ -42,7 +42,7 @@ main{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;grid-auto-rows:m
 <body>
 <header><span id="dot"></span><span id="game">Khub</span><span id="clock"></span></header>
 <main>
-<section class="card" id="top"><svg id="line" viewBox="0 0 100 40" preserveAspectRatio="none"><path id="area" fill="#6e5cf044"/><path id="path" fill="none" stroke="#a99eff" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><div id="num"><span id="fps">–</span><small>FPS</small><div id="low">{{ph_nogame}}</div></div></section>
+<section class="card" id="top"><svg id="line" viewBox="0 0 100 40" preserveAspectRatio="none"><path id="area" fill="#4cc2ff33"/><path id="path" fill="none" stroke="#76cfff" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><div id="num"><span id="fps">–</span><small>FPS</small><div id="low">{{ph_nogame}}</div></div></section>
 <section class="card ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle class="v" id="gr" cx="60" cy="60" r="50"/><text x="60" y="66" id="gt">–</text><text class="s" x="60" y="84">GPU</text></svg><div class="sub" id="gs"></div></section>
 <section class="card ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle class="v" id="cr" cx="60" cy="60" r="50"/><text x="60" y="66" id="ct">–</text><text class="s" x="60" y="84">CPU</text></svg><div class="sub" id="cs"></div></section>
 <section class="card bar"><h3>VRAM<b id="vt">–</b></h3><i><u id="vb"></u></i></section>
@@ -52,7 +52,7 @@ main{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;grid-auto-rows:m
 <script>
 var $=function(i){return document.getElementById(i)},hist=[],bad=0,C=2*Math.PI*50;
 function n(v,u){return v==null?'':Math.round(v)+u}
-function color(t){return t==null?'#6e5cf0':t<70?'#35d0a8':t<85?'#f0a83c':'#ff5a4e'}
+function color(t){return t==null?'#4cc2ff':t<70?'#35d0a8':t<85?'#f0a83c':'#ff5a4e'}
 function ring(id,load,temp){var c=$(id+'r');c.style.strokeDasharray=C;c.style.strokeDashoffset=C*(1-(load||0)/100);c.style.stroke=color(temp);$(id+'t').textContent=temp!=null?Math.round(temp)+'°':load!=null?Math.round(load)+'%':'–'}
 function join(a){return a.filter(function(x){return x}).join(' · ')}
 function bar(id,p){$(id+'t').textContent=p==null?'–':Math.round(p)+'%';$(id+'b').style.width=(p||0)+'%'}

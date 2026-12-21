@@ -397,16 +397,9 @@ g_clean|Temizlik ve hız|Clean and speed
 g_sys|Sistem|System
 g_tools|Araçlar|Tools
 h_drives|Diskler|Drives
-h_actions|Ne yapmak istersin?|What would you like to do?
-h_canclean|{0} temizlenebilir|{0} can be cleaned
-h_nosug|Kapatılması önerilen yok|Nothing suggested to close
-h_map|Diskini neyin doldurduğunu gör|See what fills your drive
-h_apps|Boyutuna göre sırala, kaldır|Sort by size, uninstall
-h_sound|Yükselt ya da iki yerden çal|Boost or play on two devices
 dlg_ok|Tamam|OK
 dlg_go|Devam et|Continue
 dlg_no|Vazgeç|Cancel
-h_tidy|Temizlenecek bir şey yok|Nothing to clean
 g_tests|Testler|Tests
 n_sens|Sensörler|Sensors
 n_stress|Dayanıklılık testi|Stress tests
@@ -825,7 +818,6 @@ ck_whole|İşlemci geneli|Whole CPU
 n_doc|Sorun bulucu|Problem finder
 n_hist|Sıcaklık geçmişi|Temperature history
 n_game|Oyun raporu|Game reports
-h_doc|Bilgisayarını tek tıkla tarat|Check your PC with one click
 dr_sub|Donanımı, Windows'u ve son çökmeleri tarar. Hiçbir şeyi değiştirmez.|Checks hardware, Windows and recent crashes. Changes nothing.
 dr_scan|Tara|Scan
 dr_p_hw|Donanıma bakılıyor…|Checking the hardware…
@@ -1186,3 +1178,23 @@ fn_amd|AMD: eğri kartın sürücüsüne yazılır, Adrenalin'deki fan ayarıyla
 fn_nvidia|NVIDIA: Khub açıkken eğriyi her 2 saniyede kendisi uygular; Khub kapanınca fan kartın kendi ayarına döner.|NVIDIA: while Khub runs it follows the curve every 2 seconds; when Khub closes, the fan goes back to the card's own settings.
 fn_fail|Fan ayarı uygulanamadı. Khub'ı yönetici olarak açmayı dene.|The fan setting could not be applied. Try running Khub as administrator.
 g_extra|Ekstralar|Extras
+h_todo|Yapılacaklar|To do
+hd_look|Bakılıyor…|Checking…
+hd_problem|{0} sorun bulundu|{0} problems found
+hd_problem_s|Son taramadan. Ne yapman gerektiği yazıyor.|From the last scan, with what to do about each.
+hd_show|Göster|Show
+hd_drv|{0} sürücünün yenisi var|{0} drivers can be updated
+hd_drv_s|Son sürücü taramasından|From the last driver scan
+hd_update|Güncelle|Update
+hd_full|{0} diski dolmak üzere|Drive {0} is almost full
+hd_space|Yer aç|Free up space
+hd_junk|{0} gereksiz dosya|{0} of files you do not need
+hd_junk_s|Geçici dosyalar ve önbellek|Temporary files and caches
+hd_close_s|Arka planda çalışıyor, gerekince yeniden açılır|Running in the background; they reopen when needed
+hd_scan|Bilgisayar henüz taranmadı|This PC has not been checked yet
+hd_scan_s|Donanım, Windows, sıcaklık ve çökmelere bakar|Looks at hardware, Windows, temperatures and crashes
+hd_scan_b|Tara|Scan
+hd_drvscan|Sürücüler henüz taranmadı|Drivers have not been checked yet
+hd_drvscan_s|Bütün aygıtlar için yeni sürüm arar|Looks for newer versions for every device
+hd_none|Şu an yapman gereken bir şey yok|Nothing needs doing right now
+hd_none_s|Sorun, eski sürücü ya da dolu disk görünmüyor|No problems, old drivers or full drives

@@ -8,34 +8,6 @@ using System.Windows.Media.Animation;
 
 namespace Khub
 {
-    /// Ring that fills with a percentage.
-    public class Gauge : FrameworkElement
-    {
-        public static readonly DependencyProperty ValueProperty = DependencyProperty.Register("Value", typeof(double), typeof(Gauge), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
-        public double Value { get { return (double)GetValue(ValueProperty); } set { SetValue(ValueProperty, value); } }
-        public string Icon { get; set; }
-        static readonly FontFamily Icons = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
-
-        public void Set(double v)
-        {
-            v = double.IsNaN(v) ? 0 : Math.Max(0, Math.Min(100, v)); if (MainWindow.TestMode || !SystemParameters.ClientAreaAnimation || !IsVisible) { BeginAnimation(ValueProperty, null); Value = v; return; }
-            BeginAnimation(ValueProperty, new DoubleAnimation(v, TimeSpan.FromMilliseconds(450)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
-        }
-        protected override void OnRender(DrawingContext d)
-        {
-            double size = Math.Min(ActualWidth, ActualHeight), w = size / 10, r = (size - w) / 2; if (size < 8) return; Point c = new Point(ActualWidth / 2, ActualHeight / 2);
-            d.DrawEllipse(null, new Pen((Brush)FindResource("Raised"), w), c, r, r); double v = Math.Min(99.99, Value);
-            if (v > 0.5)
-            {
-                Func<double, Point> at = p => new Point(c.X + r * Math.Sin(p * Math.PI / 50), c.Y - r * Math.Cos(p * Math.PI / 50));
-                StreamGeometry g = new StreamGeometry(); using (StreamGeometryContext s = g.Open()) { s.BeginFigure(at(0), false, false); s.ArcTo(at(v), new Size(r, r), 0, v > 50, SweepDirection.Clockwise, true, false); }
-                d.DrawGeometry(null, new Pen((Brush)FindResource(v >= 90 ? "Danger" : "AccentGrad"), w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, g);
-            }
-            if (string.IsNullOrEmpty(Icon)) return;
-            FormattedText t = new FormattedText(Icon, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(Icons, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), size * 0.3, (Brush)FindResource("AccentText"), 1.0); d.DrawText(t, new Point(c.X - t.Width / 2, c.Y - t.Height / 2));
-        }
-    }
-
     /// Small label next to the mouse with the value under it
     internal static class Bubble
     {

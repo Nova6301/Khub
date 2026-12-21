@@ -9,14 +9,15 @@ New-Item -ItemType Directory -Force build, dist | Out-Null
 Add-Type -AssemblyName System.Drawing
 $frames = foreach ($s in 16, 24, 32, 48, 64, 128, 256) {
     $b = New-Object Drawing.Bitmap $s, $s
-    $g = [Drawing.Graphics]::FromImage($b); $g.SmoothingMode = 'AntiAlias'; $g.ScaleTransform($s / 64, $s / 64)
-    $p = New-Object Drawing.Drawing2D.GraphicsPath
-    foreach ($a in @(2, 2, 180), @(34, 2, 270), @(34, 34, 0), @(2, 34, 90)) { $p.AddArc($a[0], $a[1], 28, 28, $a[2], 90) }
+    $g = [Drawing.Graphics]::FromImage($b); $g.SmoothingMode = 'AntiAlias'; $g.PixelOffsetMode = 'Half'; $g.ScaleTransform($s / 64, $s / 64)
+    $e = if ($s -le 24) { 0 } else { 1 }; $p = New-Object Drawing.Drawing2D.GraphicsPath
+    foreach ($a in @($e, $e, 180), @((36 - $e), $e, 270), @((36 - $e), (36 - $e), 0), @($e, (36 - $e), 90)) { $p.AddArc($a[0], $a[1], 28, 28, $a[2], 90) }
     $p.CloseFigure()
-    $g.FillPath((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(110, 92, 240))), $p)
-    $pen = New-Object Drawing.Pen ([Drawing.Color]::FromArgb(255, 255, 255)), 8
-    $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
-    $g.DrawLine($pen, 21, 16, 21, 48); $g.DrawLine($pen, 44, 16, 24, 33); $g.DrawLine($pen, 29, 31, 44, 48)
+    $g.FillPath((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(11, 111, 184))), $p)
+    # The K: a bar and an arrow, a little wider in the smallest sizes so that it stays sharp
+    $l = if ($s -le 24) { 16 } else { 17 }; $r = if ($s -le 24) { 28 } else { 27 }; $u = if ($s -le 16) { 12 } else { 14 }; $k = if ($s -le 24) { 32 } else { 30 }
+    $pt = { param($v) , [Drawing.PointF[]]@($v | ForEach-Object { New-Object Drawing.PointF $_[0], $_[1] }) }
+    $g.FillPolygon([Drawing.Brushes]::White, (& $pt @(@($l, $u), @($r, $u), @($r, (64 - $u)), @($l, (64 - $u))))); $g.FillPolygon([Drawing.Brushes]::White, (& $pt @(@($k, 32), @(44, $u), @(56, $u), @(($k + 12), 32), @(56, (64 - $u)), @(44, (64 - $u)))))
     $m = New-Object IO.MemoryStream; $b.Save($m, 'Png'); $g.Dispose(); $b.Dispose()
     , @($s, $m.ToArray())
 }
