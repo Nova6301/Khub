@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 
 namespace Khub
@@ -182,7 +184,7 @@ namespace Khub
         }
 
         // ================= Drivers =================
-        List<DriverItem> drivers; List<DriverUpdate> updates; List<string[]> missing = new List<string[]>(); bool drvBusy;
+        List<DriverItem> drivers; List<DriverUpdate> updates; List<string[]> missing = new List<string[]>(); bool drvBusy; int scanned;
 
         void InitDrivers()
         {
@@ -190,23 +192,36 @@ namespace Khub
             Btn("GInstall").Click += delegate { InstallDrivers(); }; Btn("GAll").Click += delegate { InstallAllDrivers(); }; InitGpuDriver();
             Btn("GSite").Click += delegate { DriverItem d = F<ListView>("GList").SelectedItem as DriverItem; if (d != null) System.Diagnostics.Process.Start(Drivers.VendorPage(d)); };
             F<ListView>("GList").SelectionChanged += delegate { Btn("GSite").IsEnabled = F<ListView>("GList").SelectedItem != null; };
-            Btn("GSite").IsEnabled = false; Btn("GInstall").IsEnabled = false; Fill("GList", 0); Fill("GUpd", 1); Sortable("GList");
+            Btn("GSite").IsEnabled = false; Btn("GInstall").IsEnabled = false; Fill("GList", 0); Sortable("GList");
+            ToggleButton ok = F<ToggleButton>("GOkOpen"); ok.Checked += delegate { F<Fold>("GOkBody").IsOpen = true; }; ok.Unchecked += delegate { F<Fold>("GOkBody").IsOpen = false; };
+            F<CheckBox>("GPickAll").Click += delegate { if (updates != null) foreach (DriverUpdate u in updates) u.On = F<CheckBox>("GPickAll").IsChecked == true; };
+            F<ItemsControl>("GUpd").AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { Button b = e.OriginalSource as Button; DriverUpdate u = b == null ? null : b.Tag as DriverUpdate; if (u != null && !drvBusy) InstallDriversNow(new List<DriverUpdate> { u }); }));
         }
         async void LoadDrivers() { await LoadDriversNow(); }
         async Task LoadDriversNow()
         {
-            if (drvBusy) return; drvBusy = true; Btn("GScan").IsEnabled = Btn("GAll").IsEnabled = false; Btn("GInstall").IsEnabled = false; Txt("GInfo").Text = L.T("drv_read"); if (gpuCts == null) gpuCheck = CheckGpuDriver();
+            if (drvBusy) return; drvBusy = true; Btn("GScan").IsEnabled = Btn("GAll").IsEnabled = false; Btn("GInstall").IsEnabled = false; Txt("GInfo").Text = L.T("drv_read"); DriverHead(-1); Show_("GProg", true); F<ProgressBar>("GProg").IsIndeterminate = true; if (gpuCts == null) gpuCheck = CheckGpuDriver();
             try
             {
                 drivers = await Task.Run(() => Drivers.Installed()); missing = await Task.Run(() => { try { return Drivers.Missing(); } catch (Exception) { return new List<string[]>(); } }); F<ListView>("GList").ItemsSource = Drivers.Vendor(drivers);
-                Txt("GInfo").Text = L.T("drv_search"); updates = await Task.Run(() => Drivers.Search(drivers, missing)); updates = updates.OrderByDescending(u => u.Missing).ToList();
+                Txt("GInfo").Text = L.T("drv_search"); updates = await Task.Run(() => Drivers.Search(drivers, missing));
+                List<DriverItem> devs = Catalog.Devices(drivers, missing); Txt("GInfo").Text = Fmt("cat_scan", 0, devs.Count); List<DriverUpdate> wu = updates;
+                List<DriverUpdate> more = await Task.Run(() => { try { return Catalog.Scan(devs, (a, b) => Window.Dispatcher.BeginInvoke((Action)(() => { Txt("GInfo").Text = Fmt("cat_scan", a, b); ProgressBar p = F<ProgressBar>("GProg"); p.IsIndeterminate = false; p.Value = 100.0 * a / Math.Max(1, b); })), CancellationToken.None); } catch (Exception e) { CrashLog.Write(e, "catalog"); return new List<DriverUpdate>(); } });
+                updates = updates.Concat(more.Where(m => !wu.Any(w => w.Hw != "" && w.Hw.Equals(m.Hw, StringComparison.OrdinalIgnoreCase)))).OrderByDescending(u => u.Missing).ToList(); scanned = devs.Count;
                 foreach (DriverUpdate u in updates) u.Changed = DriverButtons;
-                F<ListView>("GUpd").ItemsSource = updates; F<FrameworkElement>("GUpdCard").Visibility = updates.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-                Txt("GInfo").Text = (updates.Count == 0 ? L.T("drv_none") : Fmt("drv_found", updates.Count)) + (missing.Count > 0 ? " " + Fmt("drv_gaps", missing.Count) : "");
+                F<ItemsControl>("GUpd").ItemsSource = updates; Show_("GUpdCard", updates.Count > 0); Txt("GUpdT").Text = Fmt("drv_old_t", updates.Count); F<CheckBox>("GPickAll").IsChecked = true;
+                List<DriverItem> fine = Drivers.Vendor(drivers).Where(d => !updates.Any(u => u.Hw != "" && u.Hw.Equals(d.Hw, StringComparison.OrdinalIgnoreCase))).ToList(); F<ListView>("GList").ItemsSource = fine; Txt("GOkT").Text = Fmt("drv_ok_t", fine.Count); DriverHead(updates.Count);
+                Txt("GInfo").Text = Fmt("cat_done", scanned) + " " + (updates.Count == 0 ? L.T("cat_none") : Fmt("drv_found", updates.Count)) + (missing.Count > 0 ? " " + Fmt("drv_gaps", missing.Count) : "");
                 List<string> left = missing.Where(m => !updates.Any(u => Drivers.Fits(u.Hw, m))).Select(m => m[0]).Distinct().ToList(); Txt("GNoWu").Text = left.Count == 0 ? "" : Fmt("drv_nowu", string.Join(", ", left.Take(4)) + (left.Count > 4 ? " +" + (left.Count - 4) : "")); Show_("GNoWu", left.Count > 0);
             }
             catch (Exception e) { Txt("GInfo").Text = Fmt("drv_err", e.Message); }
-            drvBusy = false; Btn("GScan").IsEnabled = Btn("GAll").IsEnabled = true; DriverButtons();
+            drvBusy = false; Btn("GScan").IsEnabled = Btn("GAll").IsEnabled = true; Show_("GProg", false); DriverButtons();
+        }
+        /// The big line on top: how many drivers are old, or that all is well; -1 while looking
+        void DriverHead(int old)
+        {
+            bool bad = old > 0; Txt("GHead").Text = old < 0 ? L.T("drv_looking") : bad ? Fmt("drv_old_h", old) : L.T("drv_all_ok"); Txt("GHead").Foreground = bad ? new SolidColorBrush(Color.FromRgb(240, 100, 90)) : (Brush)Window.FindResource("Text");
+            F<System.Windows.Shapes.Ellipse>("GHeadDot").Fill = new SolidColorBrush(old < 0 ? Color.FromRgb(90, 98, 115) : bad ? Color.FromRgb(229, 80, 70) : Color.FromRgb(40, 170, 130)); Txt("GHeadIcon").Text = old < 0 ? "\uE895" : bad ? "\uE7BA" : "\uE73E";
         }
         /// One click: looks for everything, picks all of it, asks once and installs
         internal async void InstallAllDrivers()
@@ -218,15 +233,19 @@ namespace Khub
         }
         void DriverButtons() { Btn("GInstall").IsEnabled = !drvBusy && updates != null && updates.Any(u => u.On); }
         async void InstallDrivers() { await InstallDriversNow(); }
-        async Task InstallDriversNow()
+        Task InstallDriversNow() { return InstallDriversNow(updates.Where(u => u.On).ToList()); }
+        async Task InstallDriversNow(List<DriverUpdate> pick)
         {
-            List<DriverUpdate> pick = updates.Where(u => u.On).ToList(); if (pick.Count == 0) return;
+            if (pick.Count == 0) return;
             if (!App.Admin) { if (Ask(L.T("drv_admin"))) { Persist(); App.Restart(true); } return; }
             if (!Ask(Fmt("drv_ask", string.Join("\n", pick.Select(u => u.Title))))) return;
-            drvBusy = true; Btn("GScan").IsEnabled = Btn("GInstall").IsEnabled = Btn("GAll").IsEnabled = false; string msg;
+            drvBusy = true; Btn("GScan").IsEnabled = Btn("GInstall").IsEnabled = Btn("GAll").IsEnabled = false; string msg; int finished = 0; ProgressBar bar = F<ProgressBar>("GProg"); bar.IsIndeterminate = false; bar.Value = 2; Show_("GProg", true); foreach (DriverUpdate u in pick) u.State = L.T("drv_wait");
+            Action<DriverUpdate, int> mark = (u, s) => Window.Dispatcher.BeginInvoke((Action)(() => { u.State = L.T(s == 0 ? "drv_busy" : s == 1 ? "drv_done1" : "drv_fail1"); if (s > 0) { finished++; bar.Value = 100.0 * finished / pick.Count; } }));
             try
             {
-                InstallResult r = await Task.Run(() => Drivers.Install(pick, s => Window.Dispatcher.BeginInvoke((Action)(() => Txt("GInfo").Text = s))));
+                Action<string> say = s => Window.Dispatcher.BeginInvoke((Action)(() => Txt("GInfo").Text = s)); List<DriverUpdate> fromWu = pick.Where(u => !u.Id.StartsWith("catalog:")).ToList(), fromCat = pick.Where(u => u.Id.StartsWith("catalog:")).ToList();
+                InstallResult r = await Task.Run(() => { if (fromWu.Count > 0) return Drivers.Install(fromWu, say, mark); say(L.T("drv_point")); return new InstallResult { RestorePoint = Drivers.RestorePoint() }; });
+                foreach (DriverUpdate u in fromCat) { DriverUpdate k = u; say(Fmt("drv_doing", k.Title)); mark(k, 0); bool boot = false; bool ok = await Task.Run(() => { try { return Catalog.Install(k, out boot); } catch (Exception) { return false; } }); mark(k, ok ? 1 : 2); if (ok) r.Ok++; else r.Failed++; if (boot) r.Reboot = true; }
                 History.Add("driver", string.Join(", ", pick.Select(u => u.Title)) + " · " + Fmt("drv_done", r.Ok, r.Failed), ""); msg = Fmt("drv_done", r.Ok, r.Failed) + (r.Reboot ? "\n\n" + L.T("drv_reboot") : "") + (r.RestorePoint ? "" : "\n\n" + L.T("drv_nopoint"));
             }
             catch (Exception e) { msg = Fmt("drv_err", e.Message); }

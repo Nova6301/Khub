@@ -14,19 +14,19 @@ namespace Khub
     internal class CasePart
     {
         public string Id, Name = "", Glyph = ""; public double Temp = double.NaN; public List<Row> Rows = new List<Row>(); public Point3D Label;
-        internal readonly List<GeometryModel3D> Heat = new List<GeometryModel3D>(); internal readonly List<ModelVisual3D> Hits = new List<ModelVisual3D>();
+        internal readonly List<GeometryModel3D> Heat = new List<GeometryModel3D>(); internal readonly List<GeometryModel3D> Hits = new List<GeometryModel3D>();
     }
 
     /// A generic PC case drawn in 3D. Parts take the colour of their temperature, the graphics card fans turn at their real speed.
     public class CaseView : Grid
     {
-        readonly Viewport3D view = new Viewport3D { ClipToBounds = true }; readonly PerspectiveCamera cam = new PerspectiveCamera { FieldOfView = 38 }; readonly Canvas labels = new Canvas { IsHitTestVisible = false };
+        readonly Viewport3D view = new Viewport3D { ClipToBounds = true }; readonly PerspectiveCamera cam = new PerspectiveCamera { FieldOfView = 38 }; readonly Canvas labels = new Canvas { IsHitTestVisible = false }; readonly Model3DGroup scene = new Model3DGroup(); readonly Dictionary<CasePart, Border> tags = new Dictionary<CasePart, Border>(); string tagText = "";
         internal readonly Dictionary<string, CasePart> Parts = new Dictionary<string, CasePart>(); readonly List<Tuple<AxisAngleRotation3D, string>> fans = new List<Tuple<AxisAngleRotation3D, string>>();
         double yaw = 34, pitch = 14, dist = 8.3, idle; Point? drag; DateTime last = DateTime.Now; bool moved; internal Action<CasePart> Picked; internal double GpuFanTurns = double.NaN; internal int RamSticks = 2, RamSlots = 4; internal bool Built;
 
         public CaseView()
         {
-            view.Camera = cam; Children.Add(view); Children.Add(labels); Background = Brushes.Transparent; Cursor = Cursors.SizeAll; Place();
+            view.Camera = cam; view.Children.Add(new ModelVisual3D { Content = scene }); Children.Add(view); Children.Add(labels); Background = Brushes.Transparent; Cursor = Cursors.SizeAll; Place();
             MouseLeftButtonDown += (s, e) => { drag = e.GetPosition(this); moved = false; CaptureMouse(); };
             MouseMove += (s, e) => { if (drag == null) return; Point p = e.GetPosition(this); Vector d = p - drag.Value; if (d.Length > 3) moved = true; yaw -= d.X * 0.45; pitch = Math.Max(-12, Math.Min(70, pitch + d.Y * 0.35)); drag = p; idle = 0; Place(); };
             MouseLeftButtonUp += (s, e) => { ReleaseMouseCapture(); if (!moved) Pick(e.GetPosition(this)); drag = null; };
@@ -36,6 +36,7 @@ namespace Khub
         /// Builds the model once the slots are known
         internal bool Laptop; Point3D target = new Point3D(0, -0.1, 0);
         internal CasePart P(string id) { return Part(id, ""); }
+        internal void Turn(double degrees) { yaw += degrees; idle = 0; Place(); }
         internal void Build()
         {
             Built = true; Lights(); if (Laptop) { BuildLaptop(); return; }
@@ -82,7 +83,7 @@ namespace Khub
             // case fans: three in front, one at the back
             foreach (double y in new double[] { 1.45, 0.3, -0.85 }) Fan(cf, new Point3D(1.98, y, 0), 0.5, new Vector3D(-1, 0, 0), "case", 0.5 + y / 6); Fan(cf, new Point3D(-2.02, 1.35, -0.25), 0.48, new Vector3D(1, 0, 0), "case", 0.8);
             // tinted glass, drawn last so everything shows through
-            GeometryModel3D glass = new GeometryModel3D(Box(-2.09, -2.14, 1.0, 4.18, 4.28, 0.02), new MaterialGroup { Children = { new DiffuseMaterial(new SolidColorBrush(Color.FromArgb(22, 140, 160, 220))), new SpecularMaterial(new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), 60) } }); view.Children.Add(new ModelVisual3D { Content = glass });
+            GeometryModel3D glass = new GeometryModel3D(Box(-2.09, -2.14, 1.0, 4.18, 4.28, 0.02), new MaterialGroup { Children = { new DiffuseMaterial(new SolidColorBrush(Color.FromArgb(22, 140, 160, 220))), new SpecularMaterial(new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), 60) } }); scene.Children.Add(glass);
             Start();
         }
         /// A laptop with its lid open; the deck is see-through so the parts inside show
@@ -108,9 +109,9 @@ namespace Khub
             Transform3D lid = new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(1, 0, 0), -14), new Point3D(0, -0.76, -1.5)); Add(null, Box(-2.2, -0.76, -1.6, 4.4, 2.9, 0.1), shell, false, false, lid);
             Glow(null, Box(-0.3, 0.5, -1.605, 0.6, 0.6, 0.005), Rgb(0.7), lid); // the logo on the back of the lid
             MeshGeometry3D face = new MeshGeometry3D { Positions = new Point3DCollection { new Point3D(-2.05, -0.6, -1.495), new Point3D(2.05, -0.6, -1.495), new Point3D(2.05, 2.0, -1.495), new Point3D(-2.05, 2.0, -1.495) }, TextureCoordinates = new PointCollection { new Point(0, 1), new Point(1, 1), new Point(1, 0), new Point(0, 0) }, TriangleIndices = new Int32Collection { 0, 1, 2, 0, 2, 3 } };
-            MaterialGroup lit = new MaterialGroup { Children = { new DiffuseMaterial(Brushes.Black), new EmissiveMaterial(new ImageBrush(Screen())) } }; GeometryModel3D screen = new GeometryModel3D(face, lit) { BackMaterial = lit, Transform = lid }; view.Children.Add(new ModelVisual3D { Content = screen });
+            MaterialGroup lit = new MaterialGroup { Children = { new DiffuseMaterial(Brushes.Black), new EmissiveMaterial(new ImageBrush(Screen())) } }; GeometryModel3D screen = new GeometryModel3D(face, lit) { BackMaterial = lit, Transform = lid }; scene.Children.Add(screen);
             GeometryModel3D deck = new GeometryModel3D(Box(-2.2, -0.8, -1.5, 4.4, 0.04, 3.0), new MaterialGroup { Children = { new DiffuseMaterial(new SolidColorBrush(Color.FromArgb(36, 160, 170, 200))), new SpecularMaterial(new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)), 50) } }) { BackMaterial = new DiffuseMaterial(new SolidColorBrush(Color.FromArgb(18, 160, 170, 200))) };
-            view.Children.Add(new ModelVisual3D { Content = deck }); Start();
+            scene.Children.Add(deck); Start();
         }
         /// What the laptop's screen shows: a small dashboard in Khub's colours
         static System.Windows.Media.Imaging.BitmapSource Screen()
@@ -127,7 +128,7 @@ namespace Khub
             System.Windows.Media.Imaging.RenderTargetBitmap b = new System.Windows.Media.Imaging.RenderTargetBitmap(820, 520, 96, 96, PixelFormats.Pbgra32); b.Render(v); b.Freeze(); return b;
         }
         // ---- Light ----
-        readonly List<Tuple<SolidColorBrush, double>> rgb = new List<Tuple<SolidColorBrush, double>>(); double hue; PointLight inside; bool rgbOn = true;
+        readonly List<Tuple<SolidColorBrush, double>> rgb = new List<Tuple<SolidColorBrush, double>>(); double hue, tint; PointLight inside; bool rgbOn = true;
         /// Rainbow lights that flow; off shows them in Khub's purple
         internal bool RgbOn { get { return rgbOn; } set { rgbOn = value; Colour(); } }
         SolidColorBrush Rgb(double phase) { SolidColorBrush b = new SolidColorBrush(Hsv(phase * 360)); rgb.Add(Tuple.Create(b, phase)); return b; }
@@ -136,15 +137,15 @@ namespace Khub
         void Lights()
         {
             Model3DGroup l = new Model3DGroup(); l.Children.Add(new AmbientLight(Color.FromRgb(96, 98, 114))); l.Children.Add(new DirectionalLight(Color.FromRgb(215, 215, 228), new Vector3D(-0.4, -0.7, -0.6))); l.Children.Add(new DirectionalLight(Color.FromRgb(70, 64, 110), new Vector3D(0.6, 0.3, 0.5)));
-            inside = new PointLight(Color.FromRgb(40, 30, 80), new Point3D(0, 0.3, 0.2)) { Range = 5, ConstantAttenuation = 1, LinearAttenuation = 0.1 }; l.Children.Add(inside); view.Children.Add(new ModelVisual3D { Content = l });
+            inside = new PointLight(Color.FromRgb(40, 30, 80), new Point3D(0, 0.3, 0.2)) { Range = 5, ConstantAttenuation = 1, LinearAttenuation = 0.1 }; l.Children.Add(inside); scene.Children.Add(l);
         }
         /// A part that gives off light
         void Glow(CasePart part, MeshGeometry3D m, Brush b, Transform3D move = null)
         {
-            GeometryModel3D g = new GeometryModel3D(m, new MaterialGroup { Children = { new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(16, 16, 20))), new EmissiveMaterial(b) } }) { Transform = move ?? Transform3D.Identity }; ModelVisual3D v = new ModelVisual3D { Content = g }; view.Children.Add(v); if (part != null) part.Hits.Add(v);
+            GeometryModel3D g = new GeometryModel3D(m, new MaterialGroup { Children = { new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(16, 16, 20))), new EmissiveMaterial(b) } }) { Transform = move ?? Transform3D.Identity }; scene.Children.Add(g); GeometryModel3D v = g; if (part != null) part.Hits.Add(v);
         }
         /// A see-through key lit from below
-        void Key(MeshGeometry3D m, SolidColorBrush b) { GeometryModel3D g = new GeometryModel3D(m, new MaterialGroup { Children = { new DiffuseMaterial(new SolidColorBrush(Color.FromArgb(90, 30, 32, 40))), new EmissiveMaterial(b) { Color = Color.FromArgb(110, 255, 255, 255) } } }); view.Children.Add(new ModelVisual3D { Content = g }); }
+        void Key(MeshGeometry3D m, SolidColorBrush b) { GeometryModel3D g = new GeometryModel3D(m, new MaterialGroup { Children = { new DiffuseMaterial(new SolidColorBrush(Color.FromArgb(90, 30, 32, 40))), new EmissiveMaterial(b) { Color = Color.FromArgb(110, 255, 255, 255) } } }); scene.Children.Add(g); }
         static MeshGeometry3D Cylinder(Point3D a, Vector3D along, double r, int seg)
         {
             MeshGeometry3D m = new MeshGeometry3D(); Vector3D ax = along; ax.Normalize(); Vector3D u = Vector3D.CrossProduct(ax, Math.Abs(ax.Y) > 0.9 ? new Vector3D(1, 0, 0) : new Vector3D(0, 1, 0)); u.Normalize(); Vector3D w = Vector3D.CrossProduct(ax, u);
@@ -163,10 +164,11 @@ namespace Khub
         }
         void Add(CasePart part, MeshGeometry3D mesh, Color c, bool heat = false, bool glow = false, Transform3D move = null)
         {
-            GeometryModel3D g = new GeometryModel3D(mesh, Paint(c, glow)) { BackMaterial = Paint(c, false), Transform = move ?? Transform3D.Identity }; ModelVisual3D v = new ModelVisual3D { Content = g }; view.Children.Add(v);
+            GeometryModel3D g = new GeometryModel3D(mesh, Paint(c, glow)) { BackMaterial = Paint(c, false), Transform = move ?? Transform3D.Identity }; scene.Children.Add(g); GeometryModel3D v = g;
             if (part != null) { part.Hits.Add(v); if (heat) part.Heat.Add(g); }
         }
-        static MeshGeometry3D Box(double x, double y, double z, double w, double h, double d)
+        static MeshGeometry3D Box(double x, double y, double z, double w, double h, double d) { MeshGeometry3D m = BoxMesh(x, y, z, w, h, d); m.Freeze(); return m; }
+        static MeshGeometry3D BoxMesh(double x, double y, double z, double w, double h, double d)
         {
             MeshGeometry3D m = new MeshGeometry3D(); Point3D[] c = { new Point3D(x, y, z), new Point3D(x + w, y, z), new Point3D(x + w, y + h, z), new Point3D(x, y + h, z), new Point3D(x, y, z + d), new Point3D(x + w, y, z + d), new Point3D(x + w, y + h, z + d), new Point3D(x, y + h, z + d) };
             int[][] faces = { new int[] { 4, 5, 6, 7 }, new int[] { 1, 0, 3, 2 }, new int[] { 0, 4, 7, 3 }, new int[] { 5, 1, 2, 6 }, new int[] { 3, 7, 6, 2 }, new int[] { 0, 1, 5, 4 } };
@@ -186,7 +188,7 @@ namespace Khub
             for (int i = 0; i < 9; i++) { double a = i * 2 * Math.PI / 9; Vector3D tilt = n * 0.035; Quad(blades, p(a - 0.15, r * 0.3) + tilt, p(a + 0.28, r * 0.3) - tilt, p(a + 0.5, r * 0.62) - tilt, p(a + 0.02, r * 0.62) + tilt); Quad(blades, p(a + 0.02, r * 0.62) + tilt, p(a + 0.5, r * 0.62) - tilt, p(a + 0.62, r * 0.99) - tilt, p(a + 0.12, r * 0.99) + tilt); }
             Add(part, frame, Color.FromRgb(24, 25, 32)); Glow(part, ring, Rgb(phase)); Add(part, hub, Color.FromRgb(28, 30, 38)); AxisAngleRotation3D turn = new AxisAngleRotation3D(axis, 0);
             MaterialGroup bm = new MaterialGroup { Children = { new DiffuseMaterial(new SolidColorBrush(Color.FromArgb(215, 70, 74, 90))), new SpecularMaterial(new SolidColorBrush(Color.FromRgb(90, 90, 100)), 40) } }; GeometryModel3D g = new GeometryModel3D(blades, bm) { BackMaterial = bm, Transform = new RotateTransform3D(turn, at) };
-            ModelVisual3D v = new ModelVisual3D { Content = g }; view.Children.Add(v); part.Hits.Add(v); fans.Add(Tuple.Create(turn, kind));
+            scene.Children.Add(g); GeometryModel3D v = g; part.Hits.Add(v); fans.Add(Tuple.Create(turn, kind));
         }
         static void Quad(MeshGeometry3D m, Point3D a, Point3D b, Point3D c, Point3D d) { int i = m.Positions.Count; m.Positions.Add(a); m.Positions.Add(b); m.Positions.Add(c); m.Positions.Add(d); foreach (int k in new int[] { 0, 1, 2, 0, 2, 3 }) m.TriangleIndices.Add(i + k); }
 
@@ -212,20 +214,22 @@ namespace Khub
             double w = ActualWidth, h = ActualHeight; if (w < 10 || h < 10) return null; Vector3D f = cam.LookDirection; f.Normalize(); Vector3D r = Vector3D.CrossProduct(f, cam.UpDirection); r.Normalize(); Vector3D u = Vector3D.CrossProduct(r, f);
             Vector3D d = p - cam.Position; double z = Vector3D.DotProduct(d, f); if (z < 0.1) return null; double s = 1 / Math.Tan(cam.FieldOfView * Math.PI / 360) / z; return new Point(w / 2 + Vector3D.DotProduct(d, r) * s * w / 2, h / 2 - Vector3D.DotProduct(d, u) * s * w / 2);
         }
+        /// The name tags are made again only when their text changes; turning the model only moves them
         internal void Labels()
         {
-            labels.Children.Clear(); foreach (CasePart p in Parts.Values.Where(x => x.Label != default(Point3D)))
+            string now = string.Join("|", Parts.Values.Select(x => x.Name + x.Temp.ToString("0"))); if (now != tagText) { tagText = now; tags.Clear(); labels.Children.Clear(); }
+            foreach (CasePart p in Parts.Values.Where(x => x.Label != default(Point3D)))
             {
-                Point? s = Project(p.Label); if (s == null) continue; Color c = Heat(p.Temp);
+                Point? s = Project(p.Label); Border old; if (tags.TryGetValue(p, out old)) { old.Visibility = s == null ? Visibility.Collapsed : Visibility.Visible; if (s != null) { Canvas.SetLeft(old, s.Value.X - old.DesiredSize.Width / 2); Canvas.SetTop(old, s.Value.Y - old.DesiredSize.Height / 2); } continue; } if (s == null) continue; Color c = Heat(p.Temp);
                 Border b = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(9, 3, 9, 4), Background = new SolidColorBrush(Color.FromArgb(225, 18, 20, 27)), BorderBrush = new SolidColorBrush(Color.FromArgb(200, c.R, c.G, c.B)), BorderThickness = new Thickness(1.2),
                     Child = new TextBlock { Text = p.Name + (double.IsNaN(p.Temp) ? "" : "  " + p.Temp.ToString("0") + "°"), Foreground = Brushes.White, FontSize = 12.5, FontWeight = FontWeights.SemiBold } };
-                b.Measure(new Size(400, 100)); Canvas.SetLeft(b, s.Value.X - b.DesiredSize.Width / 2); Canvas.SetTop(b, s.Value.Y - b.DesiredSize.Height / 2); labels.Children.Add(b);
+                b.Measure(new Size(400, 100)); Canvas.SetLeft(b, s.Value.X - b.DesiredSize.Width / 2); Canvas.SetTop(b, s.Value.Y - b.DesiredSize.Height / 2); labels.Children.Add(b); tags[p] = b;
             }
         }
         void Pick(Point at)
         {
             HitTestResult r = VisualTreeHelper.HitTest(view, at); RayMeshGeometry3DHitTestResult m = r as RayMeshGeometry3DHitTestResult; if (m == null) return;
-            CasePart p = Parts.Values.FirstOrDefault(x => x.Hits.Contains(m.VisualHit as ModelVisual3D)); if (p != null && Picked != null) Picked(p);
+            CasePart p = Parts.Values.FirstOrDefault(x => x.Hits.Contains(m.ModelHit as GeometryModel3D)); if (p != null && Picked != null) Picked(p);
         }
         /// Drawn only while visible, at most 30 times a second
         void Frame(object s, EventArgs e)
@@ -233,7 +237,7 @@ namespace Khub
             if (!IsVisible) { last = DateTime.Now; return; } double dt = (DateTime.Now - last).TotalSeconds; if (dt < 1 / 30.0) return; last = DateTime.Now; dt = Math.Min(dt, 0.2);
             idle += dt; if (idle > 6 && drag == null && SystemParameters.ClientAreaAnimation && !MainWindow.TestMode) { yaw += dt * 4; Place(); } // turns slowly by itself when left alone
             foreach (Tuple<AxisAngleRotation3D, string> f in fans) { double turns = f.Item2 == "gpu" ? GpuFanTurns : 0.6; if (double.IsNaN(turns)) turns = 0.6; f.Item1.Angle = (f.Item1.Angle + turns * 360 * dt) % 360; }
-            if (rgbOn && SystemParameters.ClientAreaAnimation) { hue = (hue + dt * 50) % 360; Colour(); } // the colours flow around
+            if (rgbOn && SystemParameters.ClientAreaAnimation) { hue = (hue + dt * 50) % 360; tint += dt; if (tint >= 1 / 15.0 && drag == null) { tint = 0; Colour(); } } // the colours flow around
         }
     }
 

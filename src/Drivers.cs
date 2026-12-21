@@ -8,7 +8,16 @@ namespace Khub
 {
     public class DriverUpdate : Notify
     {
-        public string Id, Hw = ""; public int Revision; public bool Missing;
+        public string Id, Hw = ""; public int Revision; public bool Missing; internal string Class = "", Maker = "", OldVer = "", NewVer = ""; internal DateTime OldDate, NewDate; string state = "";
+        public string Glyph { get { return DeviceKind.Glyph(Class); } }
+        public string Kind { get { return DeviceKind.Name(Class) + (Maker != "" ? " · " + Maker : ""); } }
+        public string NowText { get { return Missing ? L.T("drv_tag") : string.Format(L.T("drv_now"), OldDate > DateTime.MinValue ? OldDate.ToString("dd.MM.yyyy") : OldVer); } }
+        public string NewDateText { get { return string.Format(L.T("drv_avail"), NewDate > DateTime.MinValue ? NewDate.ToString("dd.MM.yyyy") : NewVer); } }
+        public string Versions { get { return (OldVer == "" ? "—" : OldVer) + "  →  " + NewVer; } }
+        /// Waiting, being installed, done or failed: shown on the row
+        public string State { get { return state; } set { state = value; Raise("State"); Raise("StateVis"); Raise("ButtonVis"); } }
+        public string StateVis { get { return state == "" ? "Collapsed" : "Visible"; } }
+        public string ButtonVis { get { return state == "" ? "Visible" : "Collapsed"; } }
         public string Title { get; set; }
         public string Sub { get; set; }
         public string NewText { get; set; }
@@ -22,7 +31,8 @@ namespace Khub
         public string Provider { get; set; }
         public string Version { get; set; }
         public DateTime Date { get; set; }
-        public string Hw;
+        public string Hw, Class = "";
+        public string Kind { get { return DeviceKind.Name(Class); } }
         public string DateText { get { return Date == DateTime.MinValue ? "—" : Date.ToString("dd.MM.yyyy"); } }
         public string AgeText
         {
@@ -32,6 +42,13 @@ namespace Khub
                 int m = (int)((DateTime.Now - Date).TotalDays / 30.4); return m < 1 ? L.T("age_new") : m < 24 ? string.Format(L.T("age_m"), m) : string.Format(L.T("age_y"), m / 12);
             }
         }
+    }
+    /// Device classes as people call them, with an icon
+    internal static class DeviceKind
+    {
+        static readonly Dictionary<string, string[]> map = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) { { "DISPLAY", new[] { "dk_display", "\uE7F4" } }, { "MEDIA", new[] { "dk_media", "\uE767" } }, { "AUDIOENDPOINT", new[] { "dk_media", "\uE767" } }, { "NET", new[] { "dk_net", "\uE839" } }, { "BLUETOOTH", new[] { "dk_bt", "\uE702" } }, { "SYSTEM", new[] { "dk_system", "\uE964" } }, { "USB", new[] { "dk_usb", "\uECF0" } }, { "HIDCLASS", new[] { "dk_input", "\uE765" } }, { "KEYBOARD", new[] { "dk_input", "\uE765" } }, { "MOUSE", new[] { "dk_input", "\uE962" } }, { "MONITOR", new[] { "dk_monitor", "\uE7F8" } }, { "CAMERA", new[] { "dk_camera", "\uE722" } }, { "IMAGE", new[] { "dk_camera", "\uE722" } }, { "HDC", new[] { "dk_storage", "\uEDA2" } }, { "SCSIADAPTER", new[] { "dk_storage", "\uEDA2" } }, { "DISKDRIVE", new[] { "dk_storage", "\uEDA2" } }, { "BIOMETRIC", new[] { "dk_bio", "\uE928" } }, { "PRINTER", new[] { "dk_printer", "\uE749" } }, { "SOFTWARECOMPONENT", new[] { "dk_soft", "\uE74C" } } };
+        public static string Name(string c) { string[] v; return L.T(c != null && map.TryGetValue(c, out v) ? v[0] : "dk_other"); }
+        public static string Glyph(string c) { string[] v; return c != null && map.TryGetValue(c, out v) ? v[1] : "\uE772"; }
     }
     internal class InstallResult { public int Ok, Failed; public bool Reboot, RestorePoint; }
 
@@ -44,13 +61,13 @@ namespace Khub
         public static List<DriverItem> Installed()
         {
             List<DriverItem> r = new List<DriverItem>();
-            using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT DeviceName,DriverProviderName,DriverVersion,DriverDate,HardWareID FROM Win32_PnPSignedDriver WHERE DeviceName IS NOT NULL"))
+            using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT DeviceName,DriverProviderName,DriverVersion,DriverDate,HardWareID,DeviceClass FROM Win32_PnPSignedDriver WHERE DeviceName IS NOT NULL"))
                 foreach (ManagementObject o in q.Get())
                 {
                     DateTime d = DateTime.MinValue; try { d = ManagementDateTimeConverter.ToDateTime(Convert.ToString(o["DriverDate"])); } catch { }
                     // 18.07.1968 (Intel) ve 21.06.2006 (Windows) are placeholders, not real dates
                     if (d.Year < 2000 || d.Date == new DateTime(2006, 6, 21)) d = DateTime.MinValue;
-                    r.Add(new DriverItem { Name = Convert.ToString(o["DeviceName"]), Provider = Convert.ToString(o["DriverProviderName"]), Version = Convert.ToString(o["DriverVersion"]), Date = d, Hw = Convert.ToString(o["HardWareID"]) });
+                    r.Add(new DriverItem { Name = Convert.ToString(o["DeviceName"]), Provider = Convert.ToString(o["DriverProviderName"]), Version = Convert.ToString(o["DriverVersion"]), Date = d, Hw = Convert.ToString(o["HardWareID"]), Class = Convert.ToString(o["DeviceClass"]) });
                 }
             return r;
         }
@@ -76,19 +93,21 @@ namespace Khub
             List<DriverUpdate> r = new List<DriverUpdate>(); dynamic list = Found(Session()); int n = list.Count;
             for (int i = 0; i < n; i++)
             {
-                dynamic u = list.Item(i); string hw = "", model = "", prov = ""; DateTime date = DateTime.MinValue; long size = 0;
-                try { hw = (string)u.DriverHardwareID; model = (string)u.DriverModel; prov = (string)u.DriverProvider; date = (DateTime)u.DriverVerDate; size = Convert.ToInt64(u.MaxDownloadSize); } catch (RuntimeBinderException) { }
+                dynamic u = list.Item(i); string hw = "", model = "", prov = "", cls = ""; DateTime date = DateTime.MinValue; long size = 0;
+                try { hw = (string)u.DriverHardwareID; model = (string)u.DriverModel; prov = (string)u.DriverProvider; date = (DateTime)u.DriverVerDate; size = Convert.ToInt64(u.MaxDownloadSize); cls = (string)u.DriverClass; } catch (RuntimeBinderException) { }
                 DriverItem old = installed.FirstOrDefault(d => d.Hw.Equals(hw, StringComparison.OrdinalIgnoreCase)); bool gap = missing.Any(m => Fits(hw, m));
                 r.Add(new DriverUpdate
                 {
-                    Missing = gap, Hw = hw,
+                    Missing = gap, Hw = hw, Class = old != null && old.Class != "" ? old.Class : cls, Maker = prov, OldVer = old == null ? "" : old.Version, OldDate = old == null ? DateTime.MinValue : old.Date, NewDate = date, NewVer = ((string)u.Title).Split(' ').LastOrDefault() ?? "",
                     Id = (string)u.Identity.UpdateID, Revision = (int)u.Identity.RevisionNumber, Title = model == "" ? (string)u.Title : model, Sub = (gap ? L.T("drv_tag") + " · " : "") + prov + " · " + (string)u.Title,
                     NewText = (date == DateTime.MinValue ? "" : date.ToString("dd.MM.yyyy")) + (size > 0 ? " · " + Util.Size(size) : ""), OldText = gap ? L.T("drv_tag") : old == null ? "—" : old.DateText + " · " + old.Version
                 });
             }
             return r;
         }
-        public static InstallResult Install(List<DriverUpdate> pick, Action<string> progress)
+        public static InstallResult Install(List<DriverUpdate> pick, Action<string> progress) { return Install(pick, progress, delegate { }); }
+        /// state: 0 starting, 1 installed, 2 failed
+        public static InstallResult Install(List<DriverUpdate> pick, Action<string> progress, Action<DriverUpdate, int> state)
         {
             InstallResult res = new InstallResult(); progress(L.T("drv_point")); res.RestorePoint = RestorePoint();
             dynamic session = Session(); dynamic list = Found(session); int n = list.Count;
@@ -98,18 +117,18 @@ namespace Khub
                 // Installed one by one: a failure does not affect the others
                 try
                 {
-                    progress(string.Format(L.T("drv_doing"), want.Title));
+                    progress(string.Format(L.T("drv_doing"), want.Title)); state(want, 0);
                     if (!(bool)u.EulaAccepted) u.AcceptEula();
                     dynamic one = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.UpdateColl")); one.Add(u);
-                    dynamic dl = session.CreateUpdateDownloader(); dl.Updates = one; if ((int)dl.Download().ResultCode != 2) { res.Failed++; continue; }
+                    dynamic dl = session.CreateUpdateDownloader(); dl.Updates = one; if ((int)dl.Download().ResultCode != 2) { res.Failed++; state(want, 2); continue; }
                     dynamic ins = session.CreateUpdateInstaller(); ins.Updates = one; dynamic r = ins.Install();
-                    if ((int)r.ResultCode == 2) res.Ok++; else res.Failed++; if ((bool)r.RebootRequired) res.Reboot = true;
+                    if ((int)r.ResultCode == 2) { res.Ok++; state(want, 1); } else { res.Failed++; state(want, 2); } if ((bool)r.RebootRequired) res.Reboot = true;
                 }
-                catch (Exception) { res.Failed++; }
+                catch (Exception) { res.Failed++; state(want, 2); }
             }
             return res;
         }
-        static bool RestorePoint()
+        internal static bool RestorePoint()
         {
             try
             {

@@ -347,7 +347,7 @@ drv_age|Yaş|Age
 drv_site|Üretici sayfasını aç|Open vendor page
 drv_hint|Eski tarih, sürücünün mutlaka güncel olmadığı anlamına gelmez. Ekran kartı sürücülerinin en yenisi genelde önce üreticinin sitesine gelir.|An old date does not always mean a driver is outdated. The newest graphics drivers usually appear first on the vendor's site.
 drv_admin|Sürücü yüklemek için yönetici izni gerekiyor. Khub yönetici olarak yeniden açılsın mı?|Installing drivers needs administrator rights. Reopen Khub as administrator?
-drv_ask|Şu sürücüler Windows Update'ten indirilip yüklenecek ve varsa lisansları kabul edilecek:\n\n{0}\n\nÖnce bir geri yükleme noktası oluşturulur. Ekran bir an kararabilir. Devam edilsin mi?|These drivers will be downloaded from Windows Update and installed, accepting any licence terms:\n\n{0}\n\nA restore point is created first. The screen may go black briefly. Continue?
+drv_ask|Şu sürücüler Microsoft'un sunucularından (Windows Update ve Microsoft Update Kataloğu) indirilip yüklenecek, varsa lisansları kabul edilecek:\n\n{0}\n\nÖnce bir geri yükleme noktası oluşturulur. Windows yalnızca aygıta uyan ve kurulu olandan iyi olan sürücüyü kurar. Ekran bir an kararabilir. Devam edilsin mi?|These drivers will be downloaded from Microsoft's servers (Windows Update and the Microsoft Update Catalog) and installed, accepting their licences if any:\n\n{0}\n\nA restore point is made first. Windows only installs a driver that fits the device and ranks above the current one. The screen may go dark for a moment. Continue?
 drv_point|Geri yükleme noktası oluşturuluyor…|Creating a restore point…
 drv_doing|Yükleniyor: {0}|Installing: {0}
 drv_done|{0} sürücü yüklendi, {1} yüklenemedi.|{0} drivers installed, {1} failed.
@@ -1129,3 +1129,35 @@ bt_unknown|pil kapasitesini bildirmiyor|does not report its capacity
 dr_batt|Pil sağlığı|Battery health
 dr_batt_t|{0}: {1}.|{0}: {1}.
 dr_batt_c|{0} şarj döngüsü.|{0} charge cycles.
+cat_src|Microsoft Update Kataloğu|Microsoft Update Catalog
+cat_scan|Aygıtlar taranıyor {0}/{1}…|Scanning devices {0}/{1}…
+cat_done|{0} aygıt tarandı.|{0} devices scanned.
+cat_none|Hepsinin sürücüsü güncel.|All their drivers are up to date.
+cat_nolink|Katalogdan indirme bağlantısı alınamadı.|Could not get a download link from the catalog.
+cat_noinf|İndirilen pakette sürücü dosyası yok.|The downloaded package has no driver in it.
+drv_one|Güncelle|Update
+drv_now|Kurulu: {0}|Current: {0}
+drv_avail|Yeni: {0}|Available: {0}
+drv_old_t|Eski sürücüler ({0})|Outdated drivers ({0})
+drv_ok_t|Güncel olanlar ({0})|Up to date ({0})
+drv_old_h|{0} aygıt sürücüsü eski|{0} device drivers are outdated
+drv_all_ok|Bütün sürücüler güncel|All drivers are up to date
+drv_looking|Sürücüler taranıyor…|Scanning drivers…
+drv_wait|Sırada|Queued
+drv_busy|Güncelleniyor…|Updating…
+drv_done1|Güncellendi ✓|Updated ✓
+drv_fail1|Kurulamadı|Failed
+dk_display|Ekran kartı|Graphics card
+dk_media|Ses, görüntü ve oyun aygıtları|Sound, video and game controllers
+dk_net|Ağ bağdaştırıcısı|Network adapter
+dk_bt|Bluetooth|Bluetooth
+dk_system|Sistem aygıtları|System devices
+dk_usb|USB|USB
+dk_input|Klavye, fare ve giriş|Keyboard, mouse and input
+dk_monitor|Monitör|Monitor
+dk_camera|Kamera|Camera
+dk_storage|Depolama|Storage
+dk_bio|Biyometrik|Biometric
+dk_printer|Yazıcı|Printer
+dk_soft|Yazılım bileşeni|Software component
+dk_other|Diğer aygıtlar|Other devices

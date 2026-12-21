@@ -84,6 +84,7 @@ namespace Khub
         {
             for (int i = 0; i < pages.Length; i++) if (i != 19) pages[i].Visibility = i == n ? Visibility.Visible : Visibility.Collapsed;
             Remember(n); trimAt = tick + 40; // six seconds after the last page change
+            if (n == 24) Render.Fast(); else if (!OverlayOn) Render.Normal(); // 3D needs the graphics card; other pages look the same without it and use less memory
             Fade(pages[n]); Settings.Set("page", n); if (Demo) return;
             if (n == HomePage) LoadHome(); if (n == 14) LoadScreens();
             if (n == 0 && !cleanLoaded) ScanClean();

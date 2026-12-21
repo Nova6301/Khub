@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.3.0
+
+### New
+- **Every device is scanned:** besides Windows Update, Khub looks up each device in the Microsoft Update Catalog, which also has newer drivers Windows does not hand out by itself, for example network, chipset and Management Engine drivers. Packages are downloaded from Microsoft, their signature is checked and Windows' own pnputil installs them only if they fit the device and rank above the current driver
+- **New drivers page:** "10 device drivers are outdated" on top, one row per device with its type, current and available date and its own Update button, progress while installing, and the up-to-date ones folded away
+
+## 5.2.1
+
+### Fixed
+- **3D view is smooth:** it is now drawn by the graphics card and as one scene, so turning it went from about 12 to over 170 pictures a second here, with a quarter of the processor time. Other pages keep the lighter drawing that uses less memory
+
 ## 5.2.0
 
 ### New

@@ -60,8 +60,8 @@ namespace Khub
             Func<string, string> clean = s => Regex.Replace(s.Replace("NVIDIA ", "").Trim(), @"\s+", " "); string want = clean(gpu);
             foreach (Match m in Regex.Matches(xml, @"<LookupValue ParentID=""(\d+)""><Name>([^<]+)</Name><Value>(\d+)</Value>")) if (clean(m.Groups[2].Value).Equals(want, StringComparison.OrdinalIgnoreCase)) return new int[] { int.Parse(m.Groups[1].Value), int.Parse(m.Groups[3].Value) };
             // Names Windows writes differently (Max-Q, OEM): one GeForce package serves every recent card, so a current card of the same kind gives the same driver
-            if (!Regex.IsMatch(want, @"^GeForce (RTX|GTX 1[0-9]|GTX 9|MX)", RegexOptions.IgnoreCase)) return null;
-            return Regex.IsMatch(want, @"Laptop|Max-Q|Mobile|\bMX", RegexOptions.IgnoreCase) ? new int[] { 129, 1006 } : new int[] { 127, 1015 };
+            if (!Regex.IsMatch(want, @"^GeForce (RTX|GTX 1[0-9]|GTX 9|MX)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) return null;
+            return Regex.IsMatch(want, @"Laptop|Max-Q|Mobile|\bMX", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) ? new int[] { 129, 1006 } : new int[] { 127, 1015 };
         }
         internal static bool ReadNvidia(string json, GpuOffer o)
         {
@@ -96,7 +96,7 @@ namespace Khub
                 for (int i = 0; i < 32; i += 8) Marshal.WriteInt64(file, i, 0); Marshal.WriteInt32(file, 0, 32); Marshal.WriteIntPtr(file, 8, name);
                 for (int i = 0; i < 88; i += 8) Marshal.WriteInt64(data, i, 0); Marshal.WriteInt32(data, 0, 88); Marshal.WriteInt32(data, 24, 2); Marshal.WriteInt32(data, 28, 0); Marshal.WriteInt32(data, 32, 1); Marshal.WriteIntPtr(data, 40, file); // no UI, no revocation check, a file
                 Guid verify = new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE"); if (WinVerifyTrust(new IntPtr(-1), ref verify, data) != 0) return false;
-                string who = System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(path).Subject; return Regex.IsMatch(who, @"(^|,\s*)(CN|O)=""?" + Regex.Escape(company), RegexOptions.IgnoreCase);
+                string who = System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(path).Subject; return Regex.IsMatch(who, @"(^|,\s*)(CN|O)=""?" + Regex.Escape(company), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             }
             catch (System.Security.Cryptography.CryptographicException) { return false; }
             finally { Marshal.FreeHGlobal(name); Marshal.FreeHGlobal(file); Marshal.FreeHGlobal(data); }
