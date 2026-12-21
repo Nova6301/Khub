@@ -1,4 +1,0 @@
-Contact: https://github.com/Nova6301/Khub/issues
-Expires: 2027-11-30T00:00:00.000Z
-Preferred-Languages: tr, en
-Canonical: https://khub-app.vercel.app/.well-known/security.txt
