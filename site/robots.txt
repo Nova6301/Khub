@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://khub-app.vercel.app/sitemap.xml
