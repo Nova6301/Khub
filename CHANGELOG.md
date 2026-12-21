@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.0.1
+
+### Fixed
+- **Graphs back on the overview:** CPU, memory and graphics card show their last minutes again, with the value under the mouse
+
 ## 6.0.0
 
 ### New

@@ -89,7 +89,7 @@ namespace Khub
         void Meters(double cpu, double ram, string ramText, double gpu)
         {
             F<ProgressBar>("QCpu").Value = cpu; F<ProgressBar>("QRam").Value = ram; F<ProgressBar>("QGpu").Value = gpu; double[] v = { cpu, ram, gpu }; string[] id = { "HCpu", "HRam", "HGpu" };
-            for (int i = 0; i < 3; i++) { Txt(id[i] + "T").Text = L.Pct(v[i].ToString("0")); }
+            for (int i = 0; i < 3; i++) { F<Spark>(id[i] + "S0").Push(v[i] / 100); Txt(id[i] + "T").Text = L.Pct(v[i].ToString("0")); }
             Txt("QCpuT").Text = L.Pct(cpu.ToString("0")); Txt("QGpuT").Text = L.Pct(gpu.ToString("0")); Txt("QRamT").Text = Txt("HRamS").Text = ramText; Txt("HCpuS").Text = homeCpu ?? ""; Txt("HGpuS").Text = (gpuHeat > 0 ? gpuHeat.ToString("0") + " °C · " : "") + (homeGpu ?? "");
         }
         string todoShown;

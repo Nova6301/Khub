@@ -37,7 +37,7 @@ namespace Khub
 
         public void Sample()
         {
-            homeCpu = "8-Core Processor"; homeGpu = "Graphics Card 12 GB";
+            homeCpu = "8-Core Processor"; homeGpu = "Graphics Card 12 GB"; for (int i = 0; i < 59; i++) { F<Spark>("HCpuS0").Push(0.22 + 0.1 * Math.Sin(i / 4.0) + 0.06 * Math.Sin(i * 1.7)); F<Spark>("HRamS0").Push(0.45 + 0.02 * Math.Sin(i / 9.0)); F<Spark>("HGpuS0").Push(0.3 + 0.14 * Math.Sin(i / 6.0)); }
             Meters(18, 46, "14.7 GB / 32.0 GB", 31);
             List<DiskItem> disks = new List<DiskItem> {
                 new DiskItem { Name = "Sample NVMe 1TB", Sub = "NVMe SSD · 1.0 TB · C:", Health = L.Pct(97) + " · " + L.T("h_ok"), Color = "#35B89F", Note = L.T("smart_note"), Rows = new List<Row> { R("r_why", Fmt("why_wear", 3)), R("r_temp", "41 °C"), R("r_hours", "3,280 hours (136 days)"), R("r_written", "12.4 TB"), R("r_media", "0"), R("r_spare", L.Pct(100)) } },
