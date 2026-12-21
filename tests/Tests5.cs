@@ -14,6 +14,7 @@ namespace Khub
         static void Five()
         {
             QrTests(); PhoneTests(); CulpritTests();
+            D3D.AllowSoftware = true; GpuBench gb = new GpuBench { Light = true }; gb.Run(new System.Drawing.Rectangle(-4000, -4000, 320, 180), 2, false, null); Ok(gb.Error == null && gb.Fps > 0 && !gb.Cancelled, "benchmark: a finished GPU run is not taken as cancelled (" + gb.Fps.ToString("0") + " FPS " + gb.Error + ")");
             CardData c = new CardData(); Ok(c.Level == 0 && c.Tier == -1, "card: no level without scores");
             c.CpuScore = 4700; c.GpuScore = 11200; int high = c.Level; c.CpuScore = 1200; c.GpuScore = 600; int office = c.Level; c.CpuScore = 9000; c.GpuScore = 35000; int top = c.Level;
             Ok(high > 60 && high < 85 && office > 15 && office < 35 && top > 90 && top <= 99, "card: levels " + office + " / " + high + " / " + top);

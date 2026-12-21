@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.1
+
+### Fixed
+- **Benchmark:** the graphics card part always ended with "cancelled" and no result was saved. A finished run now counts
+
 ## 5.0.0
 
 ### New

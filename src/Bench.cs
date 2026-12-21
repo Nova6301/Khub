@@ -75,7 +75,7 @@ float4 ps(float4 f:SV_Position):SV_Target{ float2 u=(f.xy-float2(960,540))/540; 
         {
             List<IntPtr> own = new List<IntPtr>(); using (Quiet f = new Quiet { Act = activate, FormBorderStyle = System.Windows.Forms.FormBorderStyle.None, StartPosition = System.Windows.Forms.FormStartPosition.Manual, Bounds = screen, ShowInTaskbar = false, TopMost = activate, KeyPreview = true, Text = "Khub", BackColor = System.Drawing.Color.Black }) using (D3D g = new D3D())
             {
-                f.KeyDown += (s, e) => { if (e.KeyCode == System.Windows.Forms.Keys.Escape) Cancelled = true; }; f.FormClosed += delegate { Cancelled = true; }; f.Show(); f.Bounds = screen; if (activate) { f.Activate(); System.Windows.Forms.Cursor.Hide(); } Gpu = g.Name;
+                f.KeyDown += (s, e) => { if (e.KeyCode == System.Windows.Forms.Keys.Escape) Cancelled = true; }; bool ending = false; f.FormClosed += delegate { if (!ending) Cancelled = true; }; /* only when someone else closes it, not when the test is done */ f.Show(); f.Bounds = screen; if (activate) { f.Activate(); System.Windows.Forms.Cursor.Hide(); } Gpu = g.Name;
                 try
                 {
                     // DXGI_SWAP_CHAIN_DESC: 1920x1080, RGBA8, three buffers, flip model, stretched to the window
@@ -92,7 +92,7 @@ float4 ps(float4 f:SV_Position):SV_Target{ float2 u=(f.xy-float2(960,540))/540; 
                     }
                     Frames = times.Count; if (times.Count > 10) { Fps = times.Count / times.Sum(); Low = FrameStats.Low(times); }
                 }
-                finally { if (activate) System.Windows.Forms.Cursor.Show(); for (int i = own.Count - 1; i >= 0; i--) Marshal.Release(own[i]); f.Close(); }
+                finally { ending = true; if (activate) System.Windows.Forms.Cursor.Show(); for (int i = own.Count - 1; i >= 0; i--) Marshal.Release(own[i]); f.Close(); }
             }
         }
     }
