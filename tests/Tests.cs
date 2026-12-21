@@ -388,6 +388,8 @@ namespace Khub
             string me = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); string f = CrashLog.Write(new InvalidOperationException("boom " + me + @"\x.txt"), "test"); string c = File.ReadAllText(f); Ok(c.Contains("boom %USERPROFILE%") && !c.Contains(me) && CrashLog.Count == 1, "crash log: written without the user name");
             DateTime n = new DateTime(2026, 1, 10); Ok(MainWindow.Due("seen_x", n, 7) && !MainWindow.Due("seen_x", n.AddDays(6), 7) && MainWindow.Due("seen_x", n.AddDays(8), 7), "alerts: once a week");
             Settings.Set("theme", "light"); string x = Theme.Apply(App.Resource("MainWindow.xaml")); Ok(!x.Contains("#202020") && !x.Contains("#323232") && !x.Contains("#4CC2FF") && x.Contains("x:Key=\"Text\" Color=\"#1B1B1B\""), "light theme replaces the palette");
+            foreach (ThemeChoice tc in Theme.All) { Settings.Set("theme", tc.Id); string tx = Theme.Apply(App.Resource("MainWindow.xaml")); bool good = tc.Colours.Length == 22 && tx.Contains("x:Key=\"Text\" Color=\"" + tc.Colours[6] + "\"") && tx.Contains("x:Key=\"Accent\" Color=\"" + tc.Accent + "\"") && tx.Contains("RadialGradientBrush Center=\"0,0\"") == tc.Round && tx.Contains("<LinearGradientBrush x:Key=\"AccentGrad\"") == tc.Round && tx.Contains("CornerRadius=\"16\" Margin=\"0,4,10,10\"") == tc.Round; Ok(good, "theme " + tc.Id + ": colours and shapes in place"); }
+            Settings.Set("theme", "dark"); bool oldDark = Theme.Now.Id == "classic"; Settings.Set("theme", "nosuch"); bool odd = Theme.Now.Id == "classic"; Settings.Set("theme", "light"); Ok(oldDark && odd && Theme.Default == "classic" && Theme.Bar == 0xF3F3F3, "themes: opens in the classic look, also with the old setting");
             List<TodoItem> td = MainWindow.Todo(8, 0, new DriveCard[] { new DriveCard { Letter = "C:", Percent = 93, Sub = "s" }, new DriveCard { Letter = "D:", Percent = 40 } }, 378L << 20, 0), none = MainWindow.Todo(0, 0, new DriveCard[0], 1000, 0), fresh = MainWindow.Todo(-1, -1, new DriveCard[0], 0, 0);
             Ok(td.Count == 3 && td[0].Page == 9 && td[0].First && !td[1].First && td[1].Page == 7 && td[2].Page == 0 && none.Count == 1 && none[0].Button == null && fresh.Count == 2 && fresh[0].Page == 21, "overview: only what needs doing, most important first"); Settings.Set("theme", "dark");
             Report.Data d = new Report.Data { Tiles = SysInfo.Summary(), Sections = SysInfo.Quick(), Disks = SysInfo.Disks(), Sensors = new List<Sensor>(), Tests = new List<HistoryItem> { new HistoryItem { When = n, Type = "test", Text = "CPU <b> ok" } } }; string a = Report.Html(d, true), b = Report.Html(d, false);
@@ -413,7 +415,7 @@ namespace Khub
 
         static void Ui(string shots)
         {
-            App.LoadSettings(); L.Lang = 0; if (Environment.GetEnvironmentVariable("KHUB_LIGHT") == "1") Settings.Set("theme", "light"); new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            App.LoadSettings(); L.Lang = 0; Settings.Set("theme", Environment.GetEnvironmentVariable("KHUB_THEME") ?? Theme.Default); new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             // Input tests use their own target window, so clicks only land there
             if (shots == null) { MacroTest(); ClickerTest(); return; }
             Directory.CreateDirectory(shots); FoldMotion(); MainWindow.TestMode = true; MainWindow mw = Open("11"); Pump(400);

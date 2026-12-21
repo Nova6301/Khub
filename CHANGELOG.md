@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.1.0
+
+### New
+- **Themes:** choose between Classic purple, Classic light, Windows dark, Windows light, Amber and Green light in Settings, each with a small preview, or follow Windows
+
+### Changed
+- Khub opens in the classic purple look again unless you pick another theme
+
 ## 6.0.1
 
 ### Fixed

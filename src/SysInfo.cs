@@ -14,7 +14,7 @@ namespace Khub
         public string Text { get; set; }
         public double Percent { get; set; }
         public string PercentText { get { return L.Pct(Percent.ToString("0")); } }
-        public string Color { get { return Percent >= 90 ? "#E5675F" : Percent >= 75 ? "#E0A84A" : "#3AA0E6"; } }
+        public string Color { get { return Percent >= 90 ? "#E5675F" : Percent >= 75 ? "#E0A84A" : Theme.Accent; } }
     }
     public class DiskItem
     {

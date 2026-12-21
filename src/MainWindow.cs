@@ -65,7 +65,7 @@ namespace Khub
             {
                 hwnd = new WindowInteropHelper(Window).Handle;
                 int dark = Theme.Light ? 0 : 1; Native.DwmSetWindowAttribute(hwnd, 20, ref dark, 4);
-                int bar = Theme.Light ? 0xF3F3F3 : 0x202020; Native.DwmSetWindowAttribute(hwnd, 35, ref bar, 4); // title bar in the colour of the sidebar, Windows 11 only
+                int bar = Theme.Bar; Native.DwmSetWindowAttribute(hwnd, 35, ref bar, 4); // title bar in the colour of the sidebar, Windows 11 only
                 HwndSource.FromHwnd(hwnd).AddHook(WndProc);
                 RegisterAll(); if (!TestMode) Native.RegisterHotKey(hwnd, 4, 0x4000 | 2 | 4, 0x76); TrayState(); StartChecks();
             };

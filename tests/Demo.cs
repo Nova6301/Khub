@@ -12,7 +12,7 @@ namespace Khub
     {
         static void DemoShots(string dir)
         {
-            L.Lang = 1; if (Environment.GetEnvironmentVariable("KHUB_LIGHT") == "1") Settings.Set("theme", "light"); new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("en-US");
+            L.Lang = 1; Settings.Set("theme", Environment.GetEnvironmentVariable("KHUB_THEME") ?? Theme.Default); new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("en-US");
             Directory.CreateDirectory(dir); MainWindow.TestMode = MainWindow.Demo = true; MainWindow mw = Open("11"); mw.Sample();
             foreach (KeyValuePair<string, int> p in new Dictionary<string, int> { { "overview", 11 }, { "cleanup", 0 }, { "speed-up", 10 }, { "space-usage", 7 }, { "apps", 2 }, { "system-info", 3 }, { "disk-health", 4 }, { "sensors", 12 }, { "stress-tests", 13 }, { "display-tests", 14 }, { "input-tests", 15 }, { "sound", 8 }, { "macro", 5 }, { "auto-clicker", 6 }, { "settings", 16 }, { "game-overlay", 17 }, { "benchmark", 18 }, { "internet-test", 20 }, { "problem-finder", 21 }, { "game-reports", 22 }, { "temperature-history", 23 }, { "3d-case", 24 }, { "phone-panel", 25 }, { "pc-card", 26 } })
             { mw.Go(p.Value); Pump(450); Shot(mw.Window, Path.Combine(dir, p.Key + ".png")); }

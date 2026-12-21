@@ -527,9 +527,6 @@ se_history|Geçmiş|History
 se_about|Hakkında|About
 se_look|Görünüm|Appearance
 se_theme|Tema (değişince Khub yeniden açılır)|Theme (Khub reopens when you change it)
-se_dark|Koyu|Dark
-se_light|Açık|Light
-se_system|Windows ile aynı|Same as Windows
 se_behave|Çalışma|Behaviour
 se_auto|Windows ile başlat|Start with Windows
 se_auto_s|Pencere açılmadan görev çubuğunda başlar.|Starts in the notification area without opening the window.
@@ -1198,3 +1195,11 @@ hd_drvscan|Sürücüler henüz taranmadı|Drivers have not been checked yet
 hd_drvscan_s|Bütün aygıtlar için yeni sürüm arar|Looks for newer versions for every device
 hd_none|Şu an yapman gereken bir şey yok|Nothing needs doing right now
 hd_none_s|Sorun, eski sürücü ya da dolu disk görünmüyor|No problems, old drivers or full drives
+tm_classic|Klasik mor|Classic purple
+tm_classiclight|Klasik açık|Classic light
+tm_win|Windows koyu|Windows dark
+tm_light|Windows açık|Windows light
+tm_amber|Amber|Amber
+tm_green|Yeşil açık|Green light
+se_sys|Windows ile birlikte değiş|Follow Windows
+se_sys_s|Windows açık temadaysa Windows açık, koyu temadaysa Windows koyu kullanılır.|Uses Windows light or Windows dark, whichever Windows itself is set to.

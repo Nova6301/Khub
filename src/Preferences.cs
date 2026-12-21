@@ -13,25 +13,6 @@ using Microsoft.Win32;
 
 namespace Khub
 {
-    /// The dark palette lives in the XAML; the light one replaces it when the window is built.
-    internal static class Theme
-    {
-        /// Each dark colour of the XAML with its light partner
-        static readonly Dictionary<string, string> Map = new Dictionary<string, string> { { "#202020", "#F3F3F3" }, { "#272727", "#F9F9F9" }, { "#323232", "#FFFFFF" }, { "#3D3D3D", "#F1F1F1" }, { "#4A4A4A", "#CFCFCF" }, { "#1D1D1D", "#E3E3E3" }, { "#F3F3F3", "#1B1B1B" }, { "#BEBEBE", "#5C5C5C" }, { "#4CC2FF", "#0067C0" }, { "#76CFFF", "#005A9E" }, { "#062231", "#FFFFFF" }, { "#383838", "#F3F3F3" }, { "#2C4552", "#DCEBF7" }, { "#3E3E3E", "#EDEDED" }, { "#D6D6D6", "#333333" }, { "#9E9E9E", "#686868" }, { "#4D4D4D", "#E6E6E6" }, { "#5D5D5D", "#B0B0B0" }, { "#6B6B6B", "#8A8A8A" }, { "#8C8C8C", "#858585" }, { "#2A2A2A", "#EBEBEB" }, { "#2F2F2F", "#E6E6E6" } };
-        public static bool Light
-        {
-            get
-            {
-                string t = Settings.Get("theme", "dark"); if (t != "system") return t == "light";
-                try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) return Convert.ToInt32(k.GetValue("AppsUseLightTheme", 0)) == 1; } catch { return false; }
-            }
-        }
-        public static string Apply(string xaml)
-        {
-            if (!Light) return xaml; return System.Text.RegularExpressions.Regex.Replace(xaml, "#[0-9A-F]{6}\\b", m => { string v; return Map.TryGetValue(m.Value, out v) ? v : m.Value; });
-        }
-    }
-
     internal static class AutoStart
     {
         const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run", Approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
@@ -159,8 +140,8 @@ namespace Khub
             Switch("PAuto", AutoStart.On, v => { try { AutoStart.Set(v); } catch (Exception e) { Warn(e.Message); } });
             Switch("PAdmin", AutoStart.Elevated, v => { Settings.Set("always_admin", v ? 1 : 0); Settings.Save(); try { if (AutoStart.On) AutoStart.Set(true); } catch (Exception) { } if (v && !App.Admin && Ask(L.T("se_admin_now"))) { Persist(); App.Restart(true); } });
             Switch("PTray", Opt("tray", false), v => { Settings.Set("tray", v ? 1 : 0); TrayState(); }); Switch("PUpd", Opt("autoupd", true), v => Settings.Set("autoupd", v ? 1 : 0)); Switch("PAlDisk", Opt("al_disk", true), v => Settings.Set("al_disk", v ? 1 : 0)); Switch("PAlHealth", Opt("al_health", true), v => Settings.Set("al_health", v ? 1 : 0)); Switch("PAlGpu", Opt("al_gpu", true), v => Settings.Set("al_gpu", v ? 1 : 0));
-            string[] themes = { "dark", "light", "system" }; string[] ids = { "PDark", "PLight", "PSys" }; int cur = Math.Max(0, Array.IndexOf(themes, Settings.Get("theme", "dark")));
-            for (int i = 0; i < 3; i++) { int n = i; RadioButton b = F<RadioButton>(ids[i]); b.IsChecked = i == cur; b.Checked += delegate { Settings.Set("theme", themes[n]); Persist(); App.Restart(false); }; }
+            ListBox looks = F<ListBox>("PThemes"); looks.ItemsSource = Theme.All; looks.SelectedItem = Theme.Saved == "system" ? null : Theme.Now; looks.SelectionChanged += delegate { ThemeChoice t = looks.SelectedItem as ThemeChoice; if (t != null && t.Id != Theme.Saved) SetTheme(t.Id); };
+            Switch("PSys", Theme.Saved == "system", v => SetTheme(v ? "system" : Theme.Default));
             // Hotkeys are shown here as well; both lists stay in step
             string[] from = { "HkRec", "HkPlay", "HkClick" }, to = { "PHk1", "PHk2", "PHk3" };
             for (int i = 0; i < 3; i++) { ComboBox a = Cmb(from[i]), b = Cmb(to[i]); foreach (object x in a.Items) b.Items.Add(x); b.SelectedIndex = a.SelectedIndex; a.SelectionChanged += delegate { b.SelectedIndex = a.SelectedIndex; }; b.SelectionChanged += delegate { a.SelectedIndex = b.SelectedIndex; b.SelectedIndex = a.SelectedIndex; }; }
@@ -189,6 +170,7 @@ namespace Khub
             tray.ContextMenuStrip = m; tray.MouseClick += (s, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) Reveal(); }; tray.BalloonTipClicked += delegate { Reveal(); if (trayClick != null) trayClick(); };
             Window.Activated += delegate { TrayState(); }; Window.Closed += delegate { tray.Dispose(); }; return tray;
         }
+        void SetTheme(string id) { Settings.Set("theme", id); Persist(); if (!TestMode) App.Restart(false); }
         void TrayState() { if (TestMode) return; bool on = Opt("tray", false) || !Window.IsVisible && hwnd != IntPtr.Zero; if (on) Tray().Visible = true; else if (tray != null) tray.Visible = false; }
         void Notify(string title, string text, Action click) { if (TestMode) return; try { trayClick = click; Tray().Visible = true; tray.ShowBalloonTip(10000, title, text, System.Windows.Forms.ToolTipIcon.None); } catch { } }
 

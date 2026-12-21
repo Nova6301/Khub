@@ -71,7 +71,7 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **Reports:** a PDF or HTML file with system info, disk health, sensors and test results; serial numbers, addresses and names can be hidden
 - **History:** what Khub cleaned, deleted, closed or changed, with undo for startup apps
 - **Alerts:** drive almost full, poor disk health or a hot graphics card
-- **Themes and background mode:** dark, light or same as Windows, start with Windows, stay in the notification area
+- **Themes and background mode:** six themes from classic purple to the Windows look, dark and light, or same as Windows; start with Windows, stay in the notification area
 - **Updates:** Khub tells you when a new version is out and installs it with one click
 
 ## 📸 Screenshots

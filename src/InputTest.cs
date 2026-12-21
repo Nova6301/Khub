@@ -158,7 +158,7 @@ namespace Khub
             }
             return Native.CallNextHookEx(IntPtr.Zero, code, w, l);
         }
-        readonly Brush KeyIdle = new SolidColorBrush(Theme.Light ? Color.FromRgb(235, 237, 243) : Color.FromRgb(61, 61, 61)), KeySeen = new SolidColorBrush(Theme.Light ? Color.FromRgb(168, 226, 212) : Color.FromRgb(35, 92, 82)), KeyDown_ = new SolidColorBrush(Theme.Light ? Color.FromRgb(120, 185, 240) : Color.FromRgb(0, 120, 190));
+        readonly Brush KeyIdle = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Theme.Now.Colours[3])), KeySeen = new SolidColorBrush(Theme.Light ? Color.FromRgb(168, 226, 212) : Color.FromRgb(35, 92, 82)), KeyDown_ = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Theme.Accent)) { Opacity = 0.65 };
         void PaintKeys()
         {
             foreach (KeyValuePair<int, Border> k in keyCaps) k.Value.Background = keys.Down.Contains(k.Key) ? KeyDown_ : keys.Seen.Contains(k.Key) ? KeySeen : KeyIdle;
