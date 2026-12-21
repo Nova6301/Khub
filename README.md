@@ -61,6 +61,7 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **Game reports:** average FPS, 1% low, stutters, highest temperatures and what limited the frame rate, made by itself when a game closes
 - **Game mode:** raises the power plan during a game and restores it afterwards
 - **What caused the stutters:** each game report names what ran at the moment of a stutter, such as an update using the disk
+- **Fan control:** quiet, balanced, performance or fixed speed for AMD and NVIDIA graphics cards, always at full speed by 85 °C
 - **Phone panel:** scan a QR code to see FPS and temperatures live on your phone, read only and on your home network only
 - **Sound:** play on several outputs at once, with separate volume and delay for each, and boost up to 500%
 - **Macro:** record the mouse and keyboard, then repeat at 0.1x to 10x speed

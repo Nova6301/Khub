@@ -43,6 +43,10 @@ namespace Khub
                 else if (mode == "caseturn") { MainWindow.TestMode = true; MainWindow mw = Open("24"); mw.Go(24); Pump(3000); CaseView cv = Find<CaseView>(mw.Window).First(); int frames = 0; TimeSpan lastT = TimeSpan.Zero; EventHandler h = (s, e) => { TimeSpan r = ((System.Windows.Media.RenderingEventArgs)e).RenderingTime; if (r != lastT) { lastT = r; frames++; cv.Turn(1.5); } }; Process p = Process.GetCurrentProcess(); p.Refresh(); TimeSpan a = p.TotalProcessorTime; Stopwatch w = Stopwatch.StartNew(); System.Windows.Media.CompositionTarget.Rendering += h; Pump(5000); System.Windows.Media.CompositionTarget.Rendering -= h; p.Refresh(); double fps = frames / w.Elapsed.TotalSeconds, cpu = (p.TotalProcessorTime - a).TotalSeconds / w.Elapsed.TotalSeconds * 100; Note("turning the 3D case: " + fps.ToString("0") + " pictures a second, " + cpu.ToString("0") + "% of one core, mode " + System.Windows.Media.RenderOptions.ProcessRenderMode); Ok(fps >= 40, "3D case turns smoothly"); mw.Window.Close(); }
                 else if (mode == "drvpage") { MainWindow.TestMode = true; MainWindow mw = Open("9"); mw.Go(9); Pump(3000); PumpUntil(() => ((Button)mw.Window.FindName("GScan")).IsEnabled, 150000); Note(((TextBlock)mw.Window.FindName("GInfo")).Text + " | " + ((TextBlock)mw.Window.FindName("GHead")).Text); Note("errors: " + string.Join(" / ", Catalog.Errors.Take(5))); List<DriverItem> ins = Drivers.Installed(); List<DriverItem> dv = Catalog.Devices(ins, new List<string[]>()); Note("culture " + System.Threading.Thread.CurrentThread.CurrentCulture.Name + ", devices " + dv.Count + ", first " + dv[0].Name + " " + dv[0].Hw + " v" + dv[0].Version); List<DriverUpdate> cu = Catalog.Scan(dv, delegate { }, CancellationToken.None); Note("direct scan here: " + cu.Count); DriverItem rt = dv.First(x => x.Name.Contains("Realtek")); foreach (string cn in new string[] { "tr-TR", "en-US" }) { System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo(cn); List<string> qs = Catalog.Queries(rt.Hw); Note(cn + " queries " + string.Join(" , ", qs)); } Shot(mw.Window, args[1]); mw.Window.Close(); }
                 else if (mode == "catcheck") CatCheck(args[1], args[2]);
+                else if (mode == "od8") { int caps; List<AmdFan.Feature> fl = AmdFan.Read(out caps); Note("caps 0x" + caps.ToString("X") + ", " + fl.Count + " features, fan curve: " + AmdFan.Can(fl)); for (int i = 0; i < fl.Count; i++) Note(i + ": id " + fl[i].Id + " default " + fl[i].Default + " min " + fl[i].Min + " max " + fl[i].Max + " now " + fl[i].Now); }
+                else if (mode == "fantry") FanTry();
+                else if (mode == "fanwatch") { for (int i = 0; i < 10; i++) { SensorHub.Fast(new HwSample(), true); Note((i * 5) + " s: " + SensorHub.GpuFan + " RPM, " + SensorHub.GpuTemp + " C"); Thread.Sleep(5000); } }
+                else if (mode == "fanpage") FanPage(args[1]);
                 else if (mode == "caseload") { MainWindow.TestMode = true; MainWindow mw = Open("24"); mw.Go(24); Pump(3000); Process p = Process.GetCurrentProcess(); p.Refresh(); TimeSpan a = p.TotalProcessorTime; Stopwatch w = Stopwatch.StartNew(); Pump(8000); p.Refresh(); double share = (p.TotalProcessorTime - a).TotalSeconds / w.Elapsed.TotalSeconds * 100; Note("3D page: " + share.ToString("0") + "% of one core, " + (share / Environment.ProcessorCount).ToString("0.0") + "% of the whole CPU"); Ok(share < 60, "3D page stays light"); mw.Window.Close(); }
                 else if (mode == "fps") FpsTest();
                 else if (mode == "net") NetTests();
@@ -336,6 +340,39 @@ namespace Khub
                 string chip = Catalog.Queries(hw).Last().Split('\\').Last(); Ok(infs.Any(x => File.ReadAllText(x).IndexOf(chip, StringComparison.OrdinalIgnoreCase) >= 0), "package unpacks and names this device (" + chip + ")");
             }
             finally { Directory.Delete(dir, true); }
+        }
+        /// Sets the card fan to a fixed speed for a few seconds and always puts the card's own settings back
+        static void FanTry()
+        {
+            Func<double> rpm = () => { SensorHub.Fast(new HwSample(), true); return SensorHub.GpuFan; };
+            int caps; List<AmdFan.Feature> before = AmdFan.Read(out caps); if (!AmdFan.Can(before)) { Note("no AMD fan curve here"); return; }
+            Note("fan before " + rpm() + " RPM");
+            try
+            {
+                bool set = AmdFan.Apply(FanCurve.Fixed(70)); Note("set to 70%: " + set);
+                for (int i = 0; i < 6; i++) { Thread.Sleep(1000); Note("  " + (i + 1) + " s: " + rpm() + " RPM"); }
+                FanCurve now = AmdFan.Current(); Ok(set && now != null && now.Speed.All(x => x == 70), "fan curve written: " + (now == null ? "none" : string.Join(" ", now.Speed)));
+            }
+            finally
+            {
+                bool back = AmdFan.Auto(); Thread.Sleep(1500); List<AmdFan.Feature> after = AmdFan.Read(out caps);
+                Ok(back && Enumerable.Range(15, 14).All(i => after[i].Now == before[i].Now), "fan back to the card's own settings: " + string.Join(" ", Enumerable.Range(19, 10).Select(i => after[i].Now)) + ", zero rpm " + after[15].Now);
+                for (int i = 0; i < 4; i++) { Thread.Sleep(1000); Note("  after " + (i + 1) + " s: " + rpm() + " RPM"); }
+            }
+        }
+        /// Uses the fan page like a person would: fixed speed, then automatic. The card's own settings always come back at the end.
+        static void FanPage(string shots)
+        {
+            MainWindow.TestMode = true; MainWindow mw = Open("27"); int caps; List<AmdFan.Feature> before = AmdFan.Read(out caps);
+            try
+            {
+                mw.Go(27); PumpUntil(() => ((FrameworkElement)mw.Window.FindName("FnBox")).Visibility == Visibility.Visible || ((FrameworkElement)mw.Window.FindName("FnNone")).Visibility == Visibility.Visible, 10000); Pump(2500);
+                ((RadioButton)mw.Window.FindName("FnM_fixed")).IsChecked = true; Pump(5000); FanCurve now = AmdFan.Current(); Shot(mw.Window, shots + @"\fan.png");
+                Ok(now != null && now.Speed.Take(4).All(x => x == 60) && now.Speed[4] == 100, "fan page: fixed 60% written to the card: " + (now == null ? "none" : string.Join(" ", now.Speed)) + ", fan " + ((TextBlock)mw.Window.FindName("FnSpeed")).Text);
+                ((RadioButton)mw.Window.FindName("FnM_auto")).IsChecked = true; Pump(2500); List<AmdFan.Feature> after = AmdFan.Read(out caps);
+                Ok(Enumerable.Range(15, 14).All(i => after[i].Now == before[i].Now), "fan page: automatic gives the card its own settings back");
+            }
+            finally { AmdFan.Auto(); mw.Window.Close(); }
         }
         static void FpsTest()
         {

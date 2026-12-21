@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId={{7B1F0B64-2C0E-4E0A-9B53-6C1D2A4F8E21}
 AppName=Khub
-AppVersion=5.3.0
+AppVersion=5.4.0
 AppPublisher=Khub
 DefaultDirName={autopf}\Khub
 DefaultGroupName=Khub

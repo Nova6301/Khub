@@ -271,6 +271,8 @@ namespace Khub
             catch (EntryPointNotFoundException) { logTries = 3; return double.NaN; }
         }
 
+        /// The driver session and the card, opened by the first reading
+        internal static bool Handle(out IntPtr c, out int a) { if (ctx == IntPtr.Zero && !off) Read("", delegate { }); c = ctx; a = adapter; return !off && ctx != IntPtr.Zero && adapter >= 0; }
         public static bool Read(string g, Action<string, string, string, double> add)
         {
             if (off) return false;
@@ -294,6 +296,45 @@ namespace Khub
         }
     }
     /// NVIDIA: management library of the installed graphics driver.
+    /// Hot spot and memory temperature of NVIDIA cards. The public NVML does not give them; this is the driver's own call that HWiNFO
+    /// and LibreHardwareMonitor also read. Memory temperature exists on cards with GDDR6X and newer memory.
+    internal static class NvApi
+    {
+        [DllImport("nvapi64.dll", EntryPoint = "nvapi_QueryInterface", CallingConvention = CallingConvention.Cdecl)] static extern IntPtr Query(uint id);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int DInit();
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int DEnum([Out] IntPtr[] gpus, out int count);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int DSensors(IntPtr gpu, IntPtr data);
+        static DSensors sensors; static IntPtr gpu; static uint mask; static bool tried, off; const int Size = 168; // version, mask, 8 reserved, 32 temperatures
+        static T Get<T>(uint id) where T : class { IntPtr p = Query(id); return p == IntPtr.Zero ? null : (T)(object)Marshal.GetDelegateForFunctionPointer(p, typeof(T)); }
+        static int Call(uint m, int[] temps)
+        {
+            IntPtr b = Marshal.AllocHGlobal(Size); try { for (int i = 0; i < Size; i += 4) Marshal.WriteInt32(b, i, 0); Marshal.WriteInt32(b, 0, Size | (2 << 16)); Marshal.WriteInt32(b, 4, (int)m); int r = sensors(gpu, b); if (r == 0 && temps != null) Marshal.Copy(new IntPtr(b.ToInt64() + 40), temps, 0, 32); return r; }
+            finally { Marshal.FreeHGlobal(b); }
+        }
+        static bool Ready()
+        {
+            if (tried) return !off; tried = true; off = true;
+            try
+            {
+                DInit init = Get<DInit>(0x0150E828); DEnum enumGpus = Get<DEnum>(0xE5AC921F); sensors = Get<DSensors>(0x65FE3AAD); if (init == null || enumGpus == null || sensors == null || init() != 0) return false;
+                IntPtr[] list = new IntPtr[64]; int n; if (enumGpus(list, out n) != 0 || n < 1) return false; gpu = list[0];
+                if (Call(1, null) != 0) return false; int bit = 0; while (bit < 32 && Call(1u << bit, null) == 0) bit++; mask = bit >= 32 ? uint.MaxValue : (1u << bit) - 1; // as many sensors as the card answers for
+                off = false; return true;
+            }
+            catch (DllNotFoundException) { return false; } catch (EntryPointNotFoundException) { return false; } catch (BadImageFormatException) { return false; }
+        }
+        /// Values come in 1/256 °C: slot 1 is the hot spot, slot 9 the memory
+        internal static void Pick(int[] t, out double hot, out double mem)
+        {
+            Func<int, double> c = i => { if (t == null || i >= t.Length) return double.NaN; double v = t[i] / 256.0; return v > 5 && v < 150 ? v : double.NaN; }; hot = c(1); mem = c(9);
+        }
+        public static bool Thermal(out double hot, out double mem)
+        {
+            hot = mem = double.NaN; if (!Ready()) return false; int[] t = new int[32];
+            try { if (Call(mask, t) != 0) return false; } catch (AccessViolationException) { off = true; return false; } Pick(t, out hot, out mem); return true;
+        }
+    }
+
     internal static class Nvml
     {
         [DllImport("nvml.dll")] static extern int nvmlInit_v2();
@@ -314,6 +355,7 @@ namespace Khub
                 SensorHub.GpuMhz = SensorHub.GpuMemMhz = SensorHub.GpuMemTemp = SensorHub.GpuFan = double.NaN; SensorHub.GpuFanPercent = true;
                 uint x; Util_ u; if (nvmlDeviceGetUtilizationRates(dev, out u) == 0) { SensorHub.GpuLoad = u.gpu; add(g, L.T("sn_load"), "%", u.gpu); }
                 if (nvmlDeviceGetTemperature(dev, 0, out x) == 0) { SensorHub.GpuTemp = x; add(g, L.T("r_temp"), "°C", x); }
+                double hot, mem; if (NvApi.Thermal(out hot, out mem)) { if (!double.IsNaN(hot)) { SensorHub.GpuHot = hot; add(g, L.T("sn_hot"), "°C", hot); } if (!double.IsNaN(mem)) { SensorHub.GpuMemTemp = mem; add(g, L.T("sn_memtemp"), "°C", mem); } }
                 if (nvmlDeviceGetClockInfo(dev, 0, out x) == 0) { SensorHub.GpuMhz = x; add(g, L.T("sn_clock"), "MHz", x); } if (nvmlDeviceGetClockInfo(dev, 2, out x) == 0) { SensorHub.GpuMemMhz = x; add(g, L.T("sn_memclock"), "MHz", x); }
                 if (nvmlDeviceGetPowerUsage(dev, out x) == 0) { SensorHub.GpuWatts = x / 1000.0; add(g, L.T("sn_power"), "W", x / 1000.0); } if (nvmlDeviceGetFanSpeed(dev, out x) == 0) { SensorHub.GpuFan = x; add(g, L.T("sn_fan"), "%", x); }
                 return true;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.4.0
+
+### New
+- **Graphics card fan control:** automatic, quiet, balanced, performance or a fixed speed, with the curve drawn and the fan speed now. Every mode reaches full speed by 85 °C and a fixed speed is never below 30%. AMD Radeon RX 5000 and newer keep the curve in the driver; on NVIDIA RTX 30 and newer Khub follows it while it runs. The card gets its own settings back when Khub closes
+- **NVIDIA hot spot and video memory temperature:** read from the driver's own sensors, as HWiNFO does. Video memory temperature shows on cards with GDDR6X or newer memory, for example the RTX 3080, 4070 Ti and 4080. Sensors, stress tests, the overlay and the 3D view all use them
+
 ## 5.3.0
 
 ### New

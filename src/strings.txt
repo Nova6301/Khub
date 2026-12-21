@@ -1161,3 +1161,27 @@ dk_bio|Biyometrik|Biometric
 dk_printer|Yazıcı|Printer
 dk_soft|Yazılım bileşeni|Software component
 dk_other|Diğer aygıtlar|Other devices
+n_fan|Fan kontrolü|Fan control
+fn_sub|Ekran kartı fanının hızını seç. Her modda kart 85 °C'ye gelince fan tam hıza çıkar.|Choose how the graphics card fan runs. In every mode the fan goes to full speed at 85 °C.
+fn_case|Kasa ve işlemci fanları anakart üzerinden yönetilir; onları BIOS'taki fan ayarından değiştirmek en güvenlisi.|Case and CPU fans are run by the motherboard; their fan settings in the BIOS are the safest place to change them.
+fn_none|Bu ekran kartının fanı kontrol edilemiyor. AMD Radeon RX 5000 ve sonrası ile NVIDIA RTX 30 ve sonrası desteklenir.|This graphics card's fan cannot be controlled. AMD Radeon RX 5000 and newer and NVIDIA RTX 30 and newer are supported.
+fn_temp|Ekran kartı|Graphics card
+fn_speed|Fan|Fan
+fn_mode|Mod|Mode
+fn_m_auto|Otomatik|Automatic
+fn_m_quiet|Sessiz|Quiet
+fn_m_balanced|Dengeli|Balanced
+fn_m_perf|Performans|Performance
+fn_m_fixed|Sabit|Fixed
+fn_d_auto|Fanı kartın kendi ayarı yönetir.|The card's own settings run the fan.
+fn_d_quiet|Düşük sıcaklıklarda yavaş döner, ses az olur.|Stays slow while the card is cool, for less noise.
+fn_d_balanced|Ses ile serinlik arasında denge.|A balance between noise and cooling.
+fn_d_perf|Erken hızlanır, kart daha serin kalır.|Speeds up early and keeps the card cooler.
+fn_d_fixed|Seçtiğin hızda döner. 75 °C'den sonra hızlanır, 85 °C'de tam hızdadır.|Runs at the speed you choose. It speeds up after 75 °C and is at full speed at 85 °C.
+fn_pct|Fan hızı|Fan speed
+fn_curve|Fan eğrisi|Fan curve
+fn_back|Khub kapanınca kartın kendi ayarına dön|Back to the card's own settings when Khub closes
+fn_back_s|Kapalıysa AMD kartlarda seçtiğin eğri bilgisayar yeniden başlayana kadar kalır.|If off, AMD cards keep your curve until the PC restarts.
+fn_amd|AMD: eğri kartın sürücüsüne yazılır, Adrenalin'deki fan ayarıyla aynı yerdir.|AMD: the curve is written to the card's driver, the same place as Adrenalin's fan tuning.
+fn_nvidia|NVIDIA: Khub açıkken eğriyi her 2 saniyede kendisi uygular; Khub kapanınca fan kartın kendi ayarına döner.|NVIDIA: while Khub runs it follows the curve every 2 seconds; when Khub closes, the fan goes back to the card's own settings.
+fn_fail|Fan ayarı uygulanamadı. Khub'ı yönetici olarak açmayı dene.|The fan setting could not be applied. Try running Khub as administrator.
