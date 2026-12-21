@@ -449,8 +449,8 @@
 
       <!-- Drivers -->
       <DockPanel x:Name="P9" Visibility="Collapsed">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><Button x:Name="GScan" DockPanel.Dock="Right" VerticalAlignment="Center" Content="{{drv_again}}"/>
-          <StackPanel><TextBlock Text="{{n_drv}}" Style="{StaticResource H1}"/><TextBlock x:Name="GInfo" Style="{StaticResource Dim}" Margin="0,4,0,0"/></StackPanel></DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="GScan" Content="{{drv_again}}" Margin="0,0,10,0"/><Button x:Name="GAll" Content="{{drv_all}}" Style="{StaticResource Primary}" MinWidth="150"/></StackPanel>
+          <StackPanel><TextBlock Text="{{n_drv}}" Style="{StaticResource H1}"/><TextBlock x:Name="GInfo" Style="{StaticResource Dim}" Margin="0,4,0,0"/><TextBlock x:Name="GNoWu" Foreground="#E0A84A" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/></StackPanel></DockPanel>
         <Border x:Name="GUpdCard" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,14" Visibility="Collapsed"><DockPanel MaxHeight="230">
           <DockPanel DockPanel.Dock="Top" Margin="6,0,0,4"><Button x:Name="GInstall" DockPanel.Dock="Right" Content="{{drv_install}}" Style="{StaticResource Primary}"/><TextBlock Text="{{drv_new}}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center"/></DockPanel>
           <ListView x:Name="GUpd"><ListView.View><GridView>
@@ -594,6 +594,7 @@
             <DockPanel><Border DockPanel.Dock="Right" Background="{StaticResource Raised}" CornerRadius="7" Padding="3"><StackPanel Orientation="Horizontal"><RadioButton x:Name="PDark" GroupName="theme" Content="{{se_dark}}" Style="{StaticResource Seg}"/><RadioButton x:Name="PLight" GroupName="theme" Content="{{se_light}}" Style="{StaticResource Seg}"/><RadioButton x:Name="PSys" GroupName="theme" Content="{{se_system}}" Style="{StaticResource Seg}"/></StackPanel></Border><TextBlock Text="{{se_theme}}" VerticalAlignment="Center"/></DockPanel></StackPanel></Border>
           <Border Style="{StaticResource Card}" Padding="18,18,18,4" Margin="0,0,0,12"><StackPanel><TextBlock Text="{{se_behave}}" Style="{StaticResource H2}"/>
             <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PAuto" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_auto}}"/><TextBlock Text="{{se_auto_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
+            <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PAdmin" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_admin}}"/><TextBlock Text="{{se_admin_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
             <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PTray" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_tray}}"/><TextBlock Text="{{se_tray_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
             <DockPanel Margin="0,0,0,14"><ComboBox x:Name="PTemp" DockPanel.Dock="Right" Width="150" VerticalAlignment="Center" Margin="16,0,0,0"/><StackPanel><TextBlock Text="{{tt_title}}"/><TextBlock Text="{{tt_sub}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>
             <DockPanel Margin="0,0,0,14"><CheckBox x:Name="PUpd" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><StackPanel><TextBlock Text="{{se_upd}}"/><TextBlock Text="{{se_upd_s}}" Style="{StaticResource Dim}" FontSize="12.5"/></StackPanel></DockPanel>

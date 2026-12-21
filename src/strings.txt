@@ -1077,3 +1077,21 @@ cu_desktop|Windows masaüstü|Windows desktop
 cu_telemetry|Windows uyumluluk taraması|Windows compatibility check
 cu_defrag|Disk birleştirme|Drive optimization
 gr_culprit|Takılmaların çoğu: {0}|Most stutters: {0}
+drv_all|Tümünü tek tuşla kur|Install all in one click
+drv_tag|Eksik sürücü|Missing driver
+drv_gaps|{0} cihazın sürücüsü eksik.|{0} devices have no driver.
+drv_nowu|Windows Update'te sürücüsü olmayan cihazlar: {0}. Bunlar için üreticinin sitesine bak.|Devices with no driver on Windows Update: {0}. Check the maker's website for these.
+se_admin|Her zaman yönetici olarak aç|Always run as administrator
+se_admin_s|FPS, oyun raporu, sürücü kurma ve işlemci sıcaklığı için gerekli. Açılışta Windows onay ister; Windows ile başlarken sormaz.|Needed for FPS, game reports, installing drivers and the CPU temperature. Windows asks when you open Khub, but not when it starts with Windows.
+se_admin_now|Khub şimdi yönetici olarak yeniden açılsın mı?|Reopen Khub as administrator now?
+vr_fault|hata kodu {0} · bozuk bit {1} · konum {2}|error code {0} · bad bit {1} · at {2}
+dt_ufo|Birden çok kare hızı|Multiple frame rates
+dt_fr|Kare hızı|Frame rate
+dt_rr|Yenileme hızı|Refresh rate
+dt_ppf|Kare başı piksel|Pixels per frame
+dt_pps|Saniyede piksel|Pixels per second
+dt_st_ready|HAZIR|READY
+dt_st_wait|ÖLÇÜLÜYOR…|MEASURING…
+dt_st_skip|KARE ATLANDI|FRAMES SKIPPED
+dt_st_slow|KARE HIZI EKRANA YETİŞMİYOR|FRAME RATE BELOW REFRESH RATE
+dt_ufo_keys|↑ ↓ hız   1–5 UFO sayısı   Boşluk: arka plan   Esc: çık|↑ ↓ speed   1–5 number of UFOs   Space: background   Esc: leave

@@ -8,7 +8,7 @@ namespace Khub
 {
     public class DriverUpdate : Notify
     {
-        public string Id; public int Revision;
+        public string Id, Hw = ""; public int Revision; public bool Missing;
         public string Title { get; set; }
         public string Sub { get; set; }
         public string NewText { get; set; }
@@ -60,18 +60,30 @@ namespace Khub
             return all.Where(d => d.Provider != "" && d.Provider.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) < 0)
                 .GroupBy(d => d.Name + "|" + d.Version).Select(g => g.First()).OrderBy(d => d.Date == DateTime.MinValue).ThenBy(d => d.Date).ToList();
         }
-        public static List<DriverUpdate> Search(List<DriverItem> installed)
+        /// Devices Windows found but has no driver for (error 28 in Device Manager): name and hardware IDs
+        public static List<string[]> Missing()
+        {
+            List<string[]> r = new List<string[]>();
+            using (ManagementObjectSearcher q = new ManagementObjectSearcher("SELECT Name,DeviceID,HardwareID FROM Win32_PnPEntity WHERE ConfigManagerErrorCode = 28"))
+                foreach (ManagementObject o in q.Get()) { string[] ids = o["HardwareID"] as string[] ?? new string[0]; r.Add(new string[] { Convert.ToString(o["Name"] ?? o["DeviceID"]) }.Concat(ids).ToArray()); }
+            return r;
+        }
+        /// A catalog driver fits a device if its hardware ID is one of the device's IDs
+        internal static bool Fits(string hw, string[] device) { return hw != "" && device.Skip(1).Any(x => x.Equals(hw, StringComparison.OrdinalIgnoreCase)); }
+        public static List<DriverUpdate> Search(List<DriverItem> installed) { return Search(installed, new List<string[]>()); }
+        public static List<DriverUpdate> Search(List<DriverItem> installed, List<string[]> missing)
         {
             List<DriverUpdate> r = new List<DriverUpdate>(); dynamic list = Found(Session()); int n = list.Count;
             for (int i = 0; i < n; i++)
             {
                 dynamic u = list.Item(i); string hw = "", model = "", prov = ""; DateTime date = DateTime.MinValue; long size = 0;
                 try { hw = (string)u.DriverHardwareID; model = (string)u.DriverModel; prov = (string)u.DriverProvider; date = (DateTime)u.DriverVerDate; size = Convert.ToInt64(u.MaxDownloadSize); } catch (RuntimeBinderException) { }
-                DriverItem old = installed.FirstOrDefault(d => d.Hw.Equals(hw, StringComparison.OrdinalIgnoreCase));
+                DriverItem old = installed.FirstOrDefault(d => d.Hw.Equals(hw, StringComparison.OrdinalIgnoreCase)); bool gap = missing.Any(m => Fits(hw, m));
                 r.Add(new DriverUpdate
                 {
-                    Id = (string)u.Identity.UpdateID, Revision = (int)u.Identity.RevisionNumber, Title = model == "" ? (string)u.Title : model, Sub = prov + " · " + (string)u.Title,
-                    NewText = (date == DateTime.MinValue ? "" : date.ToString("dd.MM.yyyy")) + (size > 0 ? " · " + Util.Size(size) : ""), OldText = old == null ? "—" : old.DateText + " · " + old.Version
+                    Missing = gap, Hw = hw,
+                    Id = (string)u.Identity.UpdateID, Revision = (int)u.Identity.RevisionNumber, Title = model == "" ? (string)u.Title : model, Sub = (gap ? L.T("drv_tag") + " · " : "") + prov + " · " + (string)u.Title,
+                    NewText = (date == DateTime.MinValue ? "" : date.ToString("dd.MM.yyyy")) + (size > 0 ? " · " + Util.Size(size) : ""), OldText = gap ? L.T("drv_tag") : old == null ? "—" : old.DateText + " · " + old.Version
                 });
             }
             return r;

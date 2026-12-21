@@ -38,22 +38,54 @@ namespace Khub
     internal static class AutoStart
     {
         const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run", Approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-        static string Command { get { return "\"" + Assembly.GetExecutingAssembly().Location + "\" --tray"; } }
+        static string Exe { get { return Assembly.GetExecutingAssembly().Location; } }
+        static string Command { get { return "\"" + Exe + "\" --tray"; } }
+        const string TaskName = "Khub Start";
+        /// The "always as administrator" setting, on unless switched off
+        public static bool Elevated { get { return Settings.Int("always_admin", 1) == 1; } }
+        static int Schtasks(string a) { try { using (Process p = Process.Start(new ProcessStartInfo("schtasks.exe", a) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true })) { p.StandardOutput.ReadToEnd(); p.WaitForExit(15000); return p.ExitCode; } } catch (System.ComponentModel.Win32Exception) { return -1; } }
+        /// Starting as administrator with Windows has to go through Task Scheduler; the Run key would ask every time
+        public static bool TaskOn { get { return Schtasks("/query /tn \"" + TaskName + "\"") == 0; } }
+        internal static string TaskXml(string user, string exe)
+        {
+            Func<string, string> x = System.Security.SecurityElement.Escape;
+            return "<?xml version=\"1.0\" encoding=\"UTF-16\"?><Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\"><RegistrationInfo><Description>Khub</Description></RegistrationInfo><Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + x(user) + "</UserId><Delay>PT10S</Delay></LogonTrigger></Triggers>" +
+                "<Principals><Principal id=\"Author\"><UserId>" + x(user) + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>" +
+                "<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>7</Priority><StartWhenAvailable>false</StartWhenAvailable></Settings>" +
+                "<Actions Context=\"Author\"><Exec><Command>" + x(exe) + "</Command><Arguments>--tray</Arguments></Exec></Actions></Task>";
+        }
+        static bool MakeTask()
+        {
+            string f = Path.Combine(Path.GetTempPath(), "khub-start.xml"); try { File.WriteAllText(f, TaskXml(System.Security.Principal.WindowsIdentity.GetCurrent().Name, Exe), System.Text.Encoding.Unicode); return Schtasks("/create /tn \"" + TaskName + "\" /xml \"" + f + "\" /f") == 0; } catch (IOException) { return false; } finally { try { File.Delete(f); } catch (IOException) { } }
+        }
         public static bool On
         {
             get
             {
+                if (TaskOn) return true;
                 using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Run)) if (k == null || k.GetValue("Khub") == null) return false;
                 using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Approved)) { byte[] v = k == null ? null : k.GetValue("Khub") as byte[]; return v == null || v.Length == 0 || (v[0] & 1) == 0; } // switched off in Task Manager
             }
         }
         public static void Set(bool on)
         {
+            if (on && App.Admin && Elevated && MakeTask()) { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Run)) k.DeleteValue("Khub", false); return; }
+            if (App.Admin && TaskOn) Schtasks("/delete /tn \"" + TaskName + "\" /f");
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Run)) if (on) k.SetValue("Khub", Command); else k.DeleteValue("Khub", false);
             using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Approved, true)) if (k != null) k.DeleteValue("Khub", false);
         }
         /// The portable version may have been moved.
-        public static void Repair() { try { if (On) using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Run, true)) if (Convert.ToString(k.GetValue("Khub")) != Command) k.SetValue("Khub", Command); } catch { } }
+        public static void Repair()
+        {
+            try
+            {
+                bool run; using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Run)) run = k != null && k.GetValue("Khub") != null;
+                if (run && App.Admin && Elevated) { Set(true); return; } // moves to the task, so Windows does not ask at every start
+                if (run) { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Run, true)) if (Convert.ToString(k.GetValue("Khub")) != Command) k.SetValue("Khub", Command); }
+                else if (App.Admin && TaskOn) MakeTask(); // the portable copy may have moved
+            }
+            catch { }
+        }
     }
 
     /// What Khub changed on this PC, newest first. Startup changes can be undone.
@@ -128,6 +160,7 @@ namespace Khub
         {
             Btn("SetBtn").Click += delegate { Go(SettingsPage); };
             Switch("PAuto", AutoStart.On, v => { try { AutoStart.Set(v); } catch (Exception e) { Warn(e.Message); } });
+            Switch("PAdmin", AutoStart.Elevated, v => { Settings.Set("always_admin", v ? 1 : 0); Settings.Save(); try { if (AutoStart.On) AutoStart.Set(true); } catch (Exception) { } if (v && !App.Admin && Ask(L.T("se_admin_now"))) { Persist(); App.Restart(true); } });
             Switch("PTray", Opt("tray", false), v => { Settings.Set("tray", v ? 1 : 0); TrayState(); }); Switch("PUpd", Opt("autoupd", true), v => Settings.Set("autoupd", v ? 1 : 0)); Switch("PAlDisk", Opt("al_disk", true), v => Settings.Set("al_disk", v ? 1 : 0)); Switch("PAlHealth", Opt("al_health", true), v => Settings.Set("al_health", v ? 1 : 0)); Switch("PAlGpu", Opt("al_gpu", true), v => Settings.Set("al_gpu", v ? 1 : 0));
             string[] themes = { "dark", "light", "system" }; string[] ids = { "PDark", "PLight", "PSys" }; int cur = Math.Max(0, Array.IndexOf(themes, Settings.Get("theme", "dark")));
             for (int i = 0; i < 3; i++) { int n = i; RadioButton b = F<RadioButton>(ids[i]); b.IsChecked = i == cur; b.Checked += delegate { Settings.Set("theme", themes[n]); Persist(); App.Restart(false); }; }

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Windows;
 
 namespace Khub
 {
@@ -14,6 +15,10 @@ namespace Khub
         static void Five()
         {
             QrTests(); PhoneTests(); CulpritTests();
+            bool drawn = true; foreach (Size z in new Size[] { new Size(1, 1), new Size(400, 300), new Size(200, 900), new Size(2560, 1440) }) try { DisplayCanvas u = new DisplayCanvas { Mode = DisplayMode.Motion, Hz = 180, ScreenHz = 180, Frame = 300 }; u.Measure(z); u.Arrange(new Rect(z)); System.Windows.Media.Imaging.RenderTargetBitmap rb = new System.Windows.Media.Imaging.RenderTargetBitmap((int)z.Width, (int)z.Height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32); rb.Render(u); } catch (Exception e) { drawn = false; Note(z + ": " + e.Message); }
+            Ok(drawn, "UFO test draws at every window size"); DisplayCanvas q = new DisplayCanvas { Hz = 180, Pps = 960 }; Ok(q.PerFrame == 5 && DisplayCanvas.Ufo().PixelWidth == 24, "UFO test: whole pixels per frame, sprite rows all the same width");
+            VramFault vf = VramTest.Describe(3u * 16777216u + 100u, 0xD0u << 8, 2u); Ok(vf.Code == "0xD0" && vf.Offset == 3L * (256L << 20) + 1600 && vf.Text.Contains("12, 14, 15"), "vram: fault code from the bad bits: " + vf.Text);
+            Ok(AutoStart.TaskXml("PC\\user", @"C:\A & B\Khub.exe").Contains("<Command>C:\\A &amp; B\\Khub.exe</Command>") && AutoStart.TaskXml("u", "x").Contains("<DisallowStartIfOnBatteries>false") && AutoStart.TaskXml("u", "x").Contains("<ExecutionTimeLimit>PT0S") && AutoStart.TaskXml("u", "x").Contains("HighestAvailable"), "start task: runs on battery, never stopped, as administrator");
             D3D.AllowSoftware = true; GpuBench gb = new GpuBench { Light = true }; gb.Run(new System.Drawing.Rectangle(-4000, -4000, 320, 180), 2, false, null); Ok(gb.Error == null && gb.Fps > 0 && !gb.Cancelled, "benchmark: a finished GPU run is not taken as cancelled (" + gb.Fps.ToString("0") + " FPS " + gb.Error + ")"); Note("benchmark frames unlimited by the screen (tearing): " + gb.Tearing);
             CardData c = new CardData(); Ok(c.Level == 0 && c.Tier == -1, "card: no level without scores");
             c.CpuScore = 4700; c.GpuScore = 11200; int high = c.Level; c.CpuScore = 1200; c.GpuScore = 600; int office = c.Level; c.CpuScore = 9000; c.GpuScore = 35000; int top = c.Level;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.1.0
+
+### New
+- **Install all drivers in one click:** Khub searches Windows Update, marks devices that have no driver at all, and installs everything after one question. Devices with no driver on Windows Update are named, so you can get those from the maker
+- **Always run as administrator:** on by default and can be switched off in Settings. When Khub starts with Windows it uses a start task, so Windows does not ask every time
+- **Video memory faults with a code:** the VRAM test now shows an error code for the bad bits, such as 0xD0, which bits they are and where in video memory the fault was found
+- **New UFO test:** three rows at full, half and quarter frame rate over a starry sky, with frame rate, refresh rate, pixels per frame and per second, and a READY bar that turns red when frames are skipped
+
 ## 5.0.2
 
 ### Fixed

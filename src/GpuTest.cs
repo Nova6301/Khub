@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -100,6 +101,9 @@ o[n]=asuint(v.x)^asuint(v.y)^asuint(v.z)^asuint(v.w)^h.x^h.y; }";
     }
 
     /// Writes patterns over free video memory and verifies them on the GPU.
+    /// One bad spot in video memory
+    public class VramFault { public long Offset; public uint Bits, Lanes; public string Code = "", Text = ""; }
+
     internal class VramTest : StressTest
     {
         public double Share = 0.8; public long MaxBytes = long.MaxValue; const uint Block = 256u << 20;
@@ -110,7 +114,7 @@ uint4 pat(uint i){ uint x=(i*2654435761u)^seed; x^=x>>15; x*=2246822519u; x^=x>>
             using (D3D g = new D3D())
             {
                 double used = 0; foreach (string x in Names()) used = Math.Max(used, Used(x)); long want = Math.Min(MaxBytes, (long)((g.Vram - used) * Share)); int n = (int)(want / Block); if (n < 1) throw new OutOfMemoryException();
-                IntPtr wr = g.Shader(Head + "uint4 v=pat(i); if(i==bad) v.x^=1u; m[i]=v; }"), ck = g.Shader(Head + "if(any(m[i]!=pat(i))) InterlockedAdd(e[0],1u); }"), cb = g.Constants(), err = g.Storage(16, 4), errV = g.View(err), back = g.Readback(16); List<IntPtr> v = new List<IntPtr>();
+                IntPtr wr = g.Shader(Head + "uint4 v=pat(i); if(i==bad) v.x^=1u; m[i]=v; }"), ck = g.Shader(Head + "uint4 d=m[i]^pat(i); if(any(d!=0)){ InterlockedAdd(e[0],1u); InterlockedMax(e[1],p1*16777216u+i); InterlockedOr(e[2],d.x|d.y|d.z|d.w); InterlockedOr(e[3],(d.x!=0?1u:0u)|(d.y!=0?2u:0u)|(d.z!=0?4u:0u)|(d.w!=0?8u:0u)); } }"), cb = g.Constants(), err = g.Storage(16, 4), errV = g.View(err), back = g.Readback(16); List<IntPtr> v = new List<IntPtr>();
                 for (int i = 0; i < n; i++) try { v.Add(g.View(g.Storage(Block, 16))); } catch (Exception) { if (i == 0) throw; break; }
                 int[] e = new int[4]; long last = 0, done = 0; Stopwatch t = Stopwatch.StartNew();
                 for (uint pass = 1; !Stopping; pass++)
@@ -118,12 +122,20 @@ uint4 pat(uint i){ uint x=(i*2654435761u)^seed; x^=x>>15; x*=2246822519u; x^=x>>
                     uint seed = pass * 0x6C8E9CF5u;
                     for (int s = 0; s < 2; s++) for (int i = 0; i < v.Count && !Stopping; i++)
                     {
-                        g.Run(s == 0 ? wr : ck, cb, new uint[] { seed + (uint)i, Inject && i == 0 ? 4321u : 0xFFFFFFFF, 0, 0 }, new IntPtr[] { v[i], errV }, 256, 256); g.Copy(back, err); g.Read(back, e);
-                        long c = (uint)e[0]; if (c > last) { Error(c - last, null); last = c; } done += Block; Progress = 50.0 * s + 50.0 * (i + 1) / v.Count;
+                        g.Run(s == 0 ? wr : ck, cb, new uint[] { seed + (uint)i, Inject && i == 0 ? 4321u : 0xFFFFFFFF, (uint)i, 0 }, new IntPtr[] { v[i], errV }, 256, 256); g.Copy(back, err); g.Read(back, e);
+                        long c = (uint)e[0]; if (c > last) { Bad = Describe((uint)e[1], (uint)e[2], (uint)e[3]); Error(c - last, Bad.Text); last = c; } done += Block; Progress = 50.0 * s + 50.0 * (i + 1) / v.Count;
                         Info = string.Format(L.T("st_vram_info"), Util.Size((long)v.Count * Block), Util.Size((long)(done / t.Elapsed.TotalSeconds)), pass - 1);
                     }
                 }
             }
+        }
+        public VramFault Bad;
+        /// Where the newest bad value sits and which bits were wrong, as a hex code like 0xD0
+        internal static VramFault Describe(uint at, uint bits, uint lanes)
+        {
+            VramFault f = new VramFault { Offset = (long)(at >> 24) * Block + (long)(at & 0xFFFFFF) * 16, Bits = bits, Lanes = lanes };
+            List<int> b = Enumerable.Range(0, 32).Where(k => (bits >> k & 1) != 0).ToList(); int bytePart = b.Count == 0 ? 0 : b[0] / 8;
+            f.Code = "0x" + (bits >> (bytePart * 8) & 0xFF).ToString("X2"); f.Text = string.Format(L.T("vr_fault"), f.Code, string.Join(", ", b.Take(8)) + (b.Count > 8 ? "…" : ""), Util.Size(f.Offset)); return f;
         }
         static string[] Names() { try { return new PerformanceCounterCategory("GPU Adapter Memory").GetInstanceNames(); } catch { return new string[0]; } }
         static double Used(string i) { try { using (PerformanceCounter c = new PerformanceCounter("GPU Adapter Memory", "Dedicated Usage", i, true)) return c.NextValue(); } catch { return 1.5e9; } }

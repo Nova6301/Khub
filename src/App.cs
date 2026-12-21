@@ -13,8 +13,8 @@ using System.Windows;
 [assembly: AssemblyTitle("Khub")]
 [assembly: AssemblyProduct("Khub")]
 [assembly: AssemblyDescription("PC cleanup, system info, sound, macro and auto clicker")]
-[assembly: AssemblyVersion("5.0.2.0")]
-[assembly: AssemblyFileVersion("5.0.2.0")]
+[assembly: AssemblyVersion("5.1.0.0")]
+[assembly: AssemblyFileVersion("5.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
 [assembly: ThemeInfo(ResourceDictionaryLocation.None, ResourceDictionaryLocation.None)]
@@ -107,7 +107,11 @@ namespace Khub
             LoadSettings(); CrashLog.Hook();
             if (args.Contains("--install-temp")) { try { CpuTemp.Install(); return 0; } catch (Exception e) { CrashLog.Write(e, "temp"); return 1; } } // started by the installer
             if (args.Contains("--autoclean")) { AutoClean.Run(AutoClean.Groups(Settings.Int("autoclean_bin", 0) == 1)); return 0; }
-            if (!Acquire(args.Contains("--restart") ? 6000 : 0)) { ShowOther(); return 0; }
+            // Always as administrator, if chosen: asks Windows once; when declined Khub opens normally
+            if (!Admin && AutoStart.Elevated && !args.Contains("--asked"))
+                try { Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, string.Join(" ", args.Concat(new string[] { "--asked" }).Select(a => a.Contains(" ") ? "\"" + a + "\"" : a))) { UseShellExecute = true, Verb = "runas" }); return 0; }
+                catch (System.ComponentModel.Win32Exception) { }
+            if (!Acquire(args.Contains("--restart") || args.Contains("--asked") ? 6000 : 0)) { ShowOther(); return 0; }
             Application app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; MainWindow main = null;
             app.DispatcherUnhandledException += (s, e) =>
             {
@@ -115,8 +119,8 @@ namespace Khub
                 try { Dialog.Show(main.Window, m, false); } catch { MessageBox.Show(m, "Khub", MessageBoxButton.OK, MessageBoxImage.Error); }
             };
             app.SessionEnding += delegate { MainWindow.Exiting = true; };
-            main = new MainWindow(args.Contains("--restart") ? Settings.Get("page", "11") : "11"); main.Window.Closed += delegate { app.Shutdown(); }; AutoStart.Repair(); ListenForShow(main);
-            if (args.Contains("--tray")) main.StartHidden(); else main.Window.Show(); if (Admin && args.Contains("--cputemp")) main.SetupTemp(true);
+            main = new MainWindow(args.Contains("--restart") ? Settings.Get("page", "11") : "11"); main.Window.Closed += delegate { app.Shutdown(); }; System.Threading.Tasks.Task.Run(() => AutoStart.Repair()); ListenForShow(main);
+            if (args.Contains("--tray")) main.StartHidden(); else main.Window.Show(); if (Admin && args.Contains("--cputemp")) main.SetupTemp(true); if (Admin && args.Contains("--drivers")) main.InstallAllDrivers();
             app.Run(); return 0;
         }
 

@@ -182,29 +182,38 @@ namespace Khub
         }
 
         // ================= Drivers =================
-        List<DriverItem> drivers; List<DriverUpdate> updates; bool drvBusy;
+        List<DriverItem> drivers; List<DriverUpdate> updates; List<string[]> missing = new List<string[]>(); bool drvBusy;
 
         void InitDrivers()
         {
             Btn("GScan").Click += delegate { LoadDrivers(); };
-            Btn("GInstall").Click += delegate { InstallDrivers(); };
+            Btn("GInstall").Click += delegate { InstallDrivers(); }; Btn("GAll").Click += delegate { InstallAllDrivers(); };
             Btn("GSite").Click += delegate { DriverItem d = F<ListView>("GList").SelectedItem as DriverItem; if (d != null) System.Diagnostics.Process.Start(Drivers.VendorPage(d)); };
             F<ListView>("GList").SelectionChanged += delegate { Btn("GSite").IsEnabled = F<ListView>("GList").SelectedItem != null; };
             Btn("GSite").IsEnabled = false; Btn("GInstall").IsEnabled = false; Fill("GList", 0); Fill("GUpd", 1); Sortable("GList");
         }
-        async void LoadDrivers()
+        async void LoadDrivers() { await LoadDriversNow(); }
+        async Task LoadDriversNow()
         {
-            if (drvBusy) return; drvBusy = true; Btn("GScan").IsEnabled = false; Btn("GInstall").IsEnabled = false; Txt("GInfo").Text = L.T("drv_read");
+            if (drvBusy) return; drvBusy = true; Btn("GScan").IsEnabled = Btn("GAll").IsEnabled = false; Btn("GInstall").IsEnabled = false; Txt("GInfo").Text = L.T("drv_read");
             try
             {
-                drivers = await Task.Run(() => Drivers.Installed()); F<ListView>("GList").ItemsSource = Drivers.Vendor(drivers);
-                Txt("GInfo").Text = L.T("drv_search"); updates = await Task.Run(() => Drivers.Search(drivers));
+                drivers = await Task.Run(() => Drivers.Installed()); missing = await Task.Run(() => { try { return Drivers.Missing(); } catch (Exception) { return new List<string[]>(); } }); F<ListView>("GList").ItemsSource = Drivers.Vendor(drivers);
+                Txt("GInfo").Text = L.T("drv_search"); updates = await Task.Run(() => Drivers.Search(drivers, missing)); updates = updates.OrderByDescending(u => u.Missing).ToList();
                 foreach (DriverUpdate u in updates) u.Changed = DriverButtons;
                 F<ListView>("GUpd").ItemsSource = updates; F<FrameworkElement>("GUpdCard").Visibility = updates.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-                Txt("GInfo").Text = updates.Count == 0 ? L.T("drv_none") : Fmt("drv_found", updates.Count);
+                Txt("GInfo").Text = (updates.Count == 0 ? L.T("drv_none") : Fmt("drv_found", updates.Count)) + (missing.Count > 0 ? " " + Fmt("drv_gaps", missing.Count) : "");
+                List<string> left = missing.Where(m => !updates.Any(u => Drivers.Fits(u.Hw, m))).Select(m => m[0]).Distinct().ToList(); Txt("GNoWu").Text = left.Count == 0 ? "" : Fmt("drv_nowu", string.Join(", ", left.Take(4)) + (left.Count > 4 ? " +" + (left.Count - 4) : "")); Show_("GNoWu", left.Count > 0);
             }
             catch (Exception e) { Txt("GInfo").Text = Fmt("drv_err", e.Message); }
-            drvBusy = false; Btn("GScan").IsEnabled = true; DriverButtons();
+            drvBusy = false; Btn("GScan").IsEnabled = Btn("GAll").IsEnabled = true; DriverButtons();
+        }
+        /// One click: looks for everything, picks all of it, asks once and installs
+        internal async void InstallAllDrivers()
+        {
+            if (drvBusy) return; if (!App.Admin) { if (Ask(L.T("drv_admin"))) { Persist(); App.Restart(true, "--drivers"); } return; }
+            Go(9); await LoadDriversNow(); if (updates == null) return; if (updates.Count == 0) { Warn(L.T("drv_none") + (missing.Count > 0 ? "\n\n" + Txt("GNoWu").Text : "")); return; }
+            foreach (DriverUpdate u in updates) u.On = true; InstallDrivers();
         }
         void DriverButtons() { Btn("GInstall").IsEnabled = !drvBusy && updates != null && updates.Any(u => u.On); }
         async void InstallDrivers()
@@ -212,7 +221,7 @@ namespace Khub
             List<DriverUpdate> pick = updates.Where(u => u.On).ToList(); if (pick.Count == 0) return;
             if (!App.Admin) { if (Ask(L.T("drv_admin"))) { Persist(); App.Restart(true); } return; }
             if (!Ask(Fmt("drv_ask", string.Join("\n", pick.Select(u => u.Title))))) return;
-            drvBusy = true; Btn("GScan").IsEnabled = Btn("GInstall").IsEnabled = false; string msg;
+            drvBusy = true; Btn("GScan").IsEnabled = Btn("GInstall").IsEnabled = Btn("GAll").IsEnabled = false; string msg;
             try
             {
                 InstallResult r = await Task.Run(() => Drivers.Install(pick, s => Window.Dispatcher.BeginInvoke((Action)(() => Txt("GInfo").Text = s))));
