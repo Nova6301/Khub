@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.2
+
+### Fixed
+- **Benchmark:** the graphics card test was held at the refresh rate of the screen, for example 180 FPS on a 180 Hz screen. It now runs without that limit, so the score shows what the card can do. Scores are higher than before and not comparable with older results
+
 ## 5.0.1
 
 ### Fixed

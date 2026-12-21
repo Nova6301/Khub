@@ -38,6 +38,7 @@ namespace Khub
                 else if (mode == "multi") MultiTest();
                 else if (mode == "load") LoadTests(tmp);
                 else if (mode == "phone") { PhoneServer p = new PhoneServer(args[1]) { Data = () => "{\"game\":\"Sample Game\",\"time\":\"21:45\",\"admin\":true,\"fps\":" + (138 + DateTime.Now.Second % 9) + ",\"low\":104,\"gpu\":97,\"gpuT\":66,\"gpuMhz\":2496,\"gpuW\":214,\"cpu\":41,\"cpuT\":63,\"cpuMhz\":4850,\"cpuW\":78,\"vram\":70,\"ram\":54,\"why\":\"" + L.T("gl_gpu") + "\"}" }; Ok(p.Start(true) == null, "phone page for the browser"); Thread.Sleep(int.Parse(args[2]) * 1000); p.Stop(); }
+                else if (mode == "gpuspeed") { GpuBench g = new GpuBench(); g.Run((args[1] == "full" ? System.Windows.Forms.Screen.PrimaryScreen.Bounds : new System.Drawing.Rectangle(int.Parse(args[1]), int.Parse(args[2]), 640, 360)), double.Parse(args[3]), false, null); Note("heavy scene, tearing " + g.Tearing + ": " + g.Fps.ToString("0.0") + " FPS, 1% low " + g.Low.ToString("0.0") + ", screen " + GameWatch.Refresh() + " Hz, " + g.Gpu + " " + g.Error); Ok(g.Fps > 0 && Math.Abs(g.Fps - GameWatch.Refresh()) > GameWatch.Refresh() * 0.03, "GPU benchmark is not held at the screen refresh rate"); }
                 else if (mode == "fps") FpsTest();
                 else if (mode == "net") NetTests();
                 else if (mode == "temp") TempTest();

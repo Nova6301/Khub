@@ -46,7 +46,7 @@ namespace Khub
     /// Renders a fixed 1920 x 1080 scene without a frame limit and records every frame time.
     internal class GpuBench
     {
-        public double Fps, Low; public string Gpu, Error; public bool Cancelled; public int Frames; public bool Light; public string Snapshot; // tests: Light draws a plain picture at about 60 FPS, Snapshot: saves one frame as PNG
+        public double Fps, Low; public string Gpu, Error; public bool Cancelled, Tearing; public int Frames; public bool Light; public string Snapshot; // tests: Light draws a plain picture at about 60 FPS, Snapshot: saves one frame as PNG
         const string Hlsl = @"cbuffer C:register(b0){float t;float3 pad;}
 float4 vs(uint i:SV_VertexID):SV_Position{ return float4(i==2?3:-1,i==1?3:-1,0,1); }
 float2x2 rot(float a){ float s=sin(a),c=cos(a); return float2x2(c,-s,s,c); }
@@ -80,13 +80,13 @@ float4 ps(float4 f:SV_Position):SV_Target{ float2 u=(f.xy-float2(960,540))/540; 
                 {
                     // DXGI_SWAP_CHAIN_DESC: 1920x1080, RGBA8, three buffers, flip model, stretched to the window
                     byte[] d = new byte[72]; Action<int, int> w = (at, v) => BitConverter.GetBytes(v).CopyTo(d, at); w(0, 1920); w(4, 1080); w(16, 28); w(28, 1); w(36, 0x20); w(40, 3); BitConverter.GetBytes(f.Handle.ToInt64()).CopyTo(d, 48); w(56, 1); w(60, 4);
-                    IntPtr sc, tex, rtv, vs, ps; D3D.Check(D3D.F<DSwap>(g.Factory, 10)(g.Factory, g.Device, d, out sc)); own.Add(sc); Guid iid = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c"); D3D.Check(D3D.F<DGet>(sc, 9)(sc, 0, ref iid, out tex)); own.Add(tex); D3D.Check(D3D.F<DView>(g.Device, 9)(g.Device, tex, IntPtr.Zero, out rtv)); own.Add(rtv);
+                    IntPtr sc, tex, rtv, vs, ps; w(64, 0x800); bool tear = D3D.F<DSwap>(g.Factory, 10)(g.Factory, g.Device, d, out sc) >= 0; /* allow tearing: full screen, Windows would otherwise hold every frame to the refresh rate of the screen */ if (!tear) { w(64, 0); D3D.Check(D3D.F<DSwap>(g.Factory, 10)(g.Factory, g.Device, d, out sc)); } Tearing = tear; own.Add(sc); Guid iid = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c"); D3D.Check(D3D.F<DGet>(sc, 9)(sc, 0, ref iid, out tex)); own.Add(tex); D3D.Check(D3D.F<DView>(g.Device, 9)(g.Device, tex, IntPtr.Zero, out rtv)); own.Add(rtv);
                     IntPtr c, p, n; g.Compile(Hlsl, "vs", "vs_5_0", out c, out p, out n); int hr = D3D.F<DShader>(g.Device, 12)(g.Device, p, n, IntPtr.Zero, out vs); Marshal.Release(c); D3D.Check(hr); own.Add(vs); g.Compile(Light ? "float4 ps(float4 f:SV_Position):SV_Target{ return float4(f.xy/2000,0.5,1); }" : Hlsl, "ps", "ps_5_0", out c, out p, out n); hr = D3D.F<DShader>(g.Device, 15)(g.Device, p, n, IntPtr.Zero, out ps); Marshal.Release(c); D3D.Check(hr); own.Add(ps);
                     IntPtr cb = g.Constants(), x = g.Context; DPresent present = D3D.F<DPresent>(sc, 8); DDraw draw = D3D.F<DDraw>(x, 13); DTarget target = D3D.F<DTarget>(x, 33); D3D.F<DSet>(x, 11)(x, vs, IntPtr.Zero, 0); D3D.F<DSet>(x, 9)(x, ps, IntPtr.Zero, 0); D3D.F<DCb>(x, 16)(x, 0, 1, new IntPtr[] { cb }); D3D.F<DTopo>(x, 24)(x, 4); D3D.F<DView2>(x, 44)(x, 1, new float[] { 0, 0, 1920, 1080, 0, 1 }); IntPtr[] rt = { rtv };
                     List<double> times = new List<double>(); double warm = Math.Min(2, seconds / 4); Stopwatch sw = Stopwatch.StartNew(); double last = 0, pump = 0, start = -1;
                     while (!Cancelled && sw.Elapsed.TotalSeconds < seconds + warm)
                     {
-                        double now = sw.Elapsed.TotalSeconds; float t = (float)Math.Max(0, now - warm); g.Update(cb, new uint[] { BitConverter.ToUInt32(BitConverter.GetBytes(t), 0), 0, 0, 0 }); target(x, 1, rt, IntPtr.Zero); draw(x, 3, 0); if (Snapshot != null && now > warm + 0.5) { Save(g, tex, own); Snapshot = null; } hr = present(sc, 0, 0); if (hr < 0) D3D.Check(hr); if (Light) Thread.Sleep(15);
+                        double now = sw.Elapsed.TotalSeconds; float t = (float)Math.Max(0, now - warm); g.Update(cb, new uint[] { BitConverter.ToUInt32(BitConverter.GetBytes(t), 0), 0, 0, 0 }); target(x, 1, rt, IntPtr.Zero); draw(x, 3, 0); if (Snapshot != null && now > warm + 0.5) { Save(g, tex, own); Snapshot = null; } hr = present(sc, 0, tear ? 0x200u : 0); if (hr < 0) D3D.Check(hr); if (Light) Thread.Sleep(15);
                         double end = sw.Elapsed.TotalSeconds; if (end > warm) { if (start < 0) start = end; else times.Add(end - last); } last = end;
                         if (end - pump > 0.05) { pump = end; System.Windows.Forms.Application.DoEvents(); if (progress != null) progress(Math.Min(100, 100 * end / (seconds + warm))); }
                     }
