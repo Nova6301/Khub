@@ -7,7 +7,7 @@
 **One small app to clean, speed up and control your Windows PC.**
 Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Macro
 
-**[Website](https://klydo-dev.vercel.app/en/khub)** · **[Türkçe site](https://klydo-dev.vercel.app/khub)**
+**[Website](https://kovuki.vercel.app/en/khub)** · **[Türkçe site](https://kovuki.vercel.app/khub)**
 
 <p>
   <a href="https://github.com/Nova6301/Khub/releases/latest/download/Khub-Setup.exe"><img src="https://img.shields.io/badge/Download-Khub%20for%20Windows-0B6FB8?style=for-the-badge&logo=github&logoColor=white" alt="Download Khub for Windows"/></a>

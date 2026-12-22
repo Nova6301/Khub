@@ -7,22 +7,22 @@
   "redirects": [
     {
       "source": "/en",
-      "destination": "https://klydo-dev.vercel.app/en/khub",
+      "destination": "https://kovuki.vercel.app/en/khub",
       "permanent": true
     },
     {
       "source": "/en/(.*)",
-      "destination": "https://klydo-dev.vercel.app/en/khub",
+      "destination": "https://kovuki.vercel.app/en/khub",
       "permanent": true
     },
     {
       "source": "/",
-      "destination": "https://klydo-dev.vercel.app/khub",
+      "destination": "https://kovuki.vercel.app/khub",
       "permanent": true
     },
     {
       "source": "/(.*)",
-      "destination": "https://klydo-dev.vercel.app/khub",
+      "destination": "https://kovuki.vercel.app/khub",
       "permanent": true
     }
   ]
