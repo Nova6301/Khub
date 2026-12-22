@@ -102,7 +102,9 @@ namespace Khub
         public static IAudioEndpointVolume Volume(string id) { object o; Open(id).Activate(typeof(IAudioEndpointVolume).GUID, 23, IntPtr.Zero, out o); return (IAudioEndpointVolume)o; }
 
         /// Opens a stream in the device's own format. Letting Windows convert to stereo attenuates 7.1 devices, so channels are mapped here.
-        public static IAudioClient Client(string id, bool loopback, out int ch, out int rate)
+        public static IAudioClient Client(string id, bool loopback, out int ch, out int rate) { return Client(id, loopback, IntPtr.Zero, out ch, out rate); }
+        /// signal: event that Windows sets each time the device wants more sound
+        public static IAudioClient Client(string id, bool loopback, IntPtr signal, out int ch, out int rate)
         {
             object o; Open(id).Activate(typeof(IAudioClient).GUID, 23, IntPtr.Zero, out o); IAudioClient c = (IAudioClient)o;
             IntPtr f; c.GetMixFormat(out f);
@@ -110,7 +112,7 @@ namespace Khub
             {
                 int tag = Marshal.ReadInt16(f, 0) & 0xFFFF; ch = Marshal.ReadInt16(f, 2); rate = Marshal.ReadInt32(f, 4);
                 if (Marshal.ReadInt16(f, 14) != 32 || tag == 0xFFFE && Marshal.ReadInt16(f, 24) != 3 || tag != 0xFFFE && tag != 3) throw new NotSupportedException("format " + tag);
-                c.Initialize(0, loopback ? 0x20000u : 0u, 1000000, 0, f, IntPtr.Zero);
+                c.Initialize(0, (loopback ? 0x20000u : 0u) | (signal != IntPtr.Zero ? 0x40000u : 0u), 1000000, 0, f, IntPtr.Zero); if (signal != IntPtr.Zero) c.SetEventHandle(signal);
             }
             finally { Marshal.FreeCoTaskMem(f); }
             return c;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.1.1
+
+### Fixed
+- **Sound on several outputs:** it no longer stutters while the PC is busy, starts closer to the original and the delay no longer grows over time
+
 ## 6.1.0
 
 ### New

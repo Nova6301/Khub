@@ -151,6 +151,14 @@ namespace Khub
             double t1 = o1.FindIndex(v => Math.Abs(v) > 0.05) * 1000.0 / R, t2 = o2.FindIndex(v => Math.Abs(v) > 0.05) * 1000.0 / 44100; Ok(Math.Abs(t2 - t1 - 100) < 12, "multi sound: 100 ms delay -> " + (t2 - t1).ToString("0") + " ms");
             int gaps = 0; for (int i = R * 3 / 2; i + 48 < o1.Count; i += 48) if (o1.Skip(i).Take(48).All(v => Math.Abs(v) < 0.02)) gaps++; Ok(gaps == 0, "multi sound: no gaps with clock drift");
             SinkCore s3 = new SinkCore(2, R, 2, R); float[] loud = new float[R * 2]; for (int i = 0; i < loud.Length; i++) loud[i] = (float)(0.9 * Math.Sin(i / 2 * 0.1)); s3.Process(loud, R, 0, 1, 5, 0); float[] c = s3.Process(loud, R, 4000, 900, 5, 0); Ok(c.Max(v => Math.Abs(v)) <= 0.971 && c.Max(v => Math.Abs(v)) > 0.5 && s3.Limited, "multi sound: no clipping at 500%");
+            // The capture stands still for 60 ms, then everything arrives at once: one drop, and the delay must not stay longer afterwards
+            SinkCore s4 = new SinkCore(2, R, 2, R); long w4 = 0; List<float> o4 = new List<float>(); int owed = 0, on4 = R * 42 / 10;
+            for (int step = 0; step < 500; step++)
+            {
+                owed += 480; if (step < 100 || step >= 106) { for (; owed > 0; owed--, w4++) { int k = (int)(w4 % R) * 2; ring[k] = ring[k + 1] = w4 > R * 4 && w4 < on4 ? 0 : (float)(0.1 * Math.Sin(2 * Math.PI * 500 * w4 / R)); } }
+                float[] q = s4.Process(ring, R, w4, 480, 1, 0); for (int i = 0; i < 480; i++) o4.Add(q[i * 2]);
+            }
+            double lag4 = (o4.FindIndex(on4, v => Math.Abs(v) > 0.05) - on4) * 1000.0 / R; Ok(s4.Drops == 1 && lag4 > 0 && lag4 < 30, "multi sound: one drop after a stall, delay back to " + lag4.ToString("0") + " ms");
             float[] m = new float[2]; Audio.Map(new float[] { 0.1f, 0.2f, 0, 0, 0, 0, 0, 0 }, 0, 8, m, 0, 2); Ok(m[0] == 0.1f && m[1] == 0.2f, "channel mapping: 7.1 -> stereo");
         }
         /// Real devices, inaudible: leaves the default output alone and mutes the tested outputs meanwhile.
