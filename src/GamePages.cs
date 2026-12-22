@@ -20,13 +20,13 @@ namespace Khub
         {
             foreach (string[] keys in new string[][] { OverlayStyle.Values, OverlayStyle.Graphs }) foreach (string k in keys) { string n = "ov_" + k; CheckBox c = new CheckBox { Content = L.T("og_" + k), IsChecked = Opt(n, true), Margin = new Thickness(0, 0, 0, 10), Tag = k }; c.Click += delegate { Settings.Set(n, c.IsChecked == true ? 1 : 0); OverlayChanged(); }; F<Panel>(keys == OverlayStyle.Graphs ? "OGraphs" : "OItems").Children.Add(c); }
             Action<string, string, string, int, int> combo = (box, key, words, count, def) => { ComboBox c = Cmb(box); for (int i = 0; i < count; i++) c.Items.Add(L.T(words + i)); c.SelectedIndex = Math.Max(0, Math.Min(count - 1, Settings.Int(key, def))); c.SelectionChanged += delegate { Settings.Set(key, c.SelectedIndex); OverlayChanged(); }; };
-            combo("OMode", "ov_mode", "om_", 2, 0); combo("OCorner", "ov_corner", "oc_", 4, 0); combo("ORate", "ov_rate", "or_", 3, 1);
+            combo("OMode", "ov_mode", "om_", 2, 0); combo("OCorner", "ov_corner", "oc_", 4, 0); combo("OWhere", "ov_where", "op_", 3, 0); combo("ORate", "ov_rate", "or_", 3, 1);
             Slider sz = F<Slider>("OSize"), back = F<Slider>("OBack"); sz.Value = Settings.Int("ov_size", 15); sz.ValueChanged += delegate { Settings.Set("ov_size", (int)sz.Value); OverlayChanged(); }; back.Value = Settings.Int("ov_back", 80); back.ValueChanged += delegate { Settings.Set("ov_back", (int)back.Value); OverlayChanged(); };
             Btn("OToggle").Click += delegate { ToggleOverlay(); }; Btn("OAdmin").Click += delegate { Persist(); App.Restart(true); }; Show_("OAdminCard", !App.Admin); OverlayChanged(); OverlayState();
             Btn("BStart").Click += delegate { if (benching) { benchStop.Set(); if (gpuBench != null) gpuBench.Cancelled = true; } else RunBench(); }; ShowBench();
         }
         void OverlayState() { Btn("OToggle").Content = L.T(overlay != null ? "og_hide" : "og_show"); Txt("OState").Text = overlay == null ? L.T("a_idle") : L.T(fps.Running ? "og_on" : "og_nofps") + (fps.Error != 0 && App.Admin ? " (" + fps.Error + ")" : ""); }
-        OverlayStyle ReadStyle() { return new OverlayStyle { Detailed = Cmb("OMode").SelectedIndex == 0, Corner = Cmb("OCorner").SelectedIndex, Rate = OverRates[Cmb("ORate").SelectedIndex], Scale = F<Slider>("OSize").Value / 15, Back = (int)F<Slider>("OBack").Value, On = new HashSet<string>(OverlayStyle.Values.Concat(OverlayStyle.Graphs).Where(k => Opt("ov_" + k, true))) }; }
+        OverlayStyle ReadStyle() { return new OverlayStyle { Detailed = Cmb("OMode").SelectedIndex == 0, Corner = Cmb("OCorner").SelectedIndex, Where = Cmb("OWhere").SelectedIndex, Rate = OverRates[Cmb("ORate").SelectedIndex], Scale = F<Slider>("OSize").Value / 15, Back = (int)F<Slider>("OBack").Value, On = new HashSet<string>(OverlayStyle.Values.Concat(OverlayStyle.Graphs).Where(k => Opt("ov_" + k, true))) }; }
         void OverlayChanged()
         {
             OverlayStyle s = ReadStyle(); if (overlay != null) overlay.Style = s;

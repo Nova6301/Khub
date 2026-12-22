@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.2.0
+
+### New
+- **Overlay in full screen:** when a game takes the screen for itself, the FPS overlay also opens on your other screen. You can also keep it on the other screen all the time
+
 ## 6.1.1
 
 ### Fixed

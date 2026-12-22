@@ -125,7 +125,7 @@ The F-key hotkeys can be changed in the app.
 
 - Files removed on the Cleanup page are deleted permanently. Space usage and Large files use the recycle bin.
 - Some cleanup groups, SMART data of SATA disks and driver installation need administrator rights. The button is at the bottom left.
-- The overlay needs administrator rights to read FPS and works in windowed and borderless games. It may not be visible in exclusive full screen.
+- The overlay needs administrator rights to read FPS and works in windowed and borderless games. In exclusive full screen it also opens on a second screen; with a single screen, use borderless mode.
 - Stress tests heat up the PC and can crash an unstable or overclocked one. Save your work first. The load is somewhat lighter than tools that use AVX.
 - CPU temperature is optional and off until you agree, in the installer or in the app. It uses [PawnIO](https://pawnio.eu/), a signed open source driver that comes inside Khub, so nothing is downloaded. Reading needs administrator rights, and Khub only reads. Reading on AMD processors is not tested yet.
 - AMD sensors are tested on a Radeon RX 6750 XT, including video memory and VRM temperature. Khub shows a temperature only if the driver gives it. NVIDIA sensors are supported but not tested yet.

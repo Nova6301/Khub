@@ -648,7 +648,11 @@ oc_2|Sol alt|Bottom left
 oc_3|Sağ alt|Bottom right
 og_size|Yazı boyutu|Text size
 og_preview|Önizleme|Preview
-og_note|Aç / kapat kısayolu: Ctrl + Shift + F7. Khub oyunun içine bir şey eklemez, kare sayısını Windows'tan okur. Oyun "tam ekran" yerine "kenarlıksız pencere" modunda olmalı; gerçek tam ekranda gösterge görünmeyebilir.|Shortcut: Ctrl + Shift + F7. Khub adds nothing to the game; it reads the frame count from Windows. Use borderless window mode instead of exclusive full screen, where the overlay may not be visible.
+og_where|Ekran|Screen
+op_0|Otomatik (tam ekranda diğer ekranda da)|Automatic (also on the other screen in full screen)
+op_1|Oyunun ekranı|The game's screen
+op_2|Diğer ekran|The other screen
+og_note|Aç / kapat kısayolu: Ctrl + Shift + F7. Khub oyunun içine bir şey eklemez, kare sayısını Windows'tan okur. Oyun gerçek tam ekrandaysa gösterge diğer ekranda da açılır. Tek ekranın varsa oyunu "kenarlıksız pencere" moduna al.|Shortcut: Ctrl + Shift + F7. Khub adds nothing to the game; it reads the frame count from Windows. In exclusive full screen the overlay also opens on your other screen. With a single screen, use borderless window mode.
 bn_all|Hepsi|Everything
 bn_onlycpu|Yalnızca işlemci|CPU only
 bn_onlygpu|Yalnızca ekran kartı|GPU only

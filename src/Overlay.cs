@@ -15,7 +15,7 @@ namespace Khub
     /// What the user chose; never changed after it is handed to the overlay thread
     internal class OverlayStyle
     {
-        public bool Detailed = true; public double Scale = 1; public int Corner, Back = 80, Rate = 200; public HashSet<string> On = new HashSet<string>();
+        public bool Detailed = true; public double Scale = 1; public int Corner, Where, Back = 80, Rate = 200; public HashSet<string> On = new HashSet<string>();
         public static readonly string[] Values = { "fps", "low", "why", "gpu", "temp", "vram", "fan", "cpu", "core", "ctemp", "ram", "net", "watt", "clock", "time" }, Graphs = { "gft", "gfps", "ggpu", "gcpu", "gclk", "gtemp" }, Simple = { "fps", "low", "why", "cpu", "ctemp", "gpu", "temp", "ram", "watt" };
         public bool Has(string k) { return On.Contains(k); }
     }
@@ -178,10 +178,12 @@ namespace Khub
         [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetLong(IntPtr h, int i, IntPtr v);
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hgt, uint f);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect4 r);
+        [DllImport("gdi32.dll")] static extern byte D3DKMTCheckExclusiveOwnership();
+        [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
         [StructLayout(LayoutKind.Sequential)] struct Rect4 { public int L, T, R, B; }
         public volatile OverlayStyle Style; public Action<Exception> Failed; public volatile int Frames, Numbers, Samples, Values; public double Width, Height; // counters are for the tests
         readonly FpsMonitor fps; readonly ManualResetEvent stop = new ManualResetEvent(false), ready = new ManualResetEvent(false); volatile HwSample[] hardware = new HwSample[0];
-        Dispatcher ui; IntPtr h; OverlayPanel panel; int pid = -1, failed; string game = "", why = "none", whyNext = "none"; double whyAt; readonly int hz = GameWatch.Refresh();
+        Dispatcher ui; IntPtr h, h2; Window second; OverlayPanel panel, panel2; System.Drawing.Rectangle gameScreen; public volatile bool Copy; public Func<bool> Exclusive = ExclusiveNow; int pid = -1, failed; string game = "", why = "none", whyNext = "none"; double whyAt; readonly int hz = GameWatch.Refresh();
 
         public GameOverlay(OverlayStyle s, FpsMonitor m) { Style = s; fps = m; }
         public void Start()
@@ -197,19 +199,24 @@ namespace Khub
             try
             {
                 ui = Dispatcher.CurrentDispatcher; ui.UnhandledException += (o, e) => { e.Handled = true; Fail(e.Exception); }; panel = new OverlayPanel(); panel.Update(Style, Data());
-                Window w = new Window { WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, Topmost = true, ShowInTaskbar = false, ShowActivated = false, Focusable = false, IsHitTestVisible = false, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, Left = -20000, Title = "Khub overlay", Content = panel };
-                w.SourceInitialized += delegate { h = new WindowInteropHelper(w).Handle; SetLong(h, -20, new IntPtr(GetLong(h, -20).ToInt64() | 0x20 | 0x80 | 0x8000000)); };
+                Window w = Glass(panel, x => h = x);
                 w.SizeChanged += delegate { Width = w.ActualWidth; Height = w.ActualHeight; Place(); }; w.Show(); Place();
                 OverlayStyle shown = null; double next = 0; DispatcherTimer t = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(30) };
                 t.Tick += delegate
                 {
                     OverlayStyle s = Style; OverlayData d = Data(); Frames++;
-                    if (s != shown || d.Now >= next) { shown = s; next = d.Now + s.Rate / 1000.0 - 0.015; panel.Update(s, d); Values = panel.Texts; Numbers++; Place(); } else if (s.Detailed) panel.Draw(d);
+                    if (s != shown || d.Now >= next) { shown = s; next = d.Now + s.Rate / 1000.0 - 0.015; panel.Update(s, d); if (Copy) panel2.Update(s, d); Values = panel.Texts; Numbers++; Place(); } else if (s.Detailed) { panel.Draw(d); if (Copy) panel2.Draw(d); }
                 };
                 t.Start(); ready.Set(); Dispatcher.Run(); t.Stop(); h = IntPtr.Zero;
             }
             catch (Exception e) { Fail(e); }
             finally { ready.Set(); }
+        }
+        /// A see-through window on top that lets every click pass
+        static Window Glass(OverlayPanel content, Action<IntPtr> made)
+        {
+            Window w = new Window { WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, Topmost = true, ShowInTaskbar = false, ShowActivated = false, Focusable = false, IsHitTestVisible = false, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, Left = -20000, Title = "Khub overlay", Content = content };
+            w.SourceInitialized += delegate { IntPtr x = new WindowInteropHelper(w).Handle; SetLong(x, -20, new IntPtr(GetLong(x, -20).ToInt64() | 0x20 | 0x80 | 0x8000000)); made(x); }; return w;
         }
         OverlayData Data()
         {
@@ -227,10 +234,31 @@ namespace Khub
             }
             catch (Exception e) { Fail(e); }
         }
-        /// Corner of the screen that holds the active window: 0 top left, 1 top right, 2 bottom left, 3 bottom right
+        /// True while a game owns the screen alone: Windows then draws no other window on it
+        static bool ExclusiveNow() { try { if (D3DKMTCheckExclusiveOwnership() != 0) return true; } catch (EntryPointNotFoundException) { } int s; return SHQueryUserNotificationState(out s) == 0 && s == 3; }
+        /// Where the overlay goes, and where its copy goes (empty: no copy). where: 0 automatic, 1 the game's screen, 2 another screen. With one screen it always stays there.
+        public static System.Drawing.Rectangle[] Screens(int where, bool exclusive, System.Drawing.Rectangle front, System.Drawing.Rectangle game, System.Drawing.Rectangle[] all)
+        {
+            System.Drawing.Rectangle none = System.Drawing.Rectangle.Empty, other = all.FirstOrDefault(x => x != (where == 2 && all.Contains(game) ? game : front));
+            return where == 2 && other != none ? new[] { other, none } : new[] { front, where == 0 && exclusive ? other : none };
+        }
         void Place()
         {
-            if (h == IntPtr.Zero) return; int corner = Style.Corner; Rect4 r; GetWindowRect(h, out r); int w = r.R - r.L, t = r.B - r.T; System.Drawing.Rectangle b = MainWindow.TestMode ? new System.Drawing.Rectangle(-9000, 0, 1280, 720) : System.Windows.Forms.Screen.FromHandle(Native.GetForegroundWindow()).Bounds;
+            if (h == IntPtr.Zero) return; System.Drawing.Rectangle front, side = new System.Drawing.Rectangle(-9000, 800, 1280, 720); System.Drawing.Rectangle[] all;
+            if (MainWindow.TestMode) { front = gameScreen = new System.Drawing.Rectangle(-9000, 0, 1280, 720); all = new[] { front, side }; }
+            else
+            {
+                IntPtr f = Native.GetForegroundWindow(); front = System.Windows.Forms.Screen.FromHandle(f).Bounds; all = System.Windows.Forms.Screen.AllScreens.OrderByDescending(x => x.Primary).Select(x => x.Bounds).ToArray(); Rect4 r;
+                if (gameScreen.IsEmpty || game != "explorer" && GetWindowRect(f, out r) && r.L <= front.Left && r.T <= front.Top && r.R >= front.Right && r.B >= front.Bottom) gameScreen = front; // a click on the other screen must not send the overlay over the game
+            }
+            System.Drawing.Rectangle[] to = Screens(Style.Where, Exclusive(), front, gameScreen, all); Put(h, to[0]); bool copy = !to[1].IsEmpty;
+            if (copy && second == null) { panel2 = new OverlayPanel(); panel2.Update(Style, Data()); second = Glass(panel2, x => h2 = x); }
+            if (copy != Copy) { Copy = copy; if (copy) second.Show(); else second.Hide(); } if (copy) Put(h2, to[1]);
+        }
+        /// Corner: 0 top left, 1 top right, 2 bottom left, 3 bottom right
+        void Put(IntPtr h, System.Drawing.Rectangle b)
+        {
+            int corner = Style.Corner; Rect4 r; GetWindowRect(h, out r); int w = r.R - r.L, t = r.B - r.T;
             SetWindowPos(h, new IntPtr(-1), (corner & 1) == 0 ? b.Left + 14 : b.Right - w - 14, corner < 2 ? b.Top + 14 : b.Bottom - t - 14, 0, 0, 0x11);
         }
     }
