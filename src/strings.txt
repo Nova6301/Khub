@@ -345,7 +345,7 @@ drv_newer|Yeni|New
 drv_inst|Kurulu üretici sürücüleri|Installed vendor drivers
 drv_age|Yaş|Age
 drv_site|Üretici sayfasını aç|Open vendor page
-drv_hint|Eski tarih, sürücünün mutlaka güncel olmadığı anlamına gelmez. Ekran kartı sürücülerinin en yenisi genelde önce üreticinin sitesine gelir.|An old date does not always mean a driver is outdated. The newest graphics drivers usually appear first on the vendor's site.
+drv_hint|Eski tarih, sürücünün güncel olmadığını göstermez. Google'da çıkan sürücü sitelerinden indirme, reklam programı kurabilirler.|An old date does not mean a driver is outdated. Do not download from driver sites found by web search; they may install adware.
 drv_admin|Sürücü yüklemek için yönetici izni gerekiyor. Khub yönetici olarak yeniden açılsın mı?|Installing drivers needs administrator rights. Reopen Khub as administrator?
 drv_ask|Şu sürücüler Microsoft'un sunucularından (Windows Update ve Microsoft Update Kataloğu) indirilip yüklenecek, varsa lisansları kabul edilecek:\n\n{0}\n\nÖnce bir geri yükleme noktası oluşturulur. Windows yalnızca aygıta uyan ve kurulu olandan iyi olan sürücüyü kurar. Ekran bir an kararabilir. Devam edilsin mi?|These drivers will be downloaded from Microsoft's servers (Windows Update and the Microsoft Update Catalog) and installed, accepting their licences if any:\n\n{0}\n\nA restore point is made first. Windows only installs a driver that fits the device and ranks above the current one. The screen may go dark for a moment. Continue?
 drv_point|Geri yükleme noktası oluşturuluyor…|Creating a restore point…
@@ -540,6 +540,7 @@ it_lasthold|Son basma süresi|Last press lasted
 it_micro|Mikrofon|Microphone
 it_vol|Ses|Volume
 it_micnote|Ses yalnızca bellekte tutulur, kaydedilmez ve gönderilmez.|Sound stays in memory only; it is not saved or sent.
+it_micdef|Varsayılan|Default
 it_nomic|Mikrofon bulunamadı.|No microphone found.
 n_set|Ayarlar|Settings
 se_general|Genel|General
@@ -1093,7 +1094,7 @@ gr_culprit|Takılmaların çoğu: {0}|Most stutters: {0}
 drv_all|Tümünü tek tuşla kur|Install all in one click
 drv_tag|Eksik sürücü|Missing driver
 drv_gaps|{0} cihazın sürücüsü eksik.|{0} devices have no driver.
-drv_nowu|Windows Update'te sürücüsü olmayan cihazlar: {0}. Bunlar için üreticinin sitesine bak.|Devices with no driver on Windows Update: {0}. Check the maker's website for these.
+drv_nowu|Windows Update'te sürücüsü olmayan cihazlar: {0}. Bunları yalnızca bilgisayar üreticisinin sitesinden indir.|Devices with no driver on Windows Update: {0}. Get these only from the PC maker's website.
 se_admin|Her zaman yönetici olarak aç|Always run as administrator
 se_admin_s|FPS, oyun raporu, sürücü kurma ve işlemci sıcaklığı için gerekli. Açılışta Windows onay ister; Windows ile başlarken sormaz.|Needed for FPS, game reports, installing drivers and the CPU temperature. Windows asks when you open Khub, but not when it starts with Windows.
 se_admin_now|Khub şimdi yönetici olarak yeniden açılsın mı?|Reopen Khub as administrator now?

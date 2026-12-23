@@ -141,14 +141,27 @@ namespace Khub
             }
             catch { return false; }
         }
-        /// The newest graphics drivers usually appear first on the vendor's site.
-        public static string VendorPage(DriverItem d)
+        /// The official page of the chip's maker, else of the PC's maker, else the device in Microsoft's own catalog
+        public static string VendorPage(DriverItem d) { return VendorPage(d, Maker()); }
+        internal static string VendorPage(DriverItem d, string maker)
         {
             string p = (d.Provider + " " + d.Name).ToLowerInvariant();
             if (p.Contains("nvidia")) return "https://www.nvidia.com/Download/index.aspx";
             if (p.Contains("advanced micro") || p.Contains("amd")) return "https://www.amd.com/en/support/download/drivers.html";
             if (p.Contains("intel")) return "https://www.intel.com/content/www/us/en/support/detect.html";
-            return "https://www.google.com/search?q=" + Uri.EscapeDataString(d.Provider + " " + d.Name + " driver");
+            // Never a web search: its first results are often fake driver sites that install adware
+            foreach (string[] s in Makers) if (maker.IndexOf(s[0], StringComparison.OrdinalIgnoreCase) >= 0) return s[1];
+            return "https://www.catalog.update.microsoft.com/Search.aspx?q=" + Uri.EscapeDataString(string.IsNullOrEmpty(d.Hw) ? d.Name : Catalog.Queries(d.Hw).Last());
+        }
+        /// Official support pages of PC and motherboard makers
+        static readonly string[][] Makers = {
+            new[] { "Lenovo", "https://pcsupport.lenovo.com/" }, new[] { "Hewlett", "https://support.hp.com/drivers" }, new[] { "HP", "https://support.hp.com/drivers" }, new[] { "Dell", "https://www.dell.com/support/home" }, new[] { "Alienware", "https://www.dell.com/support/home" },
+            new[] { "ASUS", "https://www.asus.com/support/download-center/" }, new[] { "Acer", "https://www.acer.com/support" }, new[] { "Micro-Star", "https://www.msi.com/support/download" }, new[] { "Gigabyte", "https://www.gigabyte.com/Support" }, new[] { "ASRock", "https://www.asrock.com/support/index.asp" },
+            new[] { "Samsung", "https://www.samsung.com/support/" }, new[] { "Toshiba", "https://support.dynabook.com/drivers" }, new[] { "Dynabook", "https://support.dynabook.com/drivers" }, new[] { "Huawei", "https://consumer.huawei.com/en/support/" } };
+        /// Maker of the PC and of its motherboard
+        static string Maker()
+        {
+            using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS")) return k == null ? "" : k.GetValue("SystemManufacturer") + " " + k.GetValue("BaseBoardManufacturer");
         }
     }
 }

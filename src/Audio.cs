@@ -78,9 +78,11 @@ namespace Khub
     internal static class Audio
     {
         static IMMDeviceEnumerator Enum() { return (IMMDeviceEnumerator)new MMDeviceEnumeratorCom(); }
-        public static List<AudioDevice> Outputs()
+        public static List<AudioDevice> Outputs() { return Devices(0); }
+        public static List<AudioDevice> Inputs() { return Devices(1); }
+        static List<AudioDevice> Devices(int flow)
         {
-            List<AudioDevice> r = new List<AudioDevice>(); IMMDeviceCollection c; int n; Enum().EnumAudioEndpoints(0, 1, out c); c.GetCount(out n);
+            List<AudioDevice> r = new List<AudioDevice>(); IMMDeviceCollection c; int n; Enum().EnumAudioEndpoints(flow, 1, out c); c.GetCount(out n);
             for (int i = 0; i < n; i++)
             {
                 IMMDevice d; string id; c.Item(i, out d); d.GetId(out id);

@@ -77,7 +77,9 @@ namespace Khub
         }
         public static bool Auto()
         {
-            int caps; List<Feature> f = Read(out caps); if (!Can(f)) return false; Dictionary<int, int> v = new Dictionary<int, int>(); for (int i = 0; i < 10; i++) v[CurveTemp1 + i] = f[CurveTemp1 + i].Default; if (f.Count > ZeroRpm) v[ZeroRpm] = f[ZeroRpm].Default; return Set(v, true, f.Count);
+            int caps; List<Feature> f = Read(out caps); if (!Can(f)) return false; Dictionary<int, int> v = new Dictionary<int, int>(); for (int i = 0; i < 10; i++) v[CurveTemp1 + i] = f[CurveTemp1 + i].Default; if (f.Count > ZeroRpm) v[ZeroRpm] = f[ZeroRpm].Default; if (!Set(v, true, f.Count)) return false;
+            // Some drivers accept the reset and still keep the curve: then the card's own values are written
+            System.Threading.Thread.Sleep(600); List<Feature> now = Read(out caps); bool stuck = now.Count == f.Count && v.Any(k => k.Key != ZeroRpm && f[k.Key].Now != k.Value) && v.All(k => k.Key == ZeroRpm || now[k.Key].Now == f[k.Key].Now); return !stuck || Set(v, false, f.Count);
         }
         public static FanCurve Current()
         {
@@ -115,7 +117,9 @@ namespace Khub
         static bool SetNow(int percent)
         {
             if (!Ready()) return false; int n; IntPtr b = Read(out n); if (b == IntPtr.Zero) return false;
-            try { for (int i = 0; i < n; i++) { int at = 44 + i * Item; Marshal.WriteInt32(b, at + 4, Math.Max(0, Math.Min(100, percent))); Marshal.WriteInt32(b, at + 8, percent > 0 ? 1 : 0); } return setControl(gpu, b) == 0; }
+            try { for (int i = 0; i < n; i++) { int at = 44 + i * Item; Marshal.WriteInt32(b, at + 4, Math.Max(0, Math.Min(100, percent))); Marshal.WriteInt32(b, at + 8, percent > 0 ? 1 : 0); } if (setControl(gpu, b) != 0) return false; if (percent > 0) return true; } catch (AccessViolationException) { off = true; return false; } finally { Marshal.FreeHGlobal(b); }
+            b = Read(out n); if (b == IntPtr.Zero) return true; // asked for automatic: did the card really take it?
+            try { for (int i = 0; i < n; i++) if (Marshal.ReadInt32(b, 44 + i * Item + 8) != 0) return false; return true; }
             catch (AccessViolationException) { off = true; return false; }
             finally { Marshal.FreeHGlobal(b); }
         }
@@ -134,7 +138,9 @@ namespace Khub
         }
         public static string Kind { get { int caps; return AmdFan.Can(AmdFan.Read(out caps)) ? "amd" : NvFan.Ready() ? "nvidia" : null; } }
         /// AMD keeps the curve in the card; NVIDIA gets a speed now and again from Tick
-        public static bool Apply(string kind, string mode, int pct, double temp)
+        public static bool Apply(string kind, string mode, int pct, double temp) { lock (gate) return (!Closed || mode == "auto") && Write(kind, mode, pct, temp); }
+        static readonly object gate = new object(); internal static volatile bool Closed; internal static Func<string, string, int, double, bool> Write = Real; // replaced in tests
+        static bool Real(string kind, string mode, int pct, double temp)
         {
             if (kind == "amd") return mode == "auto" ? AmdFan.Auto() : AmdFan.Apply(Curve(mode, pct));
             if (kind == "nvidia") return mode == "auto" ? NvFan.Set(0) : double.IsNaN(temp) || temp <= 0 ? NvFan.Set(0) : NvFan.Set((int)Math.Round(Curve(mode, pct).At(temp)));
@@ -167,15 +173,15 @@ namespace Khub
 
     internal partial class MainWindow
     {
-        string fanKind; bool fanReady, fanBusy; System.Windows.Threading.DispatcherTimer fanTimer;
+        internal string fanKind; bool fanReady, fanBusy, fanWant, fanFailed; System.Windows.Threading.DispatcherTimer fanTimer;
         string FanMode { get { string m = Settings.Get("fan_mode", "auto"); return GpuFanControl.Modes.Contains(m) ? m : "auto"; } }
         void InitFan()
         {
-            foreach (string m in GpuFanControl.Modes) { string k = m; System.Windows.Controls.RadioButton r = F<System.Windows.Controls.RadioButton>("FnM_" + m); r.IsChecked = FanMode == m; r.Checked += delegate { if (!fanReady) return; Settings.Set("fan_mode", k); Settings.Save(); FanShow(); FanApply(); }; }
+            foreach (string m in GpuFanControl.Modes) { string k = m; System.Windows.Controls.RadioButton r = F<System.Windows.Controls.RadioButton>("FnM_" + m); r.IsChecked = FanMode == m; r.Checked += delegate { if (!fanReady) return; Settings.Set("fan_mode", k); Settings.Save(); FanShow(); FanApply(); }; r.PreviewMouseLeftButtonUp += delegate { if (fanReady && r.IsChecked == true) FanApply(); }; } // pressing the chosen mode once more sends it again
             System.Windows.Controls.Slider s = F<System.Windows.Controls.Slider>("FnPct"); s.Value = Math.Max(30, Settings.Int("fan_pct", 60)); s.ValueChanged += delegate { Txt("FnPctT").Text = L.Pct(s.Value.ToString("0")); if (!fanReady) return; Settings.Set("fan_pct", (int)s.Value); FanShow(); }; s.PreviewMouseUp += delegate { Settings.Save(); FanApply(); }; s.PreviewKeyUp += delegate { Settings.Save(); FanApply(); };
             Txt("FnPctT").Text = L.Pct(s.Value.ToString("0")); Switch("FnBack", Opt("fan_back", true), v => Settings.Set("fan_back", v ? 1 : 0));
             fanTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; fanTimer.Tick += delegate { FanTick(); }; if (TestMode) { fanKind = GpuFanControl.Kind; fanReady = true; FanShow(); return; } // tests only look; a saved fan mode is not applied
-            System.Threading.Tasks.Task.Run(() => GpuFanControl.Kind).ContinueWith(t => Window.Dispatcher.BeginInvoke((Action)(() => { fanKind = t.Result; fanReady = true; FanShow(); if (FanMode != "auto") { FanApply(); fanTimer.Start(); } })));
+            System.Threading.Tasks.Task.Run(() => GpuFanControl.Kind).ContinueWith(t => Window.Dispatcher.BeginInvoke((Action)(() => { fanKind = t.Result; fanReady = true; FanShow(); if (FanMode != "auto") { FanApply(); fanTimer.Start(); } else if (Settings.Get("fan_mode", null) != null && Settings.Int("fan_set", 1) != 0) FanApply(); }))); // the last run could not hand the fan back
         }
         void LoadFan() { if (!fanReady && !Demo) return; FanShow(); if (!TestMode) fanTimer.Start(); FanTick(); }
         void FanShow()
@@ -185,19 +191,28 @@ namespace Khub
         }
         async void FanApply()
         {
-            if (fanKind == null || fanBusy) return; fanBusy = true; string m = FanMode; int p = (int)F<System.Windows.Controls.Slider>("FnPct").Value; double t = SensorHub.GpuTemp; bool ok = false;
-            try { ok = await System.Threading.Tasks.Task.Run(() => GpuFanControl.Apply(fanKind, m, p, t)); } finally { fanBusy = false; }
-            if (!ok && m != "auto") Txt("FnState").Text = L.T("fn_fail"); if (m == "auto") { if (!pages[27].IsVisible) fanTimer.Stop(); } else fanTimer.Start();
+            if (fanKind == null) return; fanWant = true; if (fanBusy) return; fanBusy = true; string m = FanMode; bool ok = false; // a wish that comes while the card is busy is carried out right after
+            try
+            {
+                for (int again = 0; fanWant || !ok && m == "auto" && again < 3; again++)
+                {
+                    if (fanWant) again = 0; else await System.Threading.Tasks.Task.Delay(400); fanWant = false; m = FanMode; string k = m; int p = (int)F<System.Windows.Controls.Slider>("FnPct").Value; double t = SensorHub.GpuTemp;
+                    if (k != "auto") { Settings.Set("fan_set", 1); Settings.Save(); } ok = await System.Threading.Tasks.Task.Run(() => GpuFanControl.Apply(fanKind, k, p, t));
+                }
+                if (ok && m == "auto") { Settings.Set("fan_set", 0); Settings.Save(); }
+            }
+            catch (Exception e) { CrashLog.Write(e, "fan"); } finally { fanBusy = false; }
+            fanFailed = !ok; Txt("FnState").Text = ok ? "" : L.T("fn_fail"); if (m == "auto") { if (!pages[27].IsVisible) fanTimer.Stop(); } else fanTimer.Start();
         }
         /// Shows the values on the page; NVIDIA also gets its next speed here
         async void FanTick()
         {
             if (fanBusy || Demo) return; bool shown = pages[27].IsVisible; if (!shown && (FanMode == "auto" || fanKind != "nvidia")) { if (FanMode == "auto" || fanKind == "amd") fanTimer.Stop(); return; }
             fanBusy = true; HwSample s = null; try { s = await System.Threading.Tasks.Task.Run(() => SensorHub.Fast(new HwSample(), true)); if (fanKind == "nvidia" && FanMode != "auto") { string m = FanMode; int p = (int)F<System.Windows.Controls.Slider>("FnPct").Value; double t = s.GpuTemp; await System.Threading.Tasks.Task.Run(() => GpuFanControl.Apply("nvidia", m, p, t)); } } catch (Exception e) { CrashLog.Write(e, "fan"); } finally { fanBusy = false; }
-            if (s == null || !shown) return; FanGraph g = F<FanGraph>("FnGraph"); g.Temp = s.GpuTemp; g.Speed = s.FanPercent ? s.GpuFan : double.NaN; g.InvalidateVisual();
-            Txt("FnTemp").Text = double.IsNaN(s.GpuTemp) ? "—" : s.GpuTemp.ToString("0") + " °C"; Txt("FnSpeed").Text = double.IsNaN(s.GpuFan) ? "—" : s.FanPercent ? L.Pct(s.GpuFan.ToString("0")) : s.GpuFan.ToString("0") + " RPM"; Txt("FnState").Text = "";
+            if (fanWant) FanApply(); if (s == null || !shown) return; FanGraph g = F<FanGraph>("FnGraph"); g.Temp = s.GpuTemp; g.Speed = s.FanPercent ? s.GpuFan : double.NaN; g.InvalidateVisual();
+            Txt("FnTemp").Text = double.IsNaN(s.GpuTemp) ? "—" : s.GpuTemp.ToString("0") + " °C"; Txt("FnSpeed").Text = double.IsNaN(s.GpuFan) ? "—" : s.FanPercent ? L.Pct(s.GpuFan.ToString("0")) : s.GpuFan.ToString("0") + " RPM"; if (!fanFailed) Txt("FnState").Text = "";
         }
         /// The card gets its own settings back when Khub closes, unless the user wants the curve kept
-        void StopFan() { if (fanTimer != null) fanTimer.Stop(); if (fanKind != null && FanMode != "auto" && (Opt("fan_back", true) || fanKind == "nvidia")) try { GpuFanControl.Apply(fanKind, "auto", 0, double.NaN); } catch (Exception) { } }
+        void StopFan() { if (fanTimer != null) fanTimer.Stop(); GpuFanControl.Closed = true; if (fanKind != null && FanMode != "auto" && (Opt("fan_back", true) || fanKind == "nvidia")) try { if (GpuFanControl.Apply(fanKind, "auto", 0, double.NaN)) { Settings.Set("fan_set", 0); Settings.Save(); } } catch (Exception) { } }
     }
 }

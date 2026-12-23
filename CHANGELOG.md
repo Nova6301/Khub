@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.3.1
+
+### New
+- **Microphone test:** choose which microphone to test
+
+### Changed
+- **PC card:** a new, plain design with a ruler that shows where your level stands
+
+### Fixed
+- **Fan control:** going back to Automatic could be ignored while Khub was reading the card, so the fan stayed fast. It now always takes effect, is checked and tried again, and a fan left fast by an earlier version is handed back at the next start
+- **Open vendor page** no longer opens a web search for makers Khub does not know, because fake driver sites often come first there. It opens the official page of the PC's maker or Microsoft's own driver catalog
+
 ## 6.3.0
 
 ### New

@@ -49,7 +49,8 @@ namespace Khub
     {
         Thread th; readonly ManualResetEvent stop = new ManualResetEvent(false); public volatile bool Running; public volatile string Error; double peak; public int Rate; float[] ring = new float[0]; long n;
         public double Peak { get { return Interlocked.Exchange(ref peak, 0); } }
-        public void Start()
+        /// device: null for the one Windows uses
+        public void Start(string device)
         {
             if (Running) return; stop.Reset(); Error = null; Running = true; n = 0;
             th = new Thread(delegate()
@@ -57,7 +58,7 @@ namespace Khub
                 IAudioClient c = null;
                 try
                 {
-                    string id = Audio.DefaultInput(); if (id == null) throw new InvalidOperationException(L.T("it_nomic")); int ch, rate, k, f; long a, q; IntPtr p; c = Audio.Client(id, false, out ch, out rate); Rate = rate; ring = new float[rate * 5]; IAudioCaptureClient r = Audio.Service<IAudioCaptureClient>(c); c.Start();
+                    string id = device ?? Audio.DefaultInput(); if (id == null) throw new InvalidOperationException(L.T("it_nomic")); int ch, rate, k, f; long a, q; IntPtr p; c = Audio.Client(id, false, out ch, out rate); Rate = rate; ring = new float[rate * 5]; IAudioCaptureClient r = Audio.Service<IAudioCaptureClient>(c); c.Start();
                     while (!stop.WaitOne(10))
                     {
                         r.GetNextPacketSize(out k); while (k > 0) { r.GetBuffer(out p, out k, out f, out a, out q); float[] b = new float[k * ch]; if ((f & 2) == 0) Marshal.Copy(p, b, 0, b.Length); r.ReleaseBuffer(k); for (int i = 0; i < k; i++, n++) { float v = b[i * ch]; ring[n % ring.Length] = v; if (Math.Abs(v) > peak) peak = Math.Abs(v); } r.GetNextPacketSize(out k); }
@@ -132,7 +133,7 @@ namespace Khub
             Btn("IKeyBtn").Click += delegate { if (keyHook == IntPtr.Zero) StartKeys(); else StopKeys(); };
             F<ItemsControl>("IKeyLog").ItemsSource = keys.Log; Btn("IKeyClear").Click += delegate { keys.Reset(); PaintKeys(); };
             Window.Deactivated += delegate { keys.Down.Clear(); PaintKeys(); }; keyProc = KeyHook;
-            RoutedEventHandler tab = delegate { Show_("IMousePage", Checked("ITab1")); Show_("IKeyPage", Checked("ITab2")); Show_("ISoundPage", Checked("ITab3")); if (!Checked("ITab2") && keyHook != IntPtr.Zero) StopKeys(); if (!Checked("ITab3") && mic.Running) mic.Stop(); }; foreach (string t in new string[] { "ITab1", "ITab2", "ITab3" }) F<RadioButton>(t).Checked += tab;
+            RoutedEventHandler tab = delegate { Show_("IMousePage", Checked("ITab1")); Show_("IKeyPage", Checked("ITab2")); Show_("ISoundPage", Checked("ITab3")); if (Checked("ITab3")) FillMics(); if (!Checked("ITab2") && keyHook != IntPtr.Zero) StopKeys(); if (!Checked("ITab3") && mic.Running) mic.Stop(); }; foreach (string t in new string[] { "ITab1", "ITab2", "ITab3" }) F<RadioButton>(t).Checked += tab;
             // One card for each button and one for the wheel, in the order they lie on the mouse
             int[] order = { 0, 2, 1, 4, 3, 5 }; for (int k = 0; k < 6; k++)
             {
@@ -143,8 +144,20 @@ namespace Khub
             Btn("IMouseReset").Click += delegate { mouse.Reset(); PaintMouse(); }; Btn("IRateReset").Click += delegate { poll.Reset(); gaugeTop = 1000; PaintRate(); };
             Action<string, int, double> tone = (box, side, sec) => Btn(box).Click += delegate { if (TonePlayer.Playing && TonePlayer.Sides == side) TonePlayer.Stop(); else TonePlayer.Play((i, r) => TonePlayer.Tone(i, r, 440), sec, (side & 1) != 0, (side & 2) != 0); }; tone("IsL", 1, 3); tone("IsR", 2, 3); tone("IsB", 3, 3);
             Btn("IsS").Click += delegate { if (TonePlayer.Playing) TonePlayer.Stop(); else TonePlayer.Play((i, r) => TonePlayer.Sweep(i, r, 12), 12, true, true); }; Slider vol = F<Slider>("IsVol"); vol.ValueChanged += delegate { TonePlayer.Volume = vol.Value / 100; };
-            Btn("IMic").Click += delegate { if (mic.Running) mic.Stop(); else mic.Start(); }; Btn("IPlay").Click += delegate { mic.Stop(); mic.Replay(); };
+            Btn("IMic").Click += delegate { if (mic.Running) mic.Stop(); else { FillMics(); mic.Start(MicId); } }; ComboBox mics = Cmb("IMics"); mics.DropDownOpened += delegate { FillMics(); }; mics.SelectionChanged += delegate { if (micFill || mics.SelectedItem == null) return; Settings.Set("mic", MicId ?? ""); if (mic.Running) { mic.Stop(); mic.Start(MicId); } }; Btn("IPlay").Click += delegate { mic.Stop(); mic.Replay(); };
             inputMotion = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) }; inputMotion.Tick += delegate { double now = mouseClock.Elapsed.TotalSeconds; InputMotion(Math.Min(0.1, now - lastMotion)); lastMotion = now; }; PaintMouse(); PaintRate();
+        }
+        bool micFill; string MicId { get { AudioDevice d = Cmb("IMics").SelectedItem as AudioDevice; return d == null ? null : d.Id; } }
+        /// Microphones that are plugged in now, below the one Windows uses; a remembered one that is gone falls back to it
+        void FillMics()
+        {
+            List<AudioDevice> l; string normal = null; try { l = Audio.Inputs(); normal = Audio.DefaultInput(); } catch (Exception) { l = new List<AudioDevice>(); }
+            ShowMics(l, normal, Settings.Get("mic", ""));
+        }
+        internal void ShowMics(List<AudioDevice> l, string normal, string chosen)
+        {
+            AudioDevice def = l.FirstOrDefault(d => d.Id == normal); List<AudioDevice> all = new List<AudioDevice> { new AudioDevice { Name = l.Count == 0 ? L.T("it_nomic") : L.T("it_micdef") + (def == null ? "" : ": " + def.Name) } }; all.AddRange(l);
+            ComboBox c = Cmb("IMics"); micFill = true; try { c.ItemsSource = all; c.SelectedItem = all.FirstOrDefault(d => d.Id == chosen) ?? all[0]; c.IsEnabled = l.Count > 0; } finally { micFill = false; }
         }
         void StartKeys() { keys.Reset(); keyHook = Native.SetWindowsHookEx(13, keyProc, Native.GetModuleHandle(null), 0); if (keyHook == IntPtr.Zero) Warn(L.T("hook_fail")); PaintKeys(); }
         void StopKeys() { if (keyHook != IntPtr.Zero) Native.UnhookWindowsHookEx(keyHook); keyHook = IntPtr.Zero; keys.Down.Clear(); PaintKeys(); }
