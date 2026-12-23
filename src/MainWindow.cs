@@ -517,7 +517,6 @@ namespace Khub
         }
         IntPtr WndProc(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled)
         {
-            if (msg == 0x00FF) moves.Enqueue(mouseClock.Elapsed.TotalMilliseconds);
             if (msg == 0x0312)
             {
                 handled = true; int id = w.ToInt32();

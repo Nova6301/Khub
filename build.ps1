@@ -42,7 +42,7 @@ foreach ($p in @('PawnIO_setup.exe', 'PawnIO.Setup/releases/download/2.2.0/PawnI
 Add-Type -AssemblyName System.IO.Compression.FileSystem; $z = [IO.Compression.ZipFile]::OpenRead("$v\modules.zip")
 try { foreach ($n in 'IntelMSR.bin', 'AMDFamily17.bin') { [IO.Compression.ZipFileExtensions]::ExtractToFile(($z.Entries | Where-Object { $_.Name -eq $n } | Select-Object -First 1), "$v\$n", $true) } } finally { $z.Dispose() }
 $vendor = 'PawnIO_setup.exe', 'IntelMSR.bin', 'AMDFamily17.bin' | ForEach-Object { "/res:build\vendor\$_,$_" }
-$common = @('/nologo', '/optimize+', '/unsafe', '/codepage:65001', '/platform:x64', '/res:src\strings.txt,strings.txt', '/res:src\MainWindow.xaml,MainWindow.xaml', '/res:src\phone.html,phone.html', '/win32manifest:src\app.manifest') + $vendor + $refs
+$common = @('/nologo', '/optimize+', '/unsafe', '/codepage:65001', '/platform:x64', '/res:src\strings.txt,strings.txt', '/res:src\MainWindow.xaml,MainWindow.xaml', '/res:src\phone.html,phone.html', '/res:assets\mouse-base.png,mouse-base.png', '/res:assets\mouse-lit.png,mouse-lit.png', '/res:assets\mouse-wheel.png,mouse-wheel.png', '/win32manifest:src\app.manifest') + $vendor + $refs
 & "$net\csc.exe" $common /target:winexe /win32icon:build\khub.ico /out:dist\Khub.exe 'src\*.cs'
 if ($LASTEXITCODE) { throw 'Build failed' }
 if (Test-Path tests\Tests.cs) {

@@ -192,7 +192,7 @@ namespace Khub
         }
         void StopTests()
         {
-            foreach (StressCard c in stress) c.Test.Stop(); foreach (StressCard c in stress) c.Test.Wait(3000); StopKeys(); mic.Stop(); TonePlayer.Stop(); RawMouse(false); if (sensorLog != null) { sensorLog.Dispose(); sensorLog = null; }
+            foreach (StressCard c in stress) c.Test.Stop(); foreach (StressCard c in stress) c.Test.Wait(3000); StopKeys(); mic.Stop(); TonePlayer.Stop(); raw.Stop(); if (sensorLog != null) { sensorLog.Dispose(); sensorLog = null; }
         }
     }
 }

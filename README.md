@@ -56,7 +56,7 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **Internet test:** download and upload speed, delay, jitter and packet loss, also under load
 - **Disk speed and surface scan:** sequential and random speed, data verification, and a read-only search for bad spots
 - **Display tests:** dead pixels, UFO-style motion, ghosting, gradients, uniformity, black and white level, sharpness, and a stuck pixel fixer
-- **Keyboard, mouse and sound:** every key and simultaneous presses, a key history that marks keys pressing twice on their own, double-click faults, polling rate, CPS, left and right speaker, frequency sweep and microphone
+- **Keyboard, mouse and sound:** a mouse and a keyboard that light up and move with yours, simultaneous presses, a key history that marks keys pressing twice on their own, double-click faults of every mouse button, polling rate with a live graph, CPS, left and right speaker, frequency sweep and microphone
 
 ### 🎧 Tools
 - **Game overlay:** a live panel with FPS, frame time, 1% and 0.1% lows, GPU, CPU, memory and network values and six moving graphs, without adding anything to the game. Choose what it shows, its corner, size, darkness and refresh rate, or switch to a short list
@@ -125,7 +125,7 @@ The F-key hotkeys can be changed in the app.
 
 - Files removed on the Cleanup page are deleted permanently. Space usage and Large files use the recycle bin.
 - Some cleanup groups, SMART data of SATA disks and driver installation need administrator rights. The button is at the bottom left.
-- The overlay needs administrator rights to read FPS and works in windowed and borderless games. In exclusive full screen it also opens on a second screen; with a single screen, use borderless mode.
+- The overlay needs administrator rights to read FPS and works in windowed and borderless games. Windows shows no window above a full screen game, so Khub switches such a game to borderless full screen with Alt + Enter. If a game refuses, choose borderless window in its settings.
 - Stress tests heat up the PC and can crash an unstable or overclocked one. Save your work first. The load is somewhat lighter than tools that use AVX.
 - CPU temperature is optional and off until you agree, in the installer or in the app. It uses [PawnIO](https://pawnio.eu/), a signed open source driver that comes inside Khub, so nothing is downloaded. Reading needs administrator rights, and Khub only reads. Reading on AMD processors is not tested yet.
 - AMD sensors are tested on a Radeon RX 6750 XT, including video memory and VRM temperature. Khub shows a temperature only if the driver gives it. NVIDIA sensors are supported but not tested yet.

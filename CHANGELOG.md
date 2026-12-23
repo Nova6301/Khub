@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.3.0
+
+### New
+- **Mouse test:** a realistic mouse whose buttons light up while you hold them and whose wheel turns with yours, a card for every button with its double-click faults, and the polling rate with a live graph, average and stability
+- **Keyboard test:** keys sink and light up, every key counts its presses, faulty keys turn red, and there is a European and an American layout
+- **Headset test:** left, right and both sides on a drawn headset, a volume slider and the live wave of the microphone
+
+### Changed
+- **Overlay in full screen:** it now stays on the game's screen. Khub switches a full screen game to borderless full screen, because Windows shows nothing above the other kind. You can turn this off or choose the other screen
+
 ## 6.2.0
 
 ### New

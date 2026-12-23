@@ -14,7 +14,7 @@ namespace Khub
     {
         public string Key { get; set; } public string Value { get; set; } public string Group { get; set; } internal int Page;
         /// Pages that got something new, and in which version; the label goes once the page has been opened
-        internal static readonly Dictionary<int, string> Fresh = new Dictionary<int, string> { { 24, "5.0" }, { 25, "5.0" }, { 26, "5.0" }, { 14, "5.1" }, { 9, "5.3" }, { 27, "5.4" } };
+        internal static readonly Dictionary<int, string> Fresh = new Dictionary<int, string> { { 24, "5.0" }, { 25, "5.0" }, { 26, "5.0" }, { 14, "5.1" }, { 9, "5.3" }, { 27, "5.4" }, { 15, "6.3" } };
         public bool IsNew { get { string v; return Fresh.TryGetValue(Page, out v) && Settings.Get("new_" + Page, "") != v; } }
         public string NewVis { get { return IsNew ? "Visible" : "Collapsed"; } }
         internal void Seen() { string v; if (!Fresh.TryGetValue(Page, out v) || !IsNew) return; Settings.Set("new_" + Page, v); if (!MainWindow.TestMode) Settings.Save(); Raise("NewVis"); }
