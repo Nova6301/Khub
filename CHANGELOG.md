@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.4.0
+
+### New
+- **Suggestions:** write a suggestion or report a problem from inside Khub, no account needed. Only what you type, the Khub version and your language are sent
+- A line at the bottom of every page says that Khub is in beta, with a link to the website
+
+### Changed
+- **Bottom of the menu:** Settings and "Check for updates" are now plain, labelled rows, and the line about administrator rights is gone
+
 ## 6.3.1
 
 ### New

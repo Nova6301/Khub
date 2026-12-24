@@ -5,7 +5,6 @@ n_sys|Sistem bilgisi|System info
 n_disk|Disk sağlığı|Disk health
 n_macro|Makro|Macro
 n_click|Auto clicker|Auto clicker
-admin_on|Yönetici olarak çalışıyor|Running as administrator
 admin_btn|Yönetici olarak aç|Run as administrator
 scan|Tara|Scan
 rescan|Yeniden tara|Scan again
@@ -1228,3 +1227,18 @@ tm_amber|Amber|Amber
 tm_green|Yeşil açık|Green light
 se_sys|Windows ile birlikte değiş|Follow Windows
 se_sys_s|Windows açık temadaysa Windows açık, koyu temadaysa Windows koyu kullanılır.|Uses Windows light or Windows dark, whichever Windows itself is set to.
+upd_ver|Sürüm {0}|Version {0}
+fb_beta|Khub geliştirme aşamasında, sürekli güncelleniyor.|Khub is in development and updated all the time.
+fb_btn|Önerini yaz|Send a suggestion
+fb_site|Sitemizi aç|Open our website
+fb_title|Önerini yaz|Send a suggestion
+fb_sub|Eklenmesini istediğin bir özelliği ya da gördüğün bir hatayı yaz. Doğrudan geliştiriciye gider.|Write about a feature you would like or a problem you found. It goes straight to the developer.
+fb_contact|Discord adın veya e-postan (isteğe bağlı, cevap istersen)|Your Discord name or e-mail (optional, if you want a reply)
+fb_note|Yalnızca buraya yazdıkların, Khub sürümü ve dilin gönderilir.|Only what you write here, the Khub version and your language are sent.
+fb_send|Gönder|Send
+fb_sending|Gönderiliyor…|Sending…
+fb_done|Teşekkürler!|Thank you!
+fb_done_s|Önerin geliştiriciye ulaştı.|Your suggestion reached the developer.
+fb_offline|İnternete ulaşılamadı. Yazdıkların duruyor, sonra yine dene.|No connection. Your text is kept, try again later.
+fb_busy|Kısa sürede çok öneri gönderildi. Biraz sonra yine dene.|Too many suggestions in a short time. Try again in a while.
+fb_fail|Gönderilemedi. Yazdıkların duruyor, sonra yine dene.|Could not be sent. Your text is kept, try again later.

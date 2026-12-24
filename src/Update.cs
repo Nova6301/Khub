@@ -114,7 +114,7 @@ namespace Khub
 
         void InitUpdate()
         {
-            Txt("VerText").Text = "Khub " + Update.Current.ToString(3);
+            Txt("VerText").Text = Fmt("upd_ver", Update.Current.ToString(3));
             Btn("UpdBtn").Click += delegate { DoUpdate(); };
             Btn("VerBtn").Click += async delegate { if (update != null) DoUpdate(); else await CheckNow(true); };
             // Also check when returning to Khub, but not repeatedly
@@ -130,7 +130,7 @@ namespace Khub
         async Task CheckNow(bool manual)
         {
             if (checking || updating) return; checking = true; lastCheck = DateTime.UtcNow;
-            if (manual) { Btn("VerBtn").IsEnabled = false; Txt("VerText").Text = L.T("upd_checking"); }
+            if (manual) { Btn("VerBtn").IsEnabled = false; Txt("VerAct").Text = L.T("upd_checking"); }
             string result;
             try
             {
@@ -146,8 +146,8 @@ namespace Khub
             checking = false;
             if (manual)
             {
-                Txt("VerText").Text = result != "" ? result : Fmt("upd_ready", update.Version.ToString(3)); await Task.Delay(2500);
-                Txt("VerText").Text = "Khub " + Update.Current.ToString(3); Btn("VerBtn").IsEnabled = !updating;
+                Txt("VerAct").Text = result != "" ? result : Fmt("upd_ready", update.Version.ToString(3)); await Task.Delay(2500);
+                Txt("VerAct").Text = L.T("upd_check"); Btn("VerBtn").IsEnabled = !updating;
             }
         }
         bool checking; DateTime lastCheck;

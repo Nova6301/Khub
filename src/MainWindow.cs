@@ -52,14 +52,13 @@ namespace Khub
 
             InitNav(); InitMouse();
 
-            Txt("AdminText").Visibility = App.Admin ? Visibility.Visible : Visibility.Collapsed;
             Btn("AdminBtn").Visibility = App.Admin ? Visibility.Collapsed : Visibility.Visible;
             Btn("AdminBtn").Click += delegate { Persist(); App.Restart(true); };
             (L.Lang == 0 ? F<RadioButton>("LangTr") : F<RadioButton>("LangEn")).IsChecked = true;
             F<RadioButton>("LangTr").Checked += delegate { SetLang("tr"); }; F<RadioButton>("LangEn").Checked += delegate { SetLang("en"); };
 
             Txt("KJitT").Text = L.Pct(0);
-            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitGame(); InitDup(); InitAutoClean(); InitNet(); InitTemp(); InitDoctor(); InitHeat(); InitGames(); InitPhone(); InitCard(); InitFan(); Switch("NRgb", Opt("case_rgb", true), v => { Settings.Set("case_rgb", v ? 1 : 0); if (caseView != null) caseView.RgbOn = v; }); InitUpdate();
+            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitGame(); InitDup(); InitAutoClean(); InitNet(); InitTemp(); InitDoctor(); InitHeat(); InitGames(); InitPhone(); InitCard(); InitFan(); InitFoot(); Switch("NRgb", Opt("case_rgb", true), v => { Settings.Set("case_rgb", v ? 1 : 0); if (caseView != null) caseView.RgbOn = v; }); InitUpdate();
 
             Window.SourceInitialized += delegate
             {

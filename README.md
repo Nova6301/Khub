@@ -7,7 +7,7 @@
 **One small app to clean, speed up and control your Windows PC.**
 Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Macro
 
-**[Website](https://kovuki.vercel.app/en/khub)** · **[Türkçe site](https://kovuki.vercel.app/khub)**
+**[Website](https://klydo-hub.vercel.app/en/khub)** · **[Türkçe site](https://klydo-hub.vercel.app/khub)**
 
 <p>
   <a href="https://github.com/Nova6301/Khub/releases/latest/download/Khub-Setup.exe"><img src="https://img.shields.io/badge/Download-Khub%20for%20Windows-0B6FB8?style=for-the-badge&logo=github&logoColor=white" alt="Download Khub for Windows"/></a>
@@ -135,7 +135,7 @@ The F-key hotkeys can be changed in the app.
 
 ## 🔒 Privacy
 
-Khub has no account, ads or telemetry. It asks GitHub for the latest version every 10 minutes while it is open, which you can turn off in Settings, and contacts Windows Update when you open the Drivers page. The internet test uses Cloudflare, Google DNS and your router, only when you start it. Error logs stay on your PC. The text from "Copy report" includes IP, MAC and serial numbers; use "Create report" to hide them.
+Khub has no account, ads or telemetry. It asks GitHub for the latest version every 10 minutes while it is open, which you can turn off in Settings, and contacts Windows Update when you open the Drivers page. The internet test uses Cloudflare, Google DNS and your router, only when you start it. A suggestion you send from Khub goes through klydo-hub.vercel.app to the developer with only your text, the optional contact, the Khub version and your language. Error logs stay on your PC. The text from "Copy report" includes IP, MAC and serial numbers; use "Create report" to hide them.
 
 ## 🛠️ Build from source
 
