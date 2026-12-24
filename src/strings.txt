@@ -1242,3 +1242,39 @@ fb_done_s|Önerin geliştiriciye ulaştı.|Your suggestion reached the developer
 fb_offline|İnternete ulaşılamadı. Yazdıkların duruyor, sonra yine dene.|No connection. Your text is kept, try again later.
 fb_busy|Kısa sürede çok öneri gönderildi. Biraz sonra yine dene.|Too many suggestions in a short time. Try again in a while.
 fb_fail|Gönderilemedi. Yazdıkların duruyor, sonra yine dene.|Could not be sent. Your text is kept, try again later.
+n_mats|VRAM raporu|VRAM report
+mt_sub|MATS raporunu açar, hangi bellek kanalının hatalı olduğunu gösterir. Yalnızca NVIDIA kartlar için.|Opens a MATS report and shows which memory channel is faulty. NVIDIA cards only.
+mt_open|Rapor aç|Open report
+mt_paste|Metni yapıştır|Paste text
+mt_filter|MATS raporu|MATS report
+mt_how_t|Nasıl kullanılır?|How does it work?
+mt_how|1. Kartı MATS ile test et. MATS, NVIDIA'nın servis yazılımıdır ve Khub'ın içinde gelmez.\n2. Oluşan report.txt dosyasını bu bilgisayara getir.\n3. "Rapor aç" ile dosyayı seç ya da metnini kopyalayıp yapıştır.|1. Test the card with MATS. It is NVIDIA's service software and does not come with Khub.\n2. Bring the report.txt file to this PC.\n3. Choose it with "Open report", or copy its text and paste it.
+mt_why|Khub'ın kendi VRAM testi (Dayanıklılık testi) belleğin hatalı olup olmadığını söyler ama kanalı gösteremez, çünkü Windows programlara belleğin gerçek adresini vermez.|Khub's own VRAM test (Stress tests) tells you whether the memory has faults, but not the channel, because Windows does not give programs the real memory address.
+mt_none|Burada bir MATS raporu bulunamadı.\n\nMATS'in oluşturduğu report.txt dosyasını aç ya da bütün metnini kopyala.|No MATS report was found here.\n\nOpen the report.txt file that MATS wrote, or copy all of its text.
+mt_big|Bu dosya bir MATS raporu olamayacak kadar büyük.|This file is too large to be a MATS report.
+mt_read|Okuma hatası|Read errors
+mt_write|Yazma hatası|Write errors
+mt_unknown|Bilinmeyen|Unknown
+mt_ok|Hata yok|No errors
+mt_errors|{0} hata|{0} errors
+mt_nobits|Bozuk bit yok|No bad bits
+mt_bitsunknown|Raporda bit bilgisi yok|The report does not list the bits
+mt_allbits|32 bitin hepsi hatalı|All 32 bits have errors
+mt_bits|Bozuk bit: {0}|Bad bits: {0}
+mt_tested|{0} MB test edildi|{0} MB tested
+mt_code|hata kodu {0}|error code {0}
+mt_t_clean|Test edilen bölümde hata yok|No errors in the tested part
+mt_s_clean|MATS genelde belleğin yalnızca bir kısmını dener. Sorun sürüyorsa daha büyük bir alanla yeniden test et.|MATS usually tests only part of the memory. If the problem remains, test again with a larger area.
+mt_t_one|Hata {0} kanalında|The errors are on channel {0}
+mt_s_one|Önce bu kanala bağlı bellek çipine ve lehimine bak. Ekran işlemcisinin bu kanala ait kısmı da aynı hatayı verebilir.|Check the memory chip on this channel and its solder first. The part of the GPU that drives this channel can cause the same errors.
+mt_t_pair|Hata {0} kanallarında|The errors are on channels {0}
+mt_s_pair|İki kanal da aynı bellek bölümüne ait. İki çip birden bozulmuş olabilir ama ortak hat, besleme ya da ekran işlemcisi de aynı sonucu verir.|Both channels belong to the same memory partition. Both chips may be bad, but shared lines, power or the GPU give the same result.
+mt_t_some|Hata birkaç kanalda: {0}|Errors on several channels: {0}
+mt_s_some|Bu kanallara bağlı çiplere ve lehimlerine bak. Yan yanaysalar ortak besleme de neden olabilir.|Check the chips on these channels and their solder. If they sit next to each other, a shared supply can also be the cause.
+mt_t_all|Bütün kanallarda hata var|Errors on every channel
+mt_s_all|Bu, tek bir bozuk çipten çok ortak bir soruna benziyor: bellek beslemesi, ekran işlemcisi ya da lehimi, veya karta uymayan bir MATS sürümü. Çip sökmeden önce beslemeleri ölç ve testi tekrarla.|This looks like a shared cause rather than one bad chip: memory power, the GPU or its solder, or a MATS version that does not fit the card. Measure the supplies and repeat the test before removing a chip.
+mt_onebit|Yalnızca tek bit hatalı; bu çoğu zaman lehim ya da hat sorunudur.|Only one bit fails, which is often a solder or line fault.
+mt_fullchip|32 bitin hepsi hatalı; çip hiç cevap vermiyor olabilir.|All 32 bits fail, so the chip may not respond at all.
+mt_few|{0} kanalında da az sayıda hata var.|There are also a few errors on {0}.
+mt_writeonly|Yazma hatası yalnızca {0} kanalında ({1}).|Write errors only on {0} ({1}).
+mt_note|Kanalın kart üzerinde hangi çipe denk geldiği karttan karta değişir. Kesin yeri için kartın şemasına bak. Küçük kareler kanalın 32 veri hattıdır, üzerine gelince bit adı görünür.|Which chip on the board belongs to a channel differs from card to card. Check the card's schematic for the exact place. The small squares are the 32 data lines of the channel; point at one to see its name.

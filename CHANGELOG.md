@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.5.0
+
+### New
+- **VRAM report:** opens the report of MATS, the memory test repair shops use for NVIDIA cards, and shows the errors and bad bits of every memory channel with what the pattern points to. MATS itself is not part of Khub
+
 ## 6.4.0
 
 ### New

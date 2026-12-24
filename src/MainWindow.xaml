@@ -758,6 +758,26 @@
           </StackPanel></Grid>
       </DockPanel>
 
+      <!-- MATS report -->
+      <DockPanel x:Name="P28" Visibility="Collapsed">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="MtPaste" Content="{{mt_paste}}" Margin="0,0,10,0"/><Button x:Name="MtOpen" Content="{{mt_open}}" MinWidth="130" Style="{StaticResource Primary}"/></StackPanel>
+          <StackPanel><TextBlock Text="{{n_mats}}" Style="{StaticResource H1}"/><TextBlock Text="{{mt_sub}}" Style="{StaticResource Dim}" Margin="0,4,16,0"/></StackPanel></DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel Margin="0,0,6,0">
+          <Border x:Name="MtHelp" Style="{StaticResource Card}"><StackPanel><TextBlock Text="{{mt_how_t}}" Style="{StaticResource H2}"/><TextBlock x:Name="MtHow" TextWrapping="Wrap" LineHeight="22"/><TextBlock Text="{{mt_why}}" Style="{StaticResource Dim}" LineHeight="21" Margin="0,12,0,0"/></StackPanel></Border>
+          <StackPanel x:Name="MtBox" Visibility="Collapsed">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,8"><DockPanel><Border x:Name="MtMark" DockPanel.Dock="Left" Width="4" CornerRadius="2" Margin="0,2,16,2"/>
+              <StackPanel><TextBlock x:Name="MtTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock x:Name="MtText" TextWrapping="Wrap" LineHeight="21" Margin="0,6,0,0"/><TextBlock x:Name="MtInfo" Style="{StaticResource Dim}" FontSize="12.5" Margin="0,8,0,12"/>
+                <StackPanel Orientation="Horizontal"><StackPanel Margin="0,0,34,0"><TextBlock Text="{{mt_read}}" Style="{StaticResource Dim}" FontSize="12.5"/><TextBlock x:Name="MtRead" FontSize="20" FontWeight="SemiBold"/></StackPanel><StackPanel Margin="0,0,34,0"><TextBlock Text="{{mt_write}}" Style="{StaticResource Dim}" FontSize="12.5"/><TextBlock x:Name="MtWrite" FontSize="20" FontWeight="SemiBold"/></StackPanel><StackPanel Margin="0,0,34,0"><TextBlock Text="{{mt_unknown}}" Style="{StaticResource Dim}" FontSize="12.5"/><TextBlock x:Name="MtUnknown" FontSize="20" FontWeight="SemiBold"/></StackPanel></StackPanel></StackPanel></DockPanel></Border>
+            <ItemsControl x:Name="MtList" Focusable="False" Margin="0,0,-8,0"><ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate>
+              <Border Background="{StaticResource Panel}" BorderBrush="{Binding Color}" BorderThickness="1" CornerRadius="6" Padding="14,10,14,12" Margin="0,0,8,8"><StackPanel>
+                <DockPanel><Ellipse DockPanel.Dock="Right" Width="9" Height="9" Fill="{Binding Color}" VerticalAlignment="Center"/><TextBlock Text="{Binding Name}" FontSize="20" FontWeight="SemiBold"/></DockPanel>
+                <TextBlock Text="{Binding Head}" Foreground="{Binding Color}" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
+                <DockPanel Margin="0,2,0,0"><TextBlock DockPanel.Dock="Right" Text="{Binding ReadText}" FontSize="12.5"/><TextBlock Text="{{mt_read}}" Style="{StaticResource Dim}" FontSize="12.5"/></DockPanel><DockPanel Margin="0,2,0,0"><TextBlock DockPanel.Dock="Right" Text="{Binding WriteText}" FontSize="12.5"/><TextBlock Text="{{mt_write}}" Style="{StaticResource Dim}" FontSize="12.5"/></DockPanel><DockPanel Margin="0,2,0,0"><TextBlock DockPanel.Dock="Right" Text="{Binding UnknownText}" FontSize="12.5"/><TextBlock Text="{{mt_unknown}}" Style="{StaticResource Dim}" FontSize="12.5"/></DockPanel>
+                <ItemsControl ItemsSource="{Binding Bits}" Focusable="False" Margin="-1,10,-1,0"><ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="16"/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Border Height="11" CornerRadius="2" Margin="1" Background="{Binding Color}" ToolTip="{Binding Tip}"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                <TextBlock Text="{Binding BitText}" Style="{StaticResource Dim}" FontSize="12" Margin="0,6,0,0"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <TextBlock Text="{{mt_note}}" Style="{StaticResource Dim}" LineHeight="20" Margin="2,6,0,0"/></StackPanel></StackPanel></ScrollViewer>
+      </DockPanel>
+
       <!-- Macro -->
       <DockPanel x:Name="P5" Visibility="Collapsed">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">

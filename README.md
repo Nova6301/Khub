@@ -65,6 +65,7 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **What caused the stutters:** each game report names what ran at the moment of a stutter, such as an update using the disk
 - **Fan control:** quiet, balanced, performance or fixed speed for AMD and NVIDIA graphics cards, always at full speed by 85 °C
 - **Phone panel:** scan a QR code to see FPS and temperatures live on your phone, read only and on your home network only
+- **VRAM report:** opens a MATS report of an NVIDIA card and shows which memory channels and bits have errors. MATS itself is not included
 - **Sound:** play on several outputs at once, with separate volume and delay for each, and boost up to 500%
 - **Macro:** record the mouse and keyboard, then repeat at 0.1x to 10x speed
 - **Auto clicker:** any mouse button or key, up to 500 CPS, fixed point, click limit and hold mode
