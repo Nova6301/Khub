@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.5.1
+
+### Fixed
+- **Updates never leave you without Khub:** the new version is first checked to open. If an antivirus blocks it, the version you have stays in place and Khub says so
+- **Drivers:** Khub no longer offers packages that Windows always refuses, such as Intel's name-only drivers dated 1968, which ended with "Failed". If Windows keeps the installed driver, Khub says so and does not offer it again, and a real failure now shows its reason
+- **Driver scan:** Microsoft stops answering after many searches in a short time, and Khub took that for "up to date". It now waits and goes on by itself, and says so if some devices still got no answer
+
 ## 6.5.0
 
 ### New

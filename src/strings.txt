@@ -312,6 +312,7 @@ upd_btn|Güncelle|Update
 upd_down|İndiriliyor… %{0}|Downloading… {0}%
 upd_apply|Kuruluyor, Khub yeniden açılacak…|Installing, Khub will reopen…
 upd_hash|İndirilen dosya doğrulanamadı.|The downloaded file could not be verified.
+upd_blocked|Antivirüs programı yeni sürümü engelledi. Şimdiki sürüm yerinde duruyor, kullanmaya devam edebilirsin.\n\nAlttaki "Önerini yaz" ile antivirüsün gösterdiği adı yazarsan düzeltebiliriz.|The antivirus program blocked the new version. The current version is still in place and keeps working.\n\nPlease use "Send a suggestion" below to tell us the name your antivirus shows, so that it can be fixed.
 upd_fail|Güncelleme yapılamadı: {0}|Update failed: {0}
 n_sound|Ses|Sound
 n_drv|Sürücüler|Drivers
@@ -1146,6 +1147,9 @@ cat_src|Microsoft Update Kataloğu|Microsoft Update Catalog
 cat_scan|Aygıtlar taranıyor {0}/{1}…|Scanning devices {0}/{1}…
 cat_done|{0} aygıt tarandı.|{0} devices scanned.
 cat_none|Hepsinin sürücüsü güncel.|All their drivers are up to date.
+cat_wait|Microsoft kısa bir ara istedi, tarama birazdan sürecek…|Microsoft asked for a short break, the scan goes on in a moment…
+cat_limit|Microsoft {0} aygıt için yanıt vermedi; kısa sürede çok arama yapılınca olur. Birkaç dakika sonra yeniden ara; kaldığı yerden devam eder.|Microsoft did not answer for {0} devices; this happens after many searches in a short time. Search again in a few minutes; it continues where it stopped.
+drv_part|Taramanın bir kısmı tamamlanamadı|Part of the scan could not be finished
 cat_nolink|Katalogdan indirme bağlantısı alınamadı.|Could not get a download link from the catalog.
 cat_noinf|İndirilen pakette sürücü dosyası yok.|The downloaded package has no driver in it.
 drv_one|Güncelle|Update
@@ -1159,6 +1163,9 @@ drv_looking|Sürücüler taranıyor…|Scanning drivers…
 drv_wait|Sırada|Queued
 drv_busy|Güncelleniyor…|Updating…
 drv_done1|Güncellendi ✓|Updated ✓
+drv_kept1|Kurulu olan daha uygun|Current one kept
+drv_kept|{0} sürücü değiştirilmedi: Windows kurulu olanı daha uygun buldu. Sorun yok, bir daha önerilmeyecek.|{0} drivers were not changed: Windows found the installed one a better match. This is fine; they will not be offered again.
+drv_code|Windows sürücüyü kuramadı (kod {0})|Windows could not install the driver (code {0})
 drv_fail1|Kurulamadı|Failed
 dk_display|Ekran kartı|Graphics card
 dk_media|Ses, görüntü ve oyun aygıtları|Sound, video and game controllers

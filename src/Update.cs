@@ -98,12 +98,33 @@ namespace Khub
                 }
                 return;
             }
-            // A running exe cannot be deleted, but it can be renamed
-            string old = exe + ".old"; if (File.Exists(old)) File.Delete(old);
-            string next = exe + ".new"; File.Copy(file, next, true);
-            File.Move(exe, old);
-            try { File.Move(next, exe); } catch { File.Move(old, exe); throw; }
-            App.Release(); Process.Start(new ProcessStartInfo(exe, "--restart") { UseShellExecute = true });
+            Swap(exe, file, Opens); App.Release();
+            try { Process.Start(new ProcessStartInfo(exe, "--restart") { UseShellExecute = true }); }
+            catch { App.Reacquire(); Back(exe); throw; }
+        }
+        /// Puts the new version in place only after it was seen to open; the old one stays when anything goes wrong.
+        internal static void Swap(string exe, string file, Func<string, bool> opens)
+        {
+            string old = exe + ".old", next = exe + ".new"; if (File.Exists(old)) File.Delete(old);
+            try
+            {
+                File.Copy(file, next, true); if (!opens(next) || !File.Exists(next)) throw new IOException(L.T("upd_blocked"));
+                File.Move(exe, old); // a running exe cannot be deleted, but it can be renamed
+                try { File.Move(next, exe); if (!opens(exe) || !File.Exists(exe)) throw new IOException(L.T("upd_blocked")); } catch { Back(exe); throw; }
+            }
+            catch { try { File.Delete(next); } catch (IOException) { } catch (UnauthorizedAccessException) { } throw; }
+        }
+        static void Back(string exe) { string old = exe + ".old"; if (!File.Exists(old)) return; if (File.Exists(exe)) File.Delete(exe); File.Move(old, exe); }
+        /// Starts the file with --check, which ends at once with 0. An antivirus that refuses the file stops it here.
+        internal static bool Opens(string file)
+        {
+            using (Process p = Process.Start(new ProcessStartInfo(file, "--check") { UseShellExecute = false, CreateNoWindow = true })) { if (p.WaitForExit(60000)) return p.ExitCode == 0; try { p.Kill(); } catch (InvalidOperationException) { } return false; }
+        }
+        /// Windows' codes 225 and 226: an antivirus refused the file
+        internal static bool Blocked(Exception e)
+        {
+            for (; e != null; e = e.InnerException) { System.ComponentModel.Win32Exception w = e as System.ComponentModel.Win32Exception; int c = w != null ? w.NativeErrorCode : e.HResult & 0xFFFF; if ((w != null || unchecked((uint)e.HResult) >> 16 == 0x8007) && (c == 225 || c == 226)) return true; }
+            return false;
         }
         public static void CleanOld() { try { foreach (string d in Directory.GetDirectories(Path.GetTempPath(), "KhubUpdate_*")) if (Directory.GetCreationTimeUtc(d) < DateTime.UtcNow.AddHours(-1)) try { Directory.Delete(d, true); } catch { } } catch { } try { if (File.Exists(Exe + ".old")) File.Delete(Exe + ".old"); } catch { } }
     }
@@ -165,7 +186,7 @@ namespace Khub
             catch (Exception e)
             {
                 updating = false; Btn("UpdBtn").IsEnabled = Btn("VerBtn").IsEnabled = true; Txt("UpdText").Text = Fmt("upd_ready", r.Version.ToString(3));
-                timer.Start(); RegisterAll(); Warn(Fmt("upd_fail", e.Message));
+                timer.Start(); RegisterAll(); Warn(Update.Blocked(e) ? L.T("upd_blocked") : Fmt("upd_fail", e.Message));
             }
         }
         public static bool TestMode;

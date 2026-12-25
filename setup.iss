@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId={{7B1F0B64-2C0E-4E0A-9B53-6C1D2A4F8E21}
 AppName=Khub
-AppVersion=6.5.0
+AppVersion=6.5.1
 AppPublisher=Khub
 DefaultDirName={autopf}\Khub
 DefaultGroupName=Khub
@@ -36,6 +36,10 @@ tr.CpuTempBusy=İşlemci sıcaklığı hazırlanıyor…
 en.Extras=Extras:
 en.CpuTemp=Show the CPU temperature (also installs the PawnIO driver)
 en.CpuTempBusy=Preparing the CPU temperature…
+tr.Blocked=Antivirüs programı Khub'ın yeni sürümünü engelledi.
+en.Blocked=The antivirus program blocked the new version of Khub.
+tr.KeptOld=Önceki sürüm geri kondu, kullanmaya devam edebilirsin.
+en.KeptOld=The previous version was put back and keeps working.
 
 [Files]
 Source: "dist\Khub.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -72,11 +76,32 @@ begin
   Result := not FileExists(ExpandConstant('{commonpf64}\PawnIO\PawnIOLib.dll'));
 end;
 
+// The new version must be seen to open; if an antivirus refuses it, the previous one comes back
+procedure CheckNew;
+var
+  Code: Integer;
+  Exe, Text: String;
+begin
+  Exe := ExpandConstant('{app}\Khub.exe');
+  if Exec(Exe, '--check', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0) and FileExists(Exe) then begin
+    DeleteFile(Exe + '.old');
+    Exit;
+  end;
+  Text := CustomMessage('Blocked');
+  if FileExists(Exe + '.old') then begin
+    DeleteFile(Exe);
+    if RenameFile(Exe + '.old', Exe) then Text := Text + #13#10#13#10 + CustomMessage('KeptOld');
+  end;
+  MsgBox(Text, mbError, MB_OK);
+end;
+
 // Never during silent updates: the driver is installed only by someone who saw the choice
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Code: Integer;
 begin
+  if CurStep = ssInstall then CopyFile(ExpandConstant('{app}\Khub.exe'), ExpandConstant('{app}\Khub.exe.old'), False);
+  if CurStep = ssPostInstall then CheckNew;
   if (CurStep = ssPostInstall) and not WizardSilent and NoDriver and WizardIsTaskSelected('cputemp') then begin
     WizardForm.StatusLabel.Caption := CustomMessage('CpuTempBusy');
     ShellExec('runas', ExpandConstant('{app}\Khub.exe'), '--install-temp', '', SW_HIDE, ewWaitUntilTerminated, Code);

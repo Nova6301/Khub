@@ -31,6 +31,7 @@ namespace Khub
         public string Provider { get; set; }
         public string Version { get; set; }
         public DateTime Date { get; set; }
+        internal DateTime Raw; // as written in the driver, also when it is only a placeholder
         public string Hw, Class = "";
         public string Kind { get { return DeviceKind.Name(Class); } }
         public string DateText { get { return Date == DateTime.MinValue ? "—" : Date.ToString("dd.MM.yyyy"); } }
@@ -50,7 +51,8 @@ namespace Khub
         public static string Name(string c) { string[] v; return L.T(c != null && map.TryGetValue(c, out v) ? v[0] : "dk_other"); }
         public static string Glyph(string c) { string[] v; return c != null && map.TryGetValue(c, out v) ? v[1] : "\uE772"; }
     }
-    internal class InstallResult { public int Ok, Failed; public bool Reboot, RestorePoint; }
+    internal enum DriverOutcome { Installed, Kept, Failed }
+    internal class InstallResult { public int Ok, Failed, Kept; public bool Reboot, RestorePoint; public readonly List<string> Why = new List<string>(); }
 
     /// Drivers only come from Microsoft's signed Windows Update catalog.
     internal static class Drivers
@@ -65,9 +67,10 @@ namespace Khub
                 foreach (ManagementObject o in q.Get())
                 {
                     DateTime d = DateTime.MinValue; try { d = ManagementDateTimeConverter.ToDateTime(Convert.ToString(o["DriverDate"])); } catch { }
+                    DateTime raw = d;
                     // 18.07.1968 (Intel) ve 21.06.2006 (Windows) are placeholders, not real dates
                     if (d.Year < 2000 || d.Date == new DateTime(2006, 6, 21)) d = DateTime.MinValue;
-                    r.Add(new DriverItem { Name = Convert.ToString(o["DeviceName"]), Provider = Convert.ToString(o["DriverProviderName"]), Version = Convert.ToString(o["DriverVersion"]), Date = d, Hw = Convert.ToString(o["HardWareID"]), Class = Convert.ToString(o["DeviceClass"]) });
+                    r.Add(new DriverItem { Name = Convert.ToString(o["DeviceName"]), Provider = Convert.ToString(o["DriverProviderName"]), Version = Convert.ToString(o["DriverVersion"]), Date = d, Raw = raw, Hw = Convert.ToString(o["HardWareID"]), Class = Convert.ToString(o["DeviceClass"]) });
                 }
             return r;
         }
@@ -120,13 +123,19 @@ namespace Khub
                     progress(string.Format(L.T("drv_doing"), want.Title)); state(want, 0);
                     if (!(bool)u.EulaAccepted) u.AcceptEula();
                     dynamic one = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.UpdateColl")); one.Add(u);
-                    dynamic dl = session.CreateUpdateDownloader(); dl.Updates = one; if ((int)dl.Download().ResultCode != 2) { res.Failed++; state(want, 2); continue; }
+                    dynamic dl = session.CreateUpdateDownloader(); dl.Updates = one; dynamic got = dl.Download(); if ((int)got.ResultCode != 2) { res.Failed++; res.Why.Add(want.Title + ": " + string.Format(L.T("drv_code"), "0x" + ((int)got.HResult).ToString("X8"))); state(want, 2); continue; }
                     dynamic ins = session.CreateUpdateInstaller(); ins.Updates = one; dynamic r = ins.Install();
-                    if ((int)r.ResultCode == 2) { res.Ok++; state(want, 1); } else { res.Failed++; state(want, 2); } if ((bool)r.RebootRequired) res.Reboot = true;
+                    if ((int)r.ResultCode == 2) { res.Ok++; state(want, 1); } else { res.Failed++; res.Why.Add(want.Title + ": " + string.Format(L.T("drv_code"), "0x" + ((int)r.HResult).ToString("X8"))); state(want, 2); } if ((bool)r.RebootRequired) res.Reboot = true;
                 }
-                catch (Exception) { res.Failed++; state(want, 2); }
+                catch (Exception e) { res.Failed++; res.Why.Add(want.Title + ": " + e.Message); state(want, 2); }
             }
             return res;
+        }
+        /// What to tell at the end: only what happened, with the reason of every failure
+        internal static string Summary(InstallResult r)
+        {
+            List<string> m = new List<string>(); if (r.Ok > 0 || r.Failed > 0) m.Add(string.Format(L.T("drv_done"), r.Ok, r.Failed)); if (r.Kept > 0) m.Add(string.Format(L.T("drv_kept"), r.Kept));
+            if (r.Why.Count > 0) m.Add(string.Join("\n", r.Why.Take(5))); if (r.Reboot) m.Add(L.T("drv_reboot")); if (!r.RestorePoint && r.Ok > 0) m.Add(L.T("drv_nopoint")); return string.Join("\n\n", m);
         }
         internal static bool RestorePoint()
         {

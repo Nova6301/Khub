@@ -13,8 +13,10 @@ using System.Windows;
 [assembly: AssemblyTitle("Khub")]
 [assembly: AssemblyProduct("Khub")]
 [assembly: AssemblyDescription("PC cleanup, system info, sound, macro and auto clicker")]
-[assembly: AssemblyVersion("6.5.0.0")]
-[assembly: AssemblyFileVersion("6.5.0.0")]
+[assembly: AssemblyCompany("Klydo")]
+[assembly: AssemblyCopyright("MIT License, github.com/Nova6301/Khub")]
+[assembly: AssemblyVersion("6.5.1.0")]
+[assembly: AssemblyFileVersion("6.5.1.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 [assembly: System.Runtime.InteropServices.ComVisible(false)]
 [assembly: ThemeInfo(ResourceDictionaryLocation.None, ResourceDictionaryLocation.None)]
@@ -104,6 +106,7 @@ namespace Khub
         public static int Main(string[] args)
         {
             int guard; if (args.Length >= 2 && args[0] == "--audio-guard" && int.TryParse(args[1], out guard)) { if (args.Length > 2) Settings.Dir = args[2]; Audio.Guard(guard); return 0; }
+            if (args.Contains("--check")) return 0; // an update asks whether this version can open at all
             LoadSettings(); CrashLog.Hook();
             if (args.Contains("--install-temp")) { try { CpuTemp.Install(); return 0; } catch (Exception e) { CrashLog.Write(e, "temp"); return 1; } } // started by the installer
             if (args.Contains("--autoclean")) { AutoClean.Run(AutoClean.Groups(Settings.Int("autoclean_bin", 0) == 1)); return 0; }

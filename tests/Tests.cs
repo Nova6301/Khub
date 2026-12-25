@@ -32,7 +32,7 @@ namespace Khub
             try
             {
                 string mode = args.Length > 0 ? args[0] : "unit";
-                if (mode == "unit") { if (args.Length > 1) ReportCopy = args[1]; CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); BenchTests(); ExtraTests(tmp); MacroFile(tmp); PrefTests(tmp); UpdateTests(tmp); FeedbackTests(); MatsTests(); Five(); }
+                if (mode == "unit") { if (args.Length > 1) ReportCopy = args[1]; CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); BenchTests(); ExtraTests(tmp); MacroFile(tmp); PrefTests(tmp); UpdateTests(tmp); SafeUpdateTests(tmp); DriverRankTests(); FeedbackTests(); MatsTests(); Five(); }
                 else if (mode == "sound") SoundTest();
                 else if (mode == "guard") GuardTest(args[1], tmp);
                 else if (mode == "multi") MultiTest();
