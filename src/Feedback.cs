@@ -60,7 +60,7 @@ namespace Khub
             };
             w.Closed += delegate { if (!sent) { draft = text.Text; draftContact = contact.Text; } };
             w.Content = new Border { Width = 520, Padding = new Thickness(26), CornerRadius = new CornerRadius(14), Background = brush("Panel"), BorderBrush = brush("Line"), BorderThickness = new Thickness(1), Child = body };
-            w.Loaded += delegate { text.Focus(); text.CaretIndex = text.Text.Length; }; return w;
+            w.Loaded += delegate { text.Focus(); text.CaretIndex = text.Text.Length; }; Dialog.Hide(w); return w;
         }
         public static void Show(Window owner)
         {
@@ -70,6 +70,6 @@ namespace Khub
 
     internal partial class MainWindow
     {
-        void InitFoot() { Btn("SiteBtn").Click += delegate { Process_(Feedback.Site); }; Btn("IdeaBtn").Click += delegate { Feedback.Show(Window); }; }
+        void InitFoot() { Btn("SiteBtn").Click += delegate { Process_(Feedback.Site); }; Btn("IdeaBtn").Click += delegate { Feedback.Show(Window); }; Btn("NotesBtn").Click += delegate { NoteWindow.Show(Window); }; SizeChangedEventHandler fit = delegate { Show_("BetaText", Window.ActualWidth >= 1130); }; Window.SizeChanged += fit; }
     }
 }

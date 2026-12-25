@@ -36,6 +36,7 @@ namespace Khub
                 else if (mode == "sound") SoundTest();
                 else if (mode == "bin") BinTest(args[1]);
                 else if (mode == "links") { LinkTests(tmp); LinkClicks(tmp); }
+                else if (mode == "off") OffLists(args.Length > 1 ? args[1] : null);
                 else if (mode == "linkpage") { L.Lang = args.Length > 2 ? 1 : 0; LinkPage(args[1]); }
                 else if (mode == "duppage") { MainWindow.TestMode = true; L.Lang = args.Length > 2 ? 1 : 0; Settings.Set("theme", Environment.GetEnvironmentVariable("KHUB_THEME") ?? Theme.Default); MainWindow mw = Open("1"); mw.Go(1); mw.SampleDups(); Pump(500); Note(mw.DupInfo); Shot(mw.Window, args[1] + ".png"); mw.DupFiles(true); Pump(500); Shot(mw.Window, args[1] + "-files.png"); mw.DupFiles(false); mw.Window.Width = 980; mw.Window.Height = 620; Pump(500); Shot(mw.Window, args[1] + "-small.png"); mw.Window.Close(); }
                 else if (mode == "guard") GuardTest(args[1], tmp);

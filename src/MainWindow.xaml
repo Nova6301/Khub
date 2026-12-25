@@ -150,7 +150,8 @@
           <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="#2C4552"/></Trigger>
         </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
-    <Style TargetType="ListView"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="ItemContainerStyle" Value="{StaticResource GridRow}"/>
+    <!-- Own templates, because the ones of Windows turn white while a list is switched off -->
+    <Style TargetType="ListView"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListView"><Border Background="{TemplateBinding Background}"><ScrollViewer x:Name="s" Focusable="False" Style="{DynamicResource {x:Static GridView.GridViewScrollViewerStyleKey}}" Padding="{TemplateBinding Padding}"><ItemsPresenter/></ScrollViewer></Border><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="s" Property="Opacity" Value="0.55"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="ItemContainerStyle" Value="{StaticResource GridRow}"/>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/><Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/></Style>
     <Style x:Key="Pick" TargetType="ListBoxItem">
       <Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -161,7 +162,7 @@
           <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="#2C4552"/></Trigger>
         </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
-    <Style TargetType="ListBox"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="ItemContainerStyle" Value="{StaticResource Pick}"/>
+    <Style TargetType="ListBox"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBox"><Border Background="{TemplateBinding Background}"><ScrollViewer x:Name="s" Focusable="False" Padding="{TemplateBinding Padding}"><ItemsPresenter/></ScrollViewer></Border><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="s" Property="Opacity" Value="0.55"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="ItemContainerStyle" Value="{StaticResource Pick}"/>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/></Style>
     <DataTemplate x:Key="RowT"><Grid Margin="0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <TextBlock Text="{Binding Key}" Style="{StaticResource Dim}" Margin="0,0,12,0"/><TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/></Grid></DataTemplate>
@@ -244,7 +245,7 @@
       <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="32,0,26,0" Padding="0,7"><DockPanel>
         <Button x:Name="SiteBtn" DockPanel.Dock="Right" Style="{StaticResource Foot}" VerticalAlignment="Center" ToolTip="{{fb_site}}"><StackPanel Orientation="Horizontal"><TextBlock Text="klydo-hub.vercel.app" Foreground="{StaticResource AccentText}" FontSize="12.5"/><TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Foreground="{StaticResource AccentText}" Margin="7,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Background="{StaticResource AccentGrad}" CornerRadius="4" Padding="7,1,7,2" VerticalAlignment="Center"><TextBlock Text="Beta" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource OnAccent}"/></Border>
-          <TextBlock Text="{{fb_beta}}" Style="{StaticResource Dim}" TextWrapping="NoWrap" FontSize="12.5" VerticalAlignment="Center" Margin="10,0,12,0"/><Button x:Name="IdeaBtn" Content="{{fb_btn}}" Height="28" Padding="12,0" FontSize="12.5"/></StackPanel></DockPanel></Border>
+          <TextBlock x:Name="BetaText" Text="{{fb_beta}}" Style="{StaticResource Dim}" TextWrapping="NoWrap" FontSize="12.5" VerticalAlignment="Center" Margin="10,0,0,0"/><Button x:Name="IdeaBtn" Content="{{fb_btn}}" Height="28" Padding="12,0" FontSize="12.5" Margin="12,0,0,0"/><Button x:Name="NotesBtn" Content="{{rn_tab}}" Height="28" Padding="12,0" FontSize="12.5" Margin="8,0,0,0"/></StackPanel></DockPanel></Border>
       <Grid Margin="32,24,26,14">
 
       <!-- Home -->
@@ -629,7 +630,7 @@
       <!-- Settings -->
       <DockPanel x:Name="P16" Visibility="Collapsed">
         <TextBlock DockPanel.Dock="Top" Text="{{n_set}}" Style="{StaticResource H1}" Margin="0,0,0,14"/>
-        <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" CornerRadius="5" Padding="3" HorizontalAlignment="Left" Margin="0,0,0,14"><StackPanel Orientation="Horizontal"><RadioButton x:Name="PTab1" GroupName="set" Content="{{se_general}}" IsChecked="True" Style="{StaticResource Seg}"/><RadioButton x:Name="PTab2" GroupName="set" Content="{{se_history}}" Style="{StaticResource Seg}"/><RadioButton x:Name="PTab4" GroupName="set" Content="{{rn_tab}}" Style="{StaticResource Seg}"/><RadioButton x:Name="PTab3" GroupName="set" Content="{{se_about}}" Style="{StaticResource Seg}"/></StackPanel></Border>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" CornerRadius="5" Padding="3" HorizontalAlignment="Left" Margin="0,0,0,14"><StackPanel Orientation="Horizontal"><RadioButton x:Name="PTab1" GroupName="set" Content="{{se_general}}" IsChecked="True" Style="{StaticResource Seg}"/><RadioButton x:Name="PTab2" GroupName="set" Content="{{se_history}}" Style="{StaticResource Seg}"/><RadioButton x:Name="PTab3" GroupName="set" Content="{{se_about}}" Style="{StaticResource Seg}"/></StackPanel></Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto"><Grid Margin="0,0,6,0">
           <StackPanel x:Name="PGen">
           <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel><TextBlock Text="{{se_look}}" Style="{StaticResource H2}"/>
@@ -662,7 +663,6 @@
             <TextBlock x:Name="PEmpty" Text="{{hy_empty}}" Style="{StaticResource Dim}" Margin="2,10"/>
             <ItemsControl x:Name="PList" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,7"><DockPanel><Button DockPanel.Dock="Right" Content="{{hy_undo}}" Visibility="{Binding UndoVis}" Height="28" Margin="14,0,0,0" VerticalAlignment="Center"/>
               <TextBlock DockPanel.Dock="Left" Text="{Binding WhenText}" Style="{StaticResource Dim}" Width="126"/><TextBlock DockPanel.Dock="Left" Text="{Binding TypeText}" FontWeight="SemiBold" Width="150"/><TextBlock Text="{Binding Text}" TextWrapping="Wrap"/></DockPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel>
-          <StackPanel x:Name="PNotes" Visibility="Collapsed"/>
           <StackPanel x:Name="PAbout" Visibility="Collapsed"><Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel><TextBlock x:Name="PVer" FontSize="20" FontWeight="SemiBold"/><TextBlock Text="{{se_about_s}}" Style="{StaticResource Dim}" Margin="0,4,0,14"/><StackPanel Orientation="Horizontal"><Button x:Name="PGit" Content="GitHub" Margin="0,0,10,0"/><Button x:Name="PIssue" Content="{{se_issue}}"/></StackPanel></StackPanel></Border>
             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="{{se_logs}}" Style="{StaticResource H2}"/><TextBlock x:Name="PCrash"/><TextBlock Text="{{se_logs_s}}" Style="{StaticResource Dim}" Margin="0,4,0,14"/><Button x:Name="PLogs" Content="{{se_openlogs}}" HorizontalAlignment="Left"/></StackPanel></Border></StackPanel>
         </Grid></ScrollViewer></DockPanel>

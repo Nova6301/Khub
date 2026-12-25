@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.7.1
+
+### Changed
+- **Release notes** moved from Settings to the bottom of every page, next to "Send a suggestion"
+
+### Fixed
+- **White lists:** the lists on the Cleanup page and in the File finder turned white and unreadable while Khub was working
+
 ## 6.7.0
 
 ### New

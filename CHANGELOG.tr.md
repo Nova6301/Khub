@@ -1,5 +1,13 @@
 # Güncelleme notları
 
+## 6.7.1
+
+### Değişen
+- **Güncelleme notları** Ayarlar'dan her sayfanın altına, "Önerini yaz"ın yanına taşındı
+
+### Düzeltilen
+- **Beyazlayan listeler:** Khub çalışırken Temizlik sayfasındaki ve Dosya bulucu'daki listeler bembeyaz ve okunmaz oluyordu
+
 ## 6.7.0
 
 ### Yeni

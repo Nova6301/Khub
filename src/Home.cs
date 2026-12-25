@@ -31,6 +31,8 @@ namespace Khub
     /// Dark in-app dialog that replaces the system message box.
     internal static class Dialog
     {
+        /// Windows moves a small window onto the nearest screen when its owner is off screen; tests must not appear in front of anybody
+        internal static void Hide(Window w) { if (!MainWindow.TestMode) return; w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -9000; w.Top = 100; }
         public static bool Show(Window owner, string text, bool ask)
         {
             Window w = new Window { WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight, ShowInTaskbar = false,
@@ -41,7 +43,7 @@ namespace Khub
             StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 22, 0, 0) }; if (ask) buttons.Children.Add(no); else ok.IsCancel = true; buttons.Children.Add(ok);
             StackPanel body = new StackPanel(); body.Children.Add(new ScrollViewer { Content = t, MaxHeight = 400, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }); body.Children.Add(buttons);
             w.Content = new Border { Width = 480, Padding = new Thickness(26), CornerRadius = new CornerRadius(14), Background = (Brush)owner.FindResource("Panel"), BorderBrush = (Brush)owner.FindResource("Line"), BorderThickness = new Thickness(1), Child = body };
-            w.Loaded += delegate { (ask ? no : ok).Focus(); }; // the safe answer has focus
+            w.Loaded += delegate { (ask ? no : ok).Focus(); }; Hide(w); // the safe answer has focus
             double old = ((UIElement)owner.Content).Opacity; ((UIElement)owner.Content).Opacity = 0.45;
             try { return w.ShowDialog() == true; } finally { ((UIElement)owner.Content).Opacity = old; }
         }
