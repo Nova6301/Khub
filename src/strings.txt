@@ -708,7 +708,30 @@ du_found|{0} kopya grubu, fazlalıklar {1}|{0} sets of copies, {1} could be free
 du_none|Kopya dosya bulunamadı.|No duplicates found.
 du_pick|En eskisini tut, diğerlerini seç|Keep the oldest, select the rest
 du_whole|Bir grubun bütün kopyaları seçili. Her gruptan en az birini bırak.|Every copy of a set is selected. Keep at least one of each.
-du_check|Silmeden önce yeniden karşılaştırılıyor…|Comparing again before deleting…
+du_check|Silmeden önce yeniden karşılaştırılıyor… {0}|Comparing again before deleting… {0}
+du_moving|Geri dönüşüm kutusuna taşınıyor…|Moving to the recycle bin…
+du_all|Bütün diskler|All drives
+du_dirs|Klasörler|Folders
+du_files|Dosyalar|Files
+du_clear|Seçimi temizle|Clear selection
+du_link|Yerine kısayol bırak|Leave a shortcut
+du_link_t|Silinen her dosyanın yerine, kalan kopyayı açan bir kısayol konur.|A shortcut that opens the remaining copy takes the place of every deleted file.
+df_folder|Klasör|Folder
+df_count|Kopya|Copies
+df_size|Açılacak yer|Can be freed
+df_clean|Buradan sil|Delete here
+df_keep|Burada kalsın|Keep here
+df_clean_t|Bu klasördeki kopyaları seçer. Her dosyadan bir tane mutlaka kalır.|Selects the copies in this folder. One of each file always stays.
+df_keep_t|Buradaki dosyalar kalır, aynılarının başka yerlerdeki kopyaları seçilir.|The files here stay, and their copies in other places are selected.
+df_also|Aynıları: {0}|Same files: {0}
+du_tip|Bir klasörü işaretle, kopyaları senin için seçilsin. Tek tek seçmek için Dosyalar'a geç.|Tick a folder and its copies are selected for you. Switch to Files to pick them one by one.
+du_ask|{0} kopya dosya ({1}) geri dönüşüm kutusuna taşınacak. Her dosyanın bir aynısı yerinde kalır. Windows, kutuya sığmayanları kalıcı olarak silebilir.\n\nDevam edilsin mi?|Move {0} copies ({1}) to the recycle bin? One of each file stays where it is. Windows may delete what does not fit in the bin for good.
+du_ask_link|Silinenlerin yerine kısayol bırakılacak. Kalan dosyayı taşır ya da silersen kısayol çalışmaz.|A shortcut takes the place of each one. It stops working if you move or delete the remaining file.
+du_ask_code|Seçilenlerin {0} tanesi program dosyası (.exe, .dll gibi). Bir program onu o klasörde arıyorsa çalışmayabilir.|{0} of them are program files (such as .exe and .dll). A program that needs them in that folder may stop working.
+du_done|{0} kopya taşındı ({1}).|{0} copies moved ({1}).
+du_done_link|{0} kısayol bırakıldı.|{0} shortcuts left.
+du_bin|Yer, geri dönüşüm kutusunu boşaltınca açılır.|The space is freed when you empty the recycle bin.
+du_left|{0} dosya atlandı. Açık olabilirler, içerikleri değişmiş olabilir ya da yolları çok uzun olabilir.|{0} files were skipped. They may be open, have changed, or have a path that is too long.
 du_skip|Bazı dosyalar atlandı. Açık olabilirler ya da içerikleri değişmiş olabilir.|Some files were skipped. They may be open or have changed.
 ac_title|Otomatik temizlik|Scheduled cleanup
 ac_when|Ne sıklıkta|How often

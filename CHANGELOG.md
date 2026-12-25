@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.6.0
+
+### New
+- **Duplicates by folder:** tick a folder to delete its copies, or to keep it and select its copies everywhere else. Every folder shows how much it would free and where the same files are. Picking files one by one still works
+- **Leave a shortcut:** every deleted copy can be replaced by a shortcut that opens the file that stays
+- **All drives** can be searched for duplicates at once, and up to 20,000 sets are shown instead of 1,000
+
+### Changed
+- Duplicates in Steam's game folders are left alone, because games need their own files
+- Khub warns when program files are among the selected copies
+
 ## 6.5.1
 
 ### Fixed
