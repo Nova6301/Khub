@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.7.0
+
+### New
+- **Shortcuts:** every shortcut left in place of a copy is now listed in the File finder, with the file it opens and whether it still works
+- **Repair a shortcut:** a file you moved or renamed is found and its shortcuts are pointed to it again
+- **Turn into real files:** one click puts a real copy of the file back where the shortcut is
+- **A note next to files:** if you like, a .md file next to the original lists where its shortcuts are. Off by default
+- **Release notes:** what changed in every version can now be read in Settings
+
+### Changed
+- Khub warns before it deletes a file that shortcuts open. When it deletes copies, it points the shortcuts to the file that stays by itself
+
 ## 6.6.0
 
 ### New

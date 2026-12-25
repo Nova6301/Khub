@@ -16,6 +16,7 @@ namespace Khub
     {
         public int Set { get; set; }
         public bool First { get; set; } // oldest copy of its set
+        internal string Sum = ""; // content, known once it was compared before deleting
         internal bool? Hand; // ticked or cleared by hand, stronger than the folder's choice
         public string SetText { get { return Fmt(); } }
         string Fmt() { return string.Format(L.T("du_set"), Set); }
@@ -48,6 +49,7 @@ namespace Khub
             return ct.IsCancellationRequested ? new List<List<DupItem>>() : found;
         }
         /// Folders whose copies belong to Windows or to programs
+        internal static bool Skip(string d) { return Skip(d, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData")); }
         static bool Skip(string d, string appData) { string n = Path.GetFileName(d).ToLowerInvariant(); return n == ".git" || n == "node_modules" || n == "$recycle.bin" || n == "steamapps" || n == "windowsapps" || n == "system volume information" || d.Equals(appData, StringComparison.OrdinalIgnoreCase) || Protect.InTree(d); }
         static string Id(string p) { try { using (FileStream f = Open(p)) { Info i; return GetFileInformationByHandle(f.SafeFileHandle, out i) ? i.vol + ":" + i.idHi + ":" + i.idLo : null; } } catch { return null; } }
         static FileStream Open(string p) { return new FileStream(Util.Long(p), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 20, FileOptions.SequentialScan); }
@@ -70,7 +72,7 @@ namespace Khub
             {
                 if (ct.IsCancellationRequested) break; progress(string.Format(L.T("du_check"), L.Pct(total == 0 ? 100 : 100 * done / total))); done += g.Sum(x => x.On ? x.Size : 0);
                 DupItem keep = g.FirstOrDefault(x => !x.On && File.Exists(Util.Long(x.Path))); if (keep == null) continue; string h = Hash(keep.Path, long.MaxValue, ct); if (h == null) continue;
-                r.AddRange(g.Where(x => x.On && Hash(x.Path, long.MaxValue, ct) == h).Select(x => new KeyValuePair<DupItem, string>(x, keep.Path)));
+                r.AddRange(g.Where(x => x.On && Hash(x.Path, long.MaxValue, ct) == h).Select(x => { x.Sum = h; return new KeyValuePair<DupItem, string>(x, keep.Path); }));
             }
             return ct.IsCancellationRequested ? new List<KeyValuePair<DupItem, string>>() : r;
         }
@@ -89,6 +91,9 @@ namespace Khub
             {
                 r.Gone = ok.Select(x => x.Key).Where(x => !File.Exists(Util.Long(x.Path))).ToList();
                 foreach (KeyValuePair<DupItem, string> l in links) { if (!File.Exists(Util.Long(l.Key.Path))) { r.Links++; continue; } try { File.Delete(l.Value); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+                HashSet<DupItem> gone = new HashSet<DupItem>(r.Gone); Dictionary<string, string> stays = ok.Where(x => gone.Contains(x.Key)).ToDictionary(x => x.Key.Path, x => x.Value, StringComparer.OrdinalIgnoreCase);
+                Links.Follow(stays); // shortcuts that opened a file which is now gone open the one that stays
+                Links.Add(r.Gone.Where(links.ContainsKey).Select(x => new LinkRec { Link = links[x], Copy = x.Path, Target = stays[x.Path], Size = x.Size, Hash = x.Sum }));
             }
             return r;
         }
@@ -105,7 +110,7 @@ namespace Khub
         void InitDup()
         {
             ComboBox a = Cmb("LWhere"), w = Cmb("UWhere"); foreach (object o in a.Items) w.Items.Add(o); w.Items.Add(L.T("du_all")); w.SelectedIndex = 0; Btn("UDelete").IsEnabled = Btn("UPick").IsEnabled = Btn("UNone").IsEnabled = false; Fill("UFiles", 1); Fill("UDirs", 0);
-            RoutedEventHandler tab = delegate { Show_("LBig", Checked("LTab1")); Show_("LDup", Checked("LTab2")); }; F<RadioButton>("LTab1").Checked += tab; F<RadioButton>("LTab2").Checked += tab;
+            RoutedEventHandler tab = delegate { Show_("LBig", Checked("LTab1")); Show_("LDup", Checked("LTab2")); Show_("LLink", Checked("LTab3")); }; F<RadioButton>("LTab1").Checked += tab; F<RadioButton>("LTab2").Checked += tab; F<RadioButton>("LTab3").Checked += tab; InitLinks();
             RoutedEventHandler view = delegate { DupView(); }; F<RadioButton>("UByDir").Checked += view; F<RadioButton>("UByFile").Checked += view;
             CheckBox link = F<CheckBox>("ULink"); link.IsChecked = Opt("dup_link", false); link.Click += delegate { Settings.Set("dup_link", link.IsChecked == true ? 1 : 0); };
             Btn("UBrowse").Click += delegate { using (System.Windows.Forms.FolderBrowserDialog f = new System.Windows.Forms.FolderBrowserDialog()) if (f.ShowDialog() == System.Windows.Forms.DialogResult.OK) { if (!w.Items.Contains(f.SelectedPath)) w.Items.Add(f.SelectedPath); w.SelectedItem = f.SelectedPath; } };

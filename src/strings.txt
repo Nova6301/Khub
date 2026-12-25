@@ -726,7 +726,7 @@ df_keep_t|Buradaki dosyalar kalır, aynılarının başka yerlerdeki kopyaları 
 df_also|Aynıları: {0}|Same files: {0}
 du_tip|Bir klasörü işaretle, kopyaları senin için seçilsin. Tek tek seçmek için Dosyalar'a geç.|Tick a folder and its copies are selected for you. Switch to Files to pick them one by one.
 du_ask|{0} kopya dosya ({1}) geri dönüşüm kutusuna taşınacak. Her dosyanın bir aynısı yerinde kalır. Windows, kutuya sığmayanları kalıcı olarak silebilir.\n\nDevam edilsin mi?|Move {0} copies ({1}) to the recycle bin? One of each file stays where it is. Windows may delete what does not fit in the bin for good.
-du_ask_link|Silinenlerin yerine kısayol bırakılacak. Kalan dosyayı taşır ya da silersen kısayol çalışmaz.|A shortcut takes the place of each one. It stops working if you move or delete the remaining file.
+du_ask_link|Silinenlerin yerine kısayol bırakılacak. Hepsi Kısayollar bölümünde listelenir, istersen oradan yeniden gerçek dosyaya çevirebilirsin.|A shortcut takes the place of each one. They are listed under Shortcuts, where you can turn them back into real files.
 du_ask_code|Seçilenlerin {0} tanesi program dosyası (.exe, .dll gibi). Bir program onu o klasörde arıyorsa çalışmayabilir.|{0} of them are program files (such as .exe and .dll). A program that needs them in that folder may stop working.
 du_done|{0} kopya taşındı ({1}).|{0} copies moved ({1}).
 du_done_link|{0} kısayol bırakıldı.|{0} shortcuts left.
@@ -1308,3 +1308,43 @@ mt_fullchip|32 bitin hepsi hatalı; çip hiç cevap vermiyor olabilir.|All 32 bi
 mt_few|{0} kanalında da az sayıda hata var.|There are also a few errors on {0}.
 mt_writeonly|Yazma hatası yalnızca {0} kanalında ({1}).|Write errors only on {0} ({1}).
 mt_note|Kanalın kart üzerinde hangi çipe denk geldiği karttan karta değişir. Kesin yeri için kartın şemasına bak. Küçük kareler kanalın 32 veri hattıdır, üzerine gelince bit adı görünür.|Which chip on the board belongs to a channel differs from card to card. Check the card's schematic for the exact place. The small squares are the 32 data lines of the channel; point at one to see its name.
+lk_tab|Kısayollar|Shortcuts
+lk_sub|Silinen kopyaların yerine bırakılan kısayollar ve açtıkları dosyalar.|The shortcuts left in place of deleted copies, and the files they open.
+lk_find|Eski kısayolları bul|Find older shortcuts
+lk_find_t|Khub 6.6.0'ın bıraktığı, kaydı tutulmamış kısayolları bütün disklerde arar.|Searches all drives for shortcuts left by Khub 6.6.0, which kept no record of them.
+lk_find_none|Listede olmayan bir kısayol bulunamadı.|No shortcuts were found that are not in the list yet.
+lk_find_done|{0} kısayol bulundu ve listeye eklendi.|{0} shortcuts were found and added to the list.
+lk_note|Dosyanın yanına not bırak|Leave a note next to files
+lk_note_t|Asıl dosyanın yanına, kısayollarının yerini yazan bir .md dosyası konur. Örneğin video.mp4.md. Kapatınca Khub'ın yazdığı notlar silinir.|A .md file next to the original lists where its shortcuts are, for example video.mp4.md. Turning this off deletes the notes Khub wrote.
+lk_note_head|Bu dosyanın kopyaları silindi ve yerlerine onu açan kısayollar bırakıldı. Dosyayı siler ya da taşırsan bu kısayollar çalışmayabilir:|Copies of this file were deleted and replaced by shortcuts that open it. These shortcuts may stop working if you delete or move the file:
+lk_note_foot|Kısayolları onarmak ya da yeniden gerçek dosyaya çevirmek için: Khub > Dosya bulucu > Kısayollar|To repair the shortcuts or turn them back into real files: Khub > File finder > Shortcuts
+lk_h_link|Kısayolun yeri|Shortcut
+lk_h_file|Açtığı dosya|Opens
+lk_h_state|Durum|Status
+lk_s_ok|Çalışıyor|Works
+lk_s_moved|Dosya taşınmış|File was moved
+lk_s_bin|Dosya çöpte|File is in the bin
+lk_s_lost|Dosya bulunamadı|File not found
+lk_s_off|Disk takılı değil|Not connected
+lk_back|Gerçek dosyaya çevir|Turn into real files
+lk_back_t|Seçili kısayolların yerine dosyanın gerçek bir kopyasını koyar.|Puts a real copy of the file where each selected shortcut is.
+lk_fix|Onar|Repair
+lk_fix_t|Taşınan dosyaları bulur ve kısayolları yeni yerlerine bağlar.|Finds files that were moved and points the shortcuts to them.
+lk_all|Tümünü seç|Select all
+lk_count|{0} kısayol, hepsi yerinde|{0} shortcuts, all in order
+lk_count_bad|{0} kısayol, {1} tanesi çalışmıyor|{0} shortcuts, {1} not working
+lk_empty|Henüz kısayol yok. Kopya dosyaları silerken "Yerine kısayol bırak" seçeneğini açarsan burada görünürler.|No shortcuts yet. Turn on "Leave a shortcut" when you delete duplicates and they appear here.
+lk_ask|{0} kısayolun yerine dosyanın gerçek bir kopyası konacak. Bunun için {1} yer gerekir.\n\nDevam edilsin mi?|Put a real copy in the place of {0} shortcuts? This needs {1} of space.
+lk_space|{0} diskinde bu kopyalar için yeterli yer yok.|There is not enough space on {0} for these copies.
+lk_copying|Kopyalanıyor… {0} / {1}|Copying… {0} / {1}
+lk_done|{0} kısayol gerçek dosyaya çevrildi.|{0} shortcuts were turned into real files.
+lk_bad|{0} tanesi olmadı:|{0} did not work:
+lk_lost|Dosya ya da klasör bulunamadı.|The file or folder was not found.
+lk_taken|Aynı adda bir dosya zaten var.|A file with the same name is already there.
+lk_changed|Kısayol ya da dosya bu sırada değişmiş.|The shortcut or the file has changed.
+lk_blocked|Windows ya da program klasörlerine dokunulmaz.|Windows and program folders are left alone.
+lk_fixed|{0} kısayol onarıldı.|{0} shortcuts were repaired.
+lk_unfixed|{0} kısayolun dosyası bulunamadı. Dosya çöpteyse geri yükle, takılı olmayan bir diskteyse diski tak.|The file of {0} shortcuts was not found. Restore it if it is in the recycle bin, or connect the drive it is on.
+lk_warn|Dikkat: {0} kısayol bunları açıyor, silersen çalışmazlar. Önce Dosya bulucu > Kısayollar'dan gerçek dosyaya çevirebilirsin.|Note: {0} shortcuts open these and will stop working. You can turn them into real files first under File finder > Shortcuts.
+rn_tab|Güncelleme notları|Release notes
+rn_this|Bu sürüm|This version

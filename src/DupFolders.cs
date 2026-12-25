@@ -86,7 +86,7 @@ namespace Khub
                 if (g.All(f => f.On)) (g.Where(f => f.Hand == null).OrderByDescending(f => f.First).FirstOrDefault() ?? g.First()).On = false;
             }
         }
-        static readonly HashSet<string> Code = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".exe", ".dll", ".sys", ".msi", ".ocx", ".drv", ".pak", ".jar", ".so" };
+        internal static readonly HashSet<string> Code = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".exe", ".dll", ".sys", ".msi", ".ocx", ".drv", ".pak", ".jar", ".so" };
         /// Files a program may need where they are
         internal static bool Program(DupItem f) { return Code.Contains(System.IO.Path.GetExtension(f.Path)); }
     }
@@ -114,6 +114,13 @@ namespace Khub
             try { o = new ShellLink(); IShellLinkW s = (IShellLinkW)o; s.SetPath(target); s.SetWorkingDirectory(Path.GetDirectoryName(target)); ((IPersistFile)o).Save(l, false); if (string.Equals(Target(l), target, StringComparison.OrdinalIgnoreCase)) return l; File.Delete(l); return null; }
             catch (COMException) { return null; } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; } catch (ArgumentException) { return null; }
             finally { if (o != null) Marshal.FinalReleaseComObject(o); }
+        }
+        /// Changes what a shortcut opens. The new one is made next to it first, so a failure leaves the old one.
+        public static bool Point(string link, string target)
+        {
+            string t = Leave(link.Substring(0, link.Length - 4) + ".khub-new", target); if (t == null) return false;
+            try { File.Delete(link); File.Move(t, link); return true; } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            if (File.Exists(link)) try { File.Delete(t); } catch (IOException) { } catch (UnauthorizedAccessException) { } return false;
         }
         public static string Target(string link)
         {

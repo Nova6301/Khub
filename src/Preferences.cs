@@ -145,8 +145,8 @@ namespace Khub
             // Hotkeys are shown here as well; both lists stay in step
             string[] from = { "HkRec", "HkPlay", "HkClick" }, to = { "PHk1", "PHk2", "PHk3" };
             for (int i = 0; i < 3; i++) { ComboBox a = Cmb(from[i]), b = Cmb(to[i]); foreach (object x in a.Items) b.Items.Add(x); b.SelectedIndex = a.SelectedIndex; a.SelectionChanged += delegate { b.SelectedIndex = a.SelectedIndex; }; b.SelectionChanged += delegate { a.SelectedIndex = b.SelectedIndex; b.SelectedIndex = a.SelectedIndex; }; }
-            RoutedEventHandler tab = delegate { Show_("PGen", Checked("PTab1")); Show_("PHist", Checked("PTab2")); Show_("PAbout", Checked("PTab3")); if (Checked("PTab2")) LoadHistory(); if (Checked("PTab3")) Txt("PCrash").Text = Fmt("se_crashes", CrashLog.Count); };
-            foreach (string t in new string[] { "PTab1", "PTab2", "PTab3" }) F<RadioButton>(t).Checked += tab;
+            RoutedEventHandler tab = delegate { Show_("PGen", Checked("PTab1")); Show_("PHist", Checked("PTab2")); Show_("PAbout", Checked("PTab3")); Show_("PNotes", Checked("PTab4")); if (Checked("PTab4")) LoadNotes(); if (Checked("PTab2")) LoadHistory(); if (Checked("PTab3")) Txt("PCrash").Text = Fmt("se_crashes", CrashLog.Count); };
+            foreach (string t in new string[] { "PTab1", "PTab2", "PTab3", "PTab4" }) F<RadioButton>(t).Checked += tab;
             F<ItemsControl>("PList").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { Button b = e.OriginalSource as Button; HistoryItem h = b == null ? null : b.DataContext as HistoryItem; if (h == null) return; if (History.Undo(h)) LoadHistory(); else Warn(L.T("hy_fail")); }));
             Btn("PClear").Click += delegate { if (Ask(L.T("hy_clearask"))) { History.Clear(); LoadHistory(); } };
             Btn("PLogs").Click += delegate { Directory.CreateDirectory(CrashLog.Dir); Launch("explorer.exe", "\"" + CrashLog.Dir + "\""); }; Btn("PGit").Click += delegate { Process_("https://github.com/Nova6301/Khub"); }; Btn("PIssue").Click += delegate { Process_("https://github.com/Nova6301/Khub/issues/new"); };

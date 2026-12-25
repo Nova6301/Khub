@@ -215,7 +215,7 @@ namespace Khub
         void DeleteLarge()
         {
             List<FileItem> s = large.Where(f => f.On).ToList();
-            if (s.Count == 0 || !Ask(Fmt("recycle_ask", s.Count, Util.Size(s.Sum(f => f.Size))))) return;
+            if (s.Count == 0 || !Ask(Fmt("recycle_ask", s.Count, Util.Size(s.Sum(f => f.Size))) + LinkWarn(s.Select(f => f.Path)))) return;
             Cleaner.Recycle(s.Select(f => f.Path), hwnd);
             bool left = s.Any(f => File.Exists(f.Path)); List<FileItem> gone = s.Where(f => !File.Exists(f.Path)).ToList(); if (gone.Count > 0) History.Add("delete", Names(gone.Select(f => f.Path)) + " · " + Util.Size(gone.Sum(f => f.Size)), "");
             large = large.Where(f => File.Exists(f.Path)).ToList();
