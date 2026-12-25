@@ -1,5 +1,10 @@
 # Güncelleme notları
 
+## 6.9.1
+
+### Değişen
+- **Akıcı kaydırma:** sayfalar, listeler ve menü artık fare tekerleğiyle satır satır zıplamıyor, kayarak ilerliyor
+
 ## 6.9.0
 
 ### Yeni

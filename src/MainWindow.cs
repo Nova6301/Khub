@@ -38,6 +38,7 @@ namespace Khub
         bool Checked(string n) { return F<ToggleButton>(n).IsChecked == true; }
         void Check(string n) { F<ToggleButton>(n).IsChecked = true; }
         static string Fmt(string key, params object[] a) { return string.Format(L.T(key), a); }
+        static bool gliding;
         void Warn(string m) { Dialog.Show(Window, m, false); }
         bool Ask(string m) { return Dialog.Show(Window, m, true); }
 
@@ -45,7 +46,7 @@ namespace Khub
         {
             // The window is created before Application.Run; needed so awaits return to the UI thread
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-            Render.Normal(); Window = (Window)XamlReader.Parse(Theme.Apply(L.Xaml(App.Resource("MainWindow.xaml"))).Replace("assembly=SELF", "assembly=" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Name));
+            if (!gliding) { gliding = true; Glide.Init(); } Render.Normal(); Window = (Window)XamlReader.Parse(Theme.Apply(L.Xaml(App.Resource("MainWindow.xaml"))).Replace("assembly=SELF", "assembly=" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Name));
             try { Window.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, null); } catch { }
             Window.Height = Math.Min(Window.Height, SystemParameters.WorkArea.Height - 10); Window.Width = Math.Min(Window.Width, SystemParameters.WorkArea.Width - 10);
             pages = Enumerable.Range(0, 30).Select(i => F<FrameworkElement>(i == 19 ? "LDup" : "P" + i)).ToArray();

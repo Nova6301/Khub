@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.9.1
+
+### Changed
+- **Smooth scrolling:** pages, lists and the menu now glide with the mouse wheel instead of jumping line by line
+
 ## 6.9.0
 
 ### New

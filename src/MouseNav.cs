@@ -25,7 +25,7 @@ namespace Khub
             };
             Window.PreviewMouseDown += (s, e) => { if (rolling != null) { StopRoll(); e.Handled = true; } };
             Window.PreviewMouseUp += (s, e) => { if (rolling == null || e.ChangedButton != MouseButton.Middle) return; if (Math.Abs(e.GetPosition(Window).Y - rollFrom.Y) > 12) StopRoll(); };
-            Window.PreviewMouseWheel += delegate { StopRoll(); }; Window.PreviewKeyDown += delegate { StopRoll(); }; Window.Deactivated += delegate { StopRoll(); };
+            Window.AddHandler(UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler((s, e) => StopRoll()), true); Window.PreviewKeyDown += delegate { StopRoll(); }; Window.Deactivated += delegate { StopRoll(); };
             rollTimer = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(15) }; rollTimer.Tick += delegate { Roll(Mouse.GetPosition(Window).Y - rollFrom.Y); };
         }
         void Remember(int page)
@@ -50,7 +50,7 @@ namespace Khub
         internal void Roll(double distance)
         {
             if (rolling == null) return; double far = Math.Abs(distance) - 10; if (far <= 0) return;
-            double step = Math.Sign(distance) * far * 0.11; if (rolling.CanContentScroll) step /= 36; // lists count in rows
+            double step = Math.Sign(distance) * far * 0.11; 
             rollAt = Math.Max(0, Math.Min(rolling.ScrollableHeight, rollAt + step)); rolling.ScrollToVerticalOffset(rollAt);
         }
     }

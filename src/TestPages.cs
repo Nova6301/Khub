@@ -59,7 +59,6 @@ namespace Khub
             // ---- Sensors ----
             ListView v = F<ListView>("NList"); ListCollectionView lv = new ListCollectionView(sensors); lv.Filter = x => !((Sensor)x).IsThread && !SensorHub.IsDisk(((Sensor)x).Group); lv.GroupDescriptions.Add(new PropertyGroupDescription("Group")); v.ItemsSource = lv;
             ListBox tl = F<ListBox>("NThreads"); tl.ItemsSource = threads; ScrollViewer page = F<ScrollViewer>("NScroll"); // the page scrolls as a whole
-            foreach (Control inner in new Control[] { v, tl }) inner.PreviewMouseWheel += (s, e) => { page.ScrollToVerticalOffset(page.VerticalOffset - e.Delta / 2.0); e.Handled = true; };
             tl.SelectionChanged += delegate { if (tl.SelectedItem != null) v.SelectedItem = null; DrawGraph(); }; v.SelectionChanged += delegate { if (v.SelectedItem != null) tl.SelectedItem = null; };
             foreach (string k in new string[] { "cpu", "lv_ctemp", "s_gpu", "st_gputemp", "ram", "lv_vram", "sn_hot", "sn_memtemp" }) { bool heat = k == "lv_ctemp" || k == "st_gputemp" || k == "sn_hot" || k == "sn_memtemp"; live.Add(new LiveValue { Title = L.T(k), Lo = heat ? 20 : 0, Hi = heat ? 110 : 100 }); }
             foreach (string n in new string[] { "NLive", "TLive" }) { ItemsControl c = F<ItemsControl>(n); c.ItemsSource = live; c.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(delegate { SetupTemp(); })); }
