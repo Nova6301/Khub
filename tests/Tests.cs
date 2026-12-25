@@ -32,12 +32,14 @@ namespace Khub
             try
             {
                 string mode = args.Length > 0 ? args[0] : "unit";
-                if (mode == "unit") { if (args.Length > 1) ReportCopy = args[1]; CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); BenchTests(); ExtraTests(tmp); MacroFile(tmp); PrefTests(tmp); UpdateTests(tmp); SafeUpdateTests(tmp); DriverRankTests(); DupFolderTests(tmp); LinkTests(tmp); WinTests(); FeedbackTests(); MatsTests(); Five(); }
+                if (mode == "unit") { if (args.Length > 1) ReportCopy = args[1]; CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); BenchTests(); ExtraTests(tmp); MacroFile(tmp); PrefTests(tmp); UpdateTests(tmp); SafeUpdateTests(tmp); DriverRankTests(); DupFolderTests(tmp); LinkTests(tmp); WinTests(); DeskTests(tmp); FeedbackTests(); MatsTests(); Five(); }
                 else if (mode == "sound") SoundTest();
                 else if (mode == "bin") BinTest(args[1]);
                 else if (mode == "links") { LinkTests(tmp); LinkClicks(tmp); }
                 else if (mode == "win") WinTests();
                 else if (mode == "winpage") { L.Lang = args.Length > 2 ? 1 : 0; WinPage(args[1]); }
+                else if (mode == "desk") { DeskTests(tmp); if (args.Length > 1) DeskReal(); }
+                else if (mode == "deskpage") { L.Lang = args.Length > 2 && args[2] == "en" ? 1 : 0; DeskPage(args[1], args.Length > 2 && args[2] == "real"); }
                 else if (mode == "off") OffLists(args.Length > 1 ? args[1] : null);
                 else if (mode == "linkpage") { L.Lang = args.Length > 2 ? 1 : 0; LinkPage(args[1]); }
                 else if (mode == "duppage") { MainWindow.TestMode = true; L.Lang = args.Length > 2 ? 1 : 0; Settings.Set("theme", Environment.GetEnvironmentVariable("KHUB_THEME") ?? Theme.Default); MainWindow mw = Open("1"); mw.Go(1); mw.SampleDups(); Pump(500); Note(mw.DupInfo); Shot(mw.Window, args[1] + ".png"); mw.DupFiles(true); Pump(500); Shot(mw.Window, args[1] + "-files.png"); mw.DupFiles(false); mw.Window.Width = 980; mw.Window.Height = 620; Pump(500); Shot(mw.Window, args[1] + "-small.png"); mw.Window.Close(); }

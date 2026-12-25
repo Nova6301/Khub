@@ -1,5 +1,12 @@
 # Güncelleme notları
 
+## 6.9.0
+
+### Yeni
+- **Masaüstü düzenleyici:** masaüstüne bakıp en fazla sekiz düzen önerir ve bir şey değişmeden önce kendi duvar kağıdında, kendi simgelerinle gösterir. Duvar kağıdının sakin yerini bulur, programları ve oyunları gruplar, simgeleri renge göre dizer ve dahası. Geri al eski düzeni getirir. Birden çok ekranda hangisinin düzenleneceğini seçersin, istersen bütün simgeleri oraya toplarsın
+- **Masaüstündeki dağınık dosyalar** tek tıkla türüne göre klasörlere girer, bu da geri alınabilir
+- **Discord:** site ve Discord sunucumuz artık sağ altta iki simge
+
 ## 6.8.0
 
 ### Yeni

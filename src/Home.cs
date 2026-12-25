@@ -14,7 +14,7 @@ namespace Khub
     {
         public string Key { get; set; } public string Value { get; set; } public string Group { get; set; } internal int Page;
         /// Pages that got something new, and in which version; the label goes once the page has been opened
-        internal static readonly Dictionary<int, string> Fresh = new Dictionary<int, string> { { 24, "5.0" }, { 25, "5.0" }, { 26, "5.0" }, { 14, "5.1" }, { 9, "5.3" }, { 27, "5.4" }, { 15, "6.3" }, { 28, "6.5" }, { 1, "6.7" }, { 3, "6.8" } };
+        internal static readonly Dictionary<int, string> Fresh = new Dictionary<int, string> { { 24, "5.0" }, { 25, "5.0" }, { 26, "5.0" }, { 14, "5.1" }, { 9, "5.3" }, { 27, "5.4" }, { 15, "6.3" }, { 28, "6.5" }, { 1, "6.7" }, { 3, "6.8" }, { 29, "6.9" } };
         public bool IsNew { get { string v; return Fresh.TryGetValue(Page, out v) && Settings.Get("new_" + Page, "") != v; } }
         public string NewVis { get { return IsNew ? "Visible" : "Collapsed"; } }
         internal void Seen() { string v; if (!Fresh.TryGetValue(Page, out v) || !IsNew) return; Settings.Set("new_" + Page, v); if (!MainWindow.TestMode) Settings.Save(); Raise("NewVis"); }
@@ -52,7 +52,7 @@ namespace Khub
     internal partial class MainWindow
     {
         public static bool Demo; // sample data for screenshots, nothing is read from the PC
-        static readonly int[] Order = { 11, 21, 3, 4, 9, 23, 12, 13, 18, 20, 14, 15, 17, 27, 8, 5, 6, 0, 10, 7, 1, 2, 24, 26, 22, 25, 28 };
+        static readonly int[] Order = { 11, 21, 3, 4, 9, 23, 12, 13, 18, 20, 14, 15, 17, 27, 8, 5, 6, 0, 29, 10, 7, 1, 2, 24, 26, 22, 25, 28 };
         const int HomePage = 11;
 
         public void Go(int page) { if (page == SettingsPage) { F<ListBox>("Nav").SelectedIndex = -1; ShowPage(page); return; } F<ListBox>("Nav").SelectedIndex = Math.Max(0, Array.IndexOf(Order, page)); }
@@ -60,9 +60,9 @@ namespace Khub
         void InitNav()
         {
             // In the order of Order: overview, system, tests, tools, clean and speed, and the extras that are nice to have
-            string[] icons = { "\uE80F", "\uE95E", "\uE7F8", "\uEDA2", "\uE90F", "\uE81C", "\uE9D9", "\uE945", "\uEC4A", "\uE774", "\uE7F4", "\uE765", "\uE7FC", "\uE9CA", "\uE995", "\uE7C8", "\uE962", "\uE74D", "\uE945", "\uEB05", "\uE7C3", "\uE71D", "\uE7B8", "\uE779", "\uE9F9", "\uE8EA", "\uE950" };
-            string[] keys = { "n_home", "n_doc", "n_sys", "n_disk", "n_drv", "n_hist", "n_sens", "n_stress", "n_bench", "n_net", "n_disp", "n_input", "n_over", "n_fan", "n_sound", "n_macro", "n_click", "n_clean", "n_speed", "n_map", "n_large", "n_apps", "n_case", "n_card", "n_game", "n_phone", "n_mats" };
-            string[] groups = { "", "g_sys", "g_sys", "g_sys", "g_sys", "g_sys", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tools", "g_tools", "g_tools", "g_tools", "g_tools", "g_clean", "g_clean", "g_clean", "g_clean", "g_clean", "g_extra", "g_extra", "g_extra", "g_extra", "g_extra" };
+            string[] icons = { "\uE80F", "\uE95E", "\uE7F8", "\uEDA2", "\uE90F", "\uE81C", "\uE9D9", "\uE945", "\uEC4A", "\uE774", "\uE7F4", "\uE765", "\uE7FC", "\uE9CA", "\uE995", "\uE7C8", "\uE962", "\uE74D", "\uE80A", "\uE945", "\uEB05", "\uE7C3", "\uE71D", "\uE7B8", "\uE779", "\uE9F9", "\uE8EA", "\uE950" };
+            string[] keys = { "n_home", "n_doc", "n_sys", "n_disk", "n_drv", "n_hist", "n_sens", "n_stress", "n_bench", "n_net", "n_disp", "n_input", "n_over", "n_fan", "n_sound", "n_macro", "n_click", "n_clean", "n_desk", "n_speed", "n_map", "n_large", "n_apps", "n_case", "n_card", "n_game", "n_phone", "n_mats" };
+            string[] groups = { "", "g_sys", "g_sys", "g_sys", "g_sys", "g_sys", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tests", "g_tools", "g_tools", "g_tools", "g_tools", "g_tools", "g_clean", "g_clean", "g_clean", "g_clean", "g_clean", "g_clean", "g_extra", "g_extra", "g_extra", "g_extra", "g_extra" };
             foreach (string g in groups.Where(x => x != "").Distinct()) NavFold.Keys[L.T(g)] = g;
             ListCollectionView v = new ListCollectionView(keys.Select((k, i) => new NavItem { Key = icons[i], Value = L.T(k), Group = groups[i] == "" ? "" : L.T(groups[i]), Page = Order[i] }).ToList());
             v.GroupDescriptions.Add(new PropertyGroupDescription("Group")); ListBox nav = F<ListBox>("Nav"); nav.ItemsSource = v; nav.SelectedIndex = -1;

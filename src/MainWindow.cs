@@ -48,7 +48,7 @@ namespace Khub
             Render.Normal(); Window = (Window)XamlReader.Parse(Theme.Apply(L.Xaml(App.Resource("MainWindow.xaml"))).Replace("assembly=SELF", "assembly=" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Name));
             try { Window.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, null); } catch { }
             Window.Height = Math.Min(Window.Height, SystemParameters.WorkArea.Height - 10); Window.Width = Math.Min(Window.Width, SystemParameters.WorkArea.Width - 10);
-            pages = Enumerable.Range(0, 29).Select(i => F<FrameworkElement>(i == 19 ? "LDup" : "P" + i)).ToArray();
+            pages = Enumerable.Range(0, 30).Select(i => F<FrameworkElement>(i == 19 ? "LDup" : "P" + i)).ToArray();
 
             InitNav(); InitMouse();
 
@@ -58,7 +58,7 @@ namespace Khub
             F<RadioButton>("LangTr").Checked += delegate { SetLang("tr"); }; F<RadioButton>("LangEn").Checked += delegate { SetLang("en"); };
 
             Txt("KJitT").Text = L.Pct(0);
-            InitClean(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitGame(); InitDup(); InitAutoClean(); InitNet(); InitTemp(); InitDoctor(); InitHeat(); InitGames(); InitPhone(); InitCard(); InitFan(); InitFoot(); InitMats(); Switch("NRgb", Opt("case_rgb", true), v => { Settings.Set("case_rgb", v ? 1 : 0); if (caseView != null) caseView.RgbOn = v; }); InitUpdate();
+            InitClean(); InitDesk(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitGame(); InitDup(); InitAutoClean(); InitNet(); InitTemp(); InitDoctor(); InitHeat(); InitGames(); InitPhone(); InitCard(); InitFan(); InitFoot(); InitMats(); Switch("NRgb", Opt("case_rgb", true), v => { Settings.Set("case_rgb", v ? 1 : 0); if (caseView != null) caseView.RgbOn = v; }); InitUpdate();
 
             Window.SourceInitialized += delegate
             {
@@ -90,7 +90,7 @@ namespace Khub
             if (n == 10) RefreshProcs(); if (n == 21 && !doctorDone) RunDoctor(); if (n == 22) LoadGames(); if (n == 23) LoadHeat(); if (n == 24) LoadCase(); if (n == 25) PhoneState(); if (n == 26) LoadCard(); if (n == 27) LoadFan();
             if (n == 7) LoadMap(); if (n == 8 && outs == null) LoadSound(); if (n == 9 && drivers == null) LoadDrivers();
             if (n == 2 && apps == null) LoadApps();
-            if (n == 3 && sections == null) LoadSystem();
+            if (n == 3 && sections == null) LoadSystem(); if (n == 29) LoadDesk();
             if (n == 4 && F<ItemsControl>("DDisks").ItemsSource == null) LoadDisks();
         }
         void Shutdown()

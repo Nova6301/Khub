@@ -37,6 +37,7 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 - **Cleanup:** temporary files, browser caches, error reports, old update downloads and the recycle bin, with sizes and a per-file choice; can also run daily, weekly or monthly
 - **Speed up:** CPU, memory and GPU usage per program, close what you do not need, choose what starts with the PC
 - **Space usage:** walk through a drive folder by folder, see what fills it and delete it; Windows and program folders are protected
+- **Desktop organizer:** suggests layouts for your desktop icons, previewed on your own wallpaper, with undo
 - **Large and duplicate files:** find the biggest files and identical copies in any location. Clear duplicates folder by folder or one by one, and leave shortcuts in their place; one copy is always kept. Shortcuts are listed, repaired when a file moves and turned back into real files with one click
 - **Apps:** programs, games and Store apps with icon, location, drive and size; sort, filter by drive and uninstall
 

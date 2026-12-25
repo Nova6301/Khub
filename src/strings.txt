@@ -1384,3 +1384,64 @@ wa_dr|Windows lisans sunucusu|Windows licence server
 wa_dr_ok|Şüpheli bir kayıt yok|No suspicious entry
 wa_dr_fake|Windows sahte bir sunucuya bağlı: {0}. Bunu genellikle korsan araçlar yapar.|Windows is tied to a fake server: {0}. Pirate tools usually do this.
 wa_dr_unknown|Windows tanınmayan bir sunucuya bağlı: {0}. Okulun ya da iş yerin kurduysa sorun yok.|Windows is tied to an unknown server: {0}. That is fine if your school or company set it up.
+n_desk|Masaüstü düzenleyici|Desktop organizer
+dk_sub|Simgelerini tek tıkla düzene sokar. Beğenmezsen geri alırsın.|Puts your icons in order with one click. Take it back if you do not like it.
+dk_count|{0} simge: {1}|{0} icons: {1}
+dk_k1|program|programs
+dk_k2|oyun|games
+dk_k3|klasör|folders
+dk_k4|dosya|files
+dk_tip|Sana önerilen|For you
+dk_apply|Bunu uygula|Use this one
+dk_undo|Geri al|Undo
+dk_again|Yenile|Refresh
+dk_now|Şimdiki hali|As it is now
+dk_now_s|Masaüstün şu an böyle görünüyor.|This is your desktop right now.
+dk_calm|Duvar kağıdına uygun|Made for your wallpaper
+dk_calm_s|Duvar kağıdının {0} en sakin yer. Simgeler orada toplanır, resmin güzel kısmı açıkta kalır.|The {0} of your wallpaper is the calmest part. The icons gather there and the best of the picture stays free.
+dk_at_tl|sol üstü|top left
+dk_at_tc|üst ortası|top middle
+dk_at_tr|sağ üstü|top right
+dk_at_ml|sol tarafı|left side
+dk_at_mc|ortası|middle
+dk_at_mr|sağ tarafı|right side
+dk_at_bl|sol altı|bottom left
+dk_at_bc|alt ortası|bottom middle
+dk_at_br|sağ altı|bottom right
+dk_groups|Gruplu|Groups
+dk_groups_s|Programlar solda, oyunlar sağda, klasörler ve dosyalar altta. Ne nerede hemen bulursun.|Programs on the left, games on the right, folders and files at the bottom. Everything is easy to find.
+dk_gamer|Oyuncu|Gamer
+dk_gamer_s|{0} oyunun tam ortada, geri kalan her şey sol kenarda.|Your {0} games right in the middle, everything else along the left edge.
+dk_dock|Rıhtım|Dock
+dk_dock_s|Bütün simgeler altta, ortalanmış sıralar halinde. Ekranın geri kalanı boş.|All icons at the bottom in centred rows. The rest of the screen stays free.
+dk_rainbow|Renk geçişi|Rainbow
+dk_rainbow_s|Simgeler renklerine göre dizilir, kırmızıdan mora akar.|Icons are lined up by colour and flow from red to violet.
+dk_wings|Kanatlar|Wings
+dk_wings_s|İki yanda eşit gruplar, ortası boş. Duvar kağıdın ortada parlar.|Even groups on both sides and nothing in between. Your wallpaper shines in the middle.
+dk_ring|Halka|Ring
+dk_ring_s|Simgeler ekranın ortasında bir çember çizer. En gösterişlisi bu.|The icons form a circle in the middle of the screen. The showiest of them all.
+dk_edge|Kenarda|Along the edge
+dk_edge_s|Hepsi sol kenarda, türüne ve adına göre sıralı. En sadesi bu.|Everything on the left edge, sorted by kind and name. The plainest one.
+dk_auto|Windows'un "Simgeleri otomatik düzenle" ayarı açık. Simgelerin yerinde durması için kapatılması gerekiyor.\n\nGeri al dersen yeniden açılır. Devam edilsin mi?|The Windows setting "Auto arrange icons" is on. It has to be turned off for the icons to stay in place.\n\nUndo turns it back on.
+dk_done|Tamam, masaüstün artık böyle. Beğenmezsen Geri al.|Done, this is your desktop now. Press Undo if you do not like it.
+dk_fail|Masaüstü düzenlenemedi. Windows Gezgini'ni yeniden başlatıp dene.|The desktop could not be arranged. Restart Windows Explorer and try again.
+dk_screen|Ekran|Screen
+dk_scr|Ekran {0} ({1} simge)|Screen {0} ({1} icons)
+dk_gather|Öteki ekrandaki simgeleri de buraya topla ({0})|Bring the icons from the other screens here as well ({0})
+dk_none|Masaüstüne ulaşılamadı. Windows Gezgini kapalı olabilir.|The desktop could not be reached. Windows Explorer may not be running.
+dk_empty|Bu ekranda simge yok. Zaten tertemiz.|There are no icons on this screen. It is already spotless.
+dk_full|Masaüstünde sığmayacak kadar çok simge var. Önce dağınık dosyaları klasörlere topla.|There are more icons than fit on the screen. Put the loose files into folders first.
+td_t|Dağınık dosyalar|Loose files
+td_found|Masaüstünde {0} dağınık dosya var|{0} loose files on your desktop
+td_s|Resim, belge ve videoları türüne göre klasörlere koyar. Programlara ve klasörlerine dokunmaz.|Puts pictures, documents and videos into folders by kind. Programs and your folders are left alone.
+td_go|Klasörlere topla|Put into folders
+td_ask|{0} dosya masaüstündeki klasörlere taşınacak. Hiçbir şey silinmez, Geri al ile döner.|Move {0} files into folders on the desktop? Nothing is deleted, and Undo brings them back.
+td_done|{0} dosya klasörlere konuldu.|{0} files were put into folders.
+td_skip|{0} dosya yerinde kaldı. Açık olabilir ya da aynı adda bir dosya vardır.|{0} files stayed where they are. They may be open, or a file with the same name exists.
+td_left|{0} dosya geri konulamadı.|{0} files could not be put back.
+td_pic|Resimler|Pictures
+td_vid|Videolar|Videos
+td_doc|Belgeler|Documents
+td_mus|Müzikler|Music
+td_zip|Arşivler|Archives
+ft_dc|Discord sunucumuza katıl|Join our Discord server

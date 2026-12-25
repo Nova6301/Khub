@@ -12,7 +12,7 @@ namespace Khub
     /// Suggestions written in Khub go to the project's own site, which passes them on to the developer. Only what the user typed, the Khub version and the language are sent.
     internal static class Feedback
     {
-        public const string Site = "https://klydo-hub.vercel.app", Address = Site + "/api/feedback"; public const int Min = 5, Max = 1500, ContactMax = 80;
+        public const string Site = "https://klydo-hub.vercel.app", Address = Site + "/api/feedback", Discord = "https://discord.gg/CAdk8z7t2j"; public const int Min = 5, Max = 1500, ContactMax = 80;
         internal static Func<string, string, string> Post = (text, contact) => Send(Address, text, contact); // tests put something else here
 
         public static string Json(string s)
@@ -70,6 +70,6 @@ namespace Khub
 
     internal partial class MainWindow
     {
-        void InitFoot() { Btn("SiteBtn").Click += delegate { Process_(Feedback.Site); }; Btn("IdeaBtn").Click += delegate { Feedback.Show(Window); }; Btn("NotesBtn").Click += delegate { NoteWindow.Show(Window); }; SizeChangedEventHandler fit = delegate { Show_("BetaText", Window.ActualWidth >= 1130); }; Window.SizeChanged += fit; }
+        void InitFoot() { Btn("SiteBtn").Click += delegate { Process_(Feedback.Site); }; Btn("DiscordBtn").Click += delegate { Process_(Feedback.Discord); }; Btn("IdeaBtn").Click += delegate { Feedback.Show(Window); }; Btn("NotesBtn").Click += delegate { NoteWindow.Show(Window); }; SizeChangedEventHandler fit = delegate { Show_("BetaText", Window.ActualWidth >= 1040); }; Window.SizeChanged += fit; }
     }
 }

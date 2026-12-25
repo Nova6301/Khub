@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.9.0
+
+### New
+- **Desktop organizer:** looks at your desktop and suggests up to eight layouts, shown with your own icons on your own wallpaper before anything changes. It finds the calm part of the wallpaper, groups programs and games, sorts icons by colour and more. Undo brings the old order back. With several screens you choose which one to arrange, and can gather all icons there
+- **Loose files on the desktop** go into folders by kind with one click, also with undo
+- **Discord:** the website and our Discord server are two icons at the bottom right
+
 ## 6.8.0
 
 ### New
