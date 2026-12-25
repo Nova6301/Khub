@@ -1,6 +1,11 @@
 # Changelog
 
-## 6.7.1
+## 6.8.0
+
+### New
+- **Windows status** in System info: whether Windows is active, where the activation comes from and until when it is valid
+- **Fake server warning:** if a tool has tied Windows to a fake licence server, Khub says so and removes the entry with one click. Useful for used PCs
+- **Key on the motherboard:** shows the Windows key the maker stored in the PC, for when you need it after reinstalling
 
 ### Changed
 - **Release notes** moved from Settings to the bottom of every page, next to "Send a suggestion"

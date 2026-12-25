@@ -308,6 +308,7 @@ namespace Khub
         List<Section> sections;
         void InitSystem()
         {
+            InitWin();
             Btn("DRefresh").Click += delegate { LoadDisks(); };
             Btn("SCopy").IsEnabled = false;
             Box("SSearch").TextChanged += delegate { if (sections != null) foreach (Section s in sections) s.Filter(Box("SSearch").Text.Trim()); };
@@ -319,7 +320,7 @@ namespace Khub
         }
         async void LoadSystem()
         {
-            sections = new List<Section>();
+            sections = new List<Section>(); LoadWin();
             List<Tile> tiles = null; Task<List<Tile>> sum = Task.Run(() => SysInfo.Summary()); Task<List<Section>> quick = Task.Run(() => SysInfo.Quick());
             tiles = await sum; F<ItemsControl>("STiles").ItemsSource = tiles;
             sections = await quick; foreach (Section s in sections) s.Open = true; ShowSections();

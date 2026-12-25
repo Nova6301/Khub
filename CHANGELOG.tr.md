@@ -1,6 +1,11 @@
 # Güncelleme notları
 
-## 6.7.1
+## 6.8.0
+
+### Yeni
+- **Windows durumu:** Sistem bilgisi'nde Windows'un etkin olup olmadığı, etkinliğin nereden geldiği ve ne zamana kadar geçerli olduğu
+- **Sahte sunucu uyarısı:** bir araç Windows'u sahte bir lisans sunucusuna bağladıysa Khub bunu söyler ve kaydı tek tıkla siler. İkinci el bilgisayarlarda işe yarar
+- **Anakarttaki anahtar:** üreticinin bilgisayara kaydettiği Windows anahtarını gösterir, format sonrası gerekirse diye
 
 ### Değişen
 - **Güncelleme notları** Ayarlar'dan her sayfanın altına, "Önerini yaz"ın yanına taşındı

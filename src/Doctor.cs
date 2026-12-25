@@ -173,6 +173,7 @@ namespace Khub
             check(() => SysInfo.DoctorDevices().Select(x => F(x == "" ? 0 : 2, "dev", x == "" ? L.T("dr_dev_ok") : x, x == "" ? -1 : 9)));
             check(() => { double age; string name = SysInfo.GpuDriverAge(out age); return name == null ? null : one(age > 365 ? F(1, "gdrv", Fmt("dr_gdrv_no", name, (int)(age / 30.4)), 9) : F(0, "gdrv", Fmt("dr_gdrv_ok", name))); });
             check(() => NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType == NetworkInterfaceType.Ethernet && n.Speed > 0 && n.Speed <= 100000000 && n.GetIPProperties().GatewayAddresses.Count > 0).Take(1).Select(n => F(2, "cable", Fmt("dr_cable_no", n.Speed / 1000000))));
+            check(() => one(WinState.Get().Check()));
             progress(L.T("dr_p_heat"));
             check(() => { double g = SensorHub.GpuTempOnly(); return g <= 0 ? null : one(g >= 88 ? F(3, "gheat", Fmt("dr_heat_no", g.ToString("0")), 12) : F(0, "gheat", g.ToString("0") + " °C")); });
             check(() => { List<double> t = CpuTemp.Read(); return t.Count == 0 ? null : one(t[0] >= 95 ? F(3, "cheat", Fmt("dr_heat_no", t[0].ToString("0")), 12) : F(0, "cheat", t[0].ToString("0") + " °C")); });

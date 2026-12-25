@@ -1348,3 +1348,39 @@ lk_unfixed|{0} kısayolun dosyası bulunamadı. Dosya çöpteyse geri yükle, ta
 lk_warn|Dikkat: {0} kısayol bunları açıyor, silersen çalışmazlar. Önce Dosya bulucu > Kısayollar'dan gerçek dosyaya çevirebilirsin.|Note: {0} shortcuts open these and will stop working. You can turn them into real files first under File finder > Shortcuts.
 rn_tab|Güncelleme notları|Release notes
 rn_this|Bu sürüm|This version
+wa_title|Windows durumu|Windows status
+wa_state|Etkinlik|Activation
+wa_type|Geldiği yer|Source
+wa_until|Geçerlilik|Valid
+wa_on|Etkin|Active
+wa_off|Etkin değil|Not active
+wa_oem|Bilgisayarla gelmiş (OEM)|Came with the PC (OEM)
+wa_retail|Ayrı alınmış ya da dijital (Retail)|Bought separately or digital (Retail)
+wa_mak|Kurumsal (MAK)|Company (MAK)
+wa_kms|Kurumsal, sunucuya bağlı (KMS)|Company, tied to a server (KMS)
+wa_eval|Deneme sürümü|Evaluation version
+wa_other|Diğer|Other
+wa_forever|Süresiz|No end date
+wa_renew|{0} gün içinde sunucuyla yenilenmeli|Must be renewed by the server within {0} days
+wa_ends|{0} gün kaldı|{0} days left
+wa_key|Anakartta kayıtlı anahtar · {0}|Key stored on the motherboard · {0}
+wa_key_s|Bilgisayarın üreticisi koymuş. Format attıktan sonra gerekirse burada.|Put there by the maker of the PC. It is here if you need it after reinstalling Windows.
+wa_key_use|Bilgisayarın üreticisi koymuş. Windows etkin görünmüyorsa Windows ayarlarında bu anahtarı girmeyi dene.|Put there by the maker of the PC. If Windows is not active, try entering this key in the Windows settings.
+wa_nokey|Anakartta kayıtlı bir Windows anahtarı yok. Toplama bilgisayarlarda bu normaldir.|No Windows key is stored on the motherboard. That is normal for PCs built from parts.
+wa_show|Göster|Show
+wa_hide|Gizle|Hide
+wa_copy|Kopyala|Copy
+wa_fake|Sahte bir sunucuya bağlı|Tied to a fake server
+wa_fake_s|Bu Windows, "{0}" adresini Microsoft lisans sunucusu sanıyor. Bunu genellikle korsan araçlar yapar ve bilgisayarda başka şeyler de bırakabilir. Kaydı temizle, sonra Windows Güvenliği ile tam tarama yap.|This Windows takes "{0}" for a licence server. Pirate tools usually do this and may leave other things behind. Remove the entry, then run a full scan with Windows Security.
+wa_unknown|Tanınmayan bir sunucuya bağlı|Tied to an unknown server
+wa_unknown_s|Bu Windows "{0}" sunucusuna bağlı. Bilgisayarı okulun ya da iş yerin kurduysa bu normaldir. Değilse kaydı temizle.|This Windows is tied to the server "{0}". That is normal if your school or company set up the PC. If not, remove the entry.
+wa_clear|Kaydı temizle|Remove entry
+wa_admin|Bu kaydı silmek için yönetici izni gerekiyor. Khub yönetici olarak yeniden açılsın mı?|Removing this entry needs administrator rights. Reopen Khub as administrator?
+wa_ask|"{0}" sunucusunun kaydı Windows'tan ve Office'ten silinecek. Dosyalarına dokunulmaz.\n\nWindows bu sunucuyla etkinleştirildiyse bir süre sonra etkin görünmeyebilir. O zaman kendi lisansın gerekir.\n\nDevam edilsin mi?|Remove the server "{0}" from Windows and Office? Your files are not touched.\n\nIf Windows was activated with this server, it may stop being active after a while. You then need a licence of your own.
+wa_ask_work|Bilgisayar okuluna ya da iş yerine aitse vazgeç ve önce onlara sor.|If the PC belongs to your school or company, cancel and ask them first.
+wa_done|"{0}" kaydı silindi.\n\nBunu bir program yaptıysa hâlâ kurulu olabilir. Windows Güvenliği ile tam tarama yap.|The entry "{0}" was removed.\n\nIf a program put it there, it may still be installed. Run a full scan with Windows Security.
+wa_fail|Kayıt silinemedi ya da geri geldi. Bunu yapan bir program çalışıyor olabilir. Windows Güvenliği ile tam tarama yapıp yeniden dene.|The entry could not be removed or came back. A program that puts it there may be running. Run a full scan with Windows Security and try again.
+wa_dr|Windows lisans sunucusu|Windows licence server
+wa_dr_ok|Şüpheli bir kayıt yok|No suspicious entry
+wa_dr_fake|Windows sahte bir sunucuya bağlı: {0}. Bunu genellikle korsan araçlar yapar.|Windows is tied to a fake server: {0}. Pirate tools usually do this.
+wa_dr_unknown|Windows tanınmayan bir sunucuya bağlı: {0}. Okulun ya da iş yerin kurduysa sorun yok.|Windows is tied to an unknown server: {0}. That is fine if your school or company set it up.
