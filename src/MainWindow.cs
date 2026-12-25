@@ -59,7 +59,7 @@ namespace Khub
             F<RadioButton>("LangTr").Checked += delegate { SetLang("tr"); }; F<RadioButton>("LangEn").Checked += delegate { SetLang("en"); };
 
             Txt("KJitT").Text = L.Pct(0);
-            InitClean(); InitDesk(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitGame(); InitDup(); InitAutoClean(); InitNet(); InitTemp(); InitDoctor(); InitHeat(); InitGames(); InitPhone(); InitCard(); InitFan(); InitFoot(); InitMats(); Switch("NRgb", Opt("case_rgb", true), v => { Settings.Set("case_rgb", v ? 1 : 0); if (caseView != null) caseView.RgbOn = v; }); InitUpdate();
+            InitClean(); InitDesk(); if (!TestMode && !Demo) DeskLayer.Load(); InitMap(); InitLarge(); InitSound(); InitDrivers(); InitSpeed(); InitApps(); InitSystem(); InitMacro(); InitClicker(); InitHotkeys(); InitTests(); InitInput(); InitSettings(); InitReport(); InitGame(); InitDup(); InitAutoClean(); InitNet(); InitTemp(); InitDoctor(); InitHeat(); InitGames(); InitPhone(); InitCard(); InitFan(); InitFoot(); InitMats(); Switch("NRgb", Opt("case_rgb", true), v => { Settings.Set("case_rgb", v ? 1 : 0); if (caseView != null) caseView.RgbOn = v; }); InitUpdate();
 
             Window.SourceInitialized += delegate
             {
@@ -96,7 +96,7 @@ namespace Khub
         }
         void Shutdown()
         {
-            timer.Stop(); clicker.Stop(); boost.Stop(); StopTests(); trackFps = false; StopGames(); StopGame(); StopPhone(); StopFan();
+            DeskLayer.Stop(); timer.Stop(); clicker.Stop(); boost.Stop(); StopTests(); trackFps = false; StopGames(); StopGame(); StopPhone(); StopFan();
             if (macro.Recording) macro.StopRecording(false);
             macro.StopPlaying(); Persist();
             for (int i = 1; i <= 4; i++) Native.UnregisterHotKey(hwnd, i);

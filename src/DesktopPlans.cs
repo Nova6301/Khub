@@ -88,7 +88,7 @@ namespace Khub
         /// Designs that fit this desktop, the best one first
         public static List<DeskPlan> Make(DeskState d)
         {
-            List<DeskPlan> r = new List<DeskPlan>(); DeskGrid g = new DeskGrid(d); List<DeskItem> all = Sort(d.Items.Where(i => i.Here)); int n = all.Count; if (n == 0 || n > g.C * g.R) return r; DeskMetric m = new DeskMetric(d); double[,] busy = Busy(d, g); Rect w = d.Work; double gap = Math.Round(22 * m.S), edge = Math.Round(28 * m.S); List<DeskItem> games = all.Where(i => i.Kind == DeskKind.Game).ToList(), rest = all.Where(i => i.Kind != DeskKind.Game).ToList();
+            List<DeskPlan> r = new List<DeskPlan>(); DeskGrid g = new DeskGrid(d); List<DeskItem> all = Sort(d.Items.Where(i => i.Here)); int n = all.Count; if (n == 0 || n > g.C * g.R) return r; DeskMetric m = new DeskMetric(d); double[,] busy = d.Guess ? null : Busy(d, g); Rect w = d.Work; double gap = Math.Round(22 * m.S), edge = Math.Round(28 * m.S); List<DeskItem> games = all.Where(i => i.Kind == DeskKind.Game).ToList(), rest = all.Where(i => i.Kind != DeskKind.Game).ToList();
             foreach (DeskPlan p in new[] { Glass(all, m, w, gap, busy, g), Shelf(games, rest, m, w, gap), Side(all, m, w, edge, busy, g), Neon(all, m, w, edge), Tiles(all, m, w), Dock(all, m, w, edge), Orbit(all, g, d, m), Calm_(all, g, busy), Plain(all, g) }) if (p != null && p.To.Count == n && Inside(p, w, m)) r.Add(p);
             string first = games.Count * 2 >= n ? "shelf" : "glass"; return r.OrderBy(p => p.Id == first ? 0 : 1).ToList();
         }

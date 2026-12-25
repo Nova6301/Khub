@@ -4,8 +4,9 @@
 
 ### New
 - **Desktop editor:** open your desktop in full size and arrange it by hand. Drag icons, draw panels around them, choose their name, colour and look, line icons up in rows, blocks or circles, and undo every step
-- **New designs:** glass panels, a game showcase with lit shelves, a side panel, neon frames, colour tiles, a dock and an orbit. Khub draws them into your wallpaper, so nothing runs in the background
+- **New designs:** glass panels, a game showcase with lit shelves, a side panel, neon frames, colour tiles, a dock and an orbit. Khub draws them into your wallpaper, so nothing has to run in the background
 - **Your own designs** are saved and wait in the list
+- **Works with Wallpaper Engine:** the panels stand between the moving wallpaper and the icons, and the preview shows your real wallpaper. Khub stays open in the background for this
 
 ### Changed
 - Undo in the desktop organizer also brings back your own wallpaper

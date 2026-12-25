@@ -93,7 +93,7 @@ namespace Khub
             Dictionary<DeskItem, Point> now = d.Items.Where(i => i.Here).ToDictionary(i => i, i => i.Pos); F<DeskView>("ZView").Set(d); List<DeskCard> cards = plans.Select((p, i) => new DeskCard { Plan = p, Title = p.Title, TipVis = p.Mine || p == plans.FirstOrDefault(x => !x.Mine) ? "Visible" : "Collapsed", Picture = DeskView.Small(d, p, 400) }).ToList();
             DeskPlan as_ = new DeskPlan { Id = "now", Title = L.T("dk_now"), Why = L.T("dk_now_s"), To = now }; cards.Add(new DeskCard { Plan = as_, Title = L.T("dk_now"), TipVis = "Collapsed", Picture = DeskView.Small(d, as_, 400) }); ListBox l = F<ListBox>("ZList"); l.ItemsSource = cards; l.SelectedIndex = 0; l.ScrollIntoView(cards[0]);
         }
-        void PickDesk(DeskCard c) { F<DeskView>("ZView").Go(c.Plan); Show_("ZDel", c.Plan.Mine); Btn("ZEdit").IsEnabled = !deskBusy; Txt("ZName").Text = c.Title; Txt("ZWhy").Text = c.Plan.Why; Btn("ZApply").IsEnabled = !deskBusy && c.Plan.Id != "now"; }
+        void PickDesk(DeskCard c) { F<DeskView>("ZView").Go(c.Plan); Show_("ZDel", c.Plan.Mine); Btn("ZEdit").IsEnabled = !deskBusy; Txt("ZName").Text = c.Title; Txt("ZWhy").Text = c.Plan.Why + (desk.Guess && c.Plan.Id != "now" ? " " + L.T("dk_guess") : ""); Btn("ZApply").IsEnabled = !deskBusy && c.Plan.Id != "now"; }
         /// Everything the layout does not mention, such as icons on other screens, is told to stay where it is
         internal static void Fill(Dictionary<string, Point> to, DeskState now) { foreach (DeskItem i in now.Items) if (i.Name != "" && !to.ContainsKey(i.Name)) to[i.Name] = i.Pos; }
         void EditDesk()
@@ -104,11 +104,11 @@ namespace Khub
         void ApplyDesk() { DeskCard c = F<ListBox>("ZList").SelectedItem as DeskCard; if (c != null && c.Plan.Id != "now") ApplyDesk(c.Plan); }
         async void ApplyDesk(DeskPlan plan)
         {
-            if (desk == null || deskBusy) return; bool draws = plan.Boxes.Count > 0 || plan.Dim > 0; if (draws && (desk.Slides || Settings.Int("desk_wall", 0) == 0)) { if (!Ask((desk.Slides ? L.T("dk_slides") + "\n\n" : "") + L.T("dk_wall_ask"))) return; Settings.Set("desk_wall", 1); } if (desk.Auto && !Ask(L.T("dk_auto"))) return;
+            if (desk == null || deskBusy) return; bool draws = plan.Boxes.Count > 0 || plan.Dim > 0; if (draws && desk.Live && !(AutoStart.On && Opt("tray", false))) { if (!Ask(L.T("dk_live_ask"))) return; try { if (!AutoStart.On) AutoStart.Set(true); F<CheckBox>("PAuto").IsChecked = true; } catch (Exception e) { CrashLog.Write(e, "autostart"); } Settings.Set("tray", 1); F<CheckBox>("PTray").IsChecked = true; Settings.Save(); TrayState(); } if (draws && !desk.Live && (desk.Slides || Settings.Int("desk_wall", 0) == 0)) { if (!Ask((desk.Slides ? L.T("dk_slides") + "\n\n" : "") + L.T("dk_wall_ask"))) return; Settings.Set("desk_wall", 1); } if (desk.Auto && !Ask(L.T("dk_auto"))) return;
             Dictionary<string, Point> to = plan.To.Where(x => x.Key.Name != "").GroupBy(x => x.Key.Name).ToDictionary(g => g.Key, g => g.First().Value); DeskGrid grid = new DeskGrid(desk); bool snap = plan.To.Values.All(q => Math.Abs(Math.IEEERemainder(q.X - grid.X0, grid.CX)) < 2 && Math.Abs(Math.IEEERemainder(q.Y - grid.Y0, grid.CY)) < 2), ok = false; DeskBusy(true);
-            try { ok = await Duplicates.OnShellThread(() => { DeskState now = DeskShell.Read(false, desk.At); DeskUndo.Keep(now); Fill(to, now); desk.WallFile = now.WallFile; desk.Monitor = now.Monitor; DeskWall.Apply(desk, plan); DeskShell.Place(to, false, snap); return true; }); }
+            try { ok = await Duplicates.OnShellThread(() => { DeskState now = DeskShell.Read(false, desk.At); DeskUndo.Keep(now); Fill(to, now); desk.WallFile = now.WallFile; desk.Monitor = now.Monitor; desk.Live = now.Live; DeskWall.Apply(desk, plan); DeskShell.Place(to, false, snap); return true; }); }
             catch (COMException e) { CrashLog.Write(e, "desktop"); } catch (IOException e) { CrashLog.Write(e, "desktop"); } catch (UnauthorizedAccessException e) { CrashLog.Write(e, "desktop"); } finally { DeskBusy(false); }
-            if (!ok) { Warn(L.T("dk_fail")); return; } if (plan.Mine) LoadDesk(); else { Txt("ZWhy").Text = L.T("dk_done"); Btn("ZApply").IsEnabled = false; }
+            if (!ok) { Warn(L.T("dk_fail")); return; } if (draws && desk.Live) { string mon = desk.Monitor; for (int i = 0; i < 30 && !DeskLayer.Up(mon); i++) await Task.Delay(100); if (!DeskLayer.Up(mon)) Warn(L.T("dk_live_fail")); } if (plan.Mine) LoadDesk(); else { Txt("ZWhy").Text = L.T("dk_done"); Btn("ZApply").IsEnabled = false; }
         }
         async void UndoDesk()
         {

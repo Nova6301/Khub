@@ -6,6 +6,7 @@
 - **Masaüstü editörü:** masaüstünü gerçek boyutunda açıp elinle düzenle. Simgeleri sürükle, etraflarına kutu çiz, adını, rengini ve görünümünü seç, simgeleri sıra, blok ya da çember yap, her adımı geri al
 - **Yeni tasarımlar:** cam paneller, ışıklı raflarda oyun vitrini, yan panel, neon çerçeveler, renkli karolar, rıhtım ve yörünge. Khub bunları duvar kağıdına çizer, arka planda bir şey çalışmaz
 - **Kendi düzenlerin** kaydedilir ve listede seni bekler
+- **Wallpaper Engine ile çalışır:** kutular hareketli duvar kağıdı ile simgelerin arasında durur, önizleme gerçek duvar kağıdını gösterir. Bunun için Khub arka planda açık kalır
 
 ### Değişen
 - Masaüstü düzenleyicideki Geri al, kendi duvar kağıdını da geri getirir

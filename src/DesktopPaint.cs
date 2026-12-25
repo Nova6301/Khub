@@ -49,6 +49,10 @@ namespace Khub
         public static void Wall(DrawingContext c, DeskState d, double dim, double k)
         {
             Rect all = new Rect(0, 0, d.Screen.Width * k, d.Screen.Height * k); c.DrawRectangle(B(d.Back), null, all); if (d.Wall != null) Cover(c, d.Wall, all);
+            Shadow(c, all, dim);
+        }
+        static void Shadow(DrawingContext c, Rect all, double dim)
+        {
             if (dim > 0) { c.DrawRectangle(Black(dim), null, all); RadialGradientBrush v = new RadialGradientBrush(Color.FromArgb(0, 0, 0, 0), Color.FromArgb((byte)(dim * 255), 0, 0, 0)) { RadiusX = .75, RadiusY = .8 }; v.Freeze(); c.DrawRectangle(v, null, all); }
         }
         static FormattedText T(string s, double size, Brush b, bool bold = true) { return new FormattedText(s, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(new FontFamily("Segoe UI Variable Display, Segoe UI"), FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal), Math.Max(1, size), b, 1.0) { Trimming = TextTrimming.CharacterEllipsis, MaxLineCount = 1 }; }
@@ -71,7 +75,7 @@ namespace Khub
                 if (b.Style == "glass" || b.Style == "dark" || b.Style == "shelf") for (int i = 5; i > 0; i--) { Rect sh = r; sh.Inflate(i * 3 * s, i * 3 * s); sh.Offset(0, 5 * s); c.DrawRoundedRectangle(Black(.045), null, sh, round + i * 3 * s, round + i * 3 * s); }
                 if (b.Style == "glass" || b.Style == "shelf")
                 {
-                    c.PushClip(new RectangleGeometry(r, round, round)); if (d.Soft != null) Cover(c, d.Soft, all); c.DrawRectangle(B(Color.FromArgb(b.Style == "shelf" ? (byte)150 : (byte)92, 12, 15, 26)), null, r); c.DrawRectangle(new LinearGradientBrush(Color.FromArgb(44, 255, 255, 255), Color.FromArgb(6, 255, 255, 255), 90), null, r); if (b.Hue != -1) c.DrawRectangle(B(Color.FromArgb(34, col.R, col.G, col.B)), null, r); c.Pop();
+                    c.PushClip(new RectangleGeometry(r, round, round)); if (d.Soft != null) Cover(c, d.Soft, all); c.DrawRectangle(B(Color.FromArgb((byte)((b.Style == "shelf" ? 150 : 92) + (d.Live ? 62 : 0)), 12, 15, 26)), null, r); c.DrawRectangle(new LinearGradientBrush(Color.FromArgb(44, 255, 255, 255), Color.FromArgb(6, 255, 255, 255), 90), null, r); if (b.Hue != -1) c.DrawRectangle(B(Color.FromArgb(34, col.R, col.G, col.B)), null, r); c.Pop();
                     c.DrawRoundedRectangle(null, new Pen(new LinearGradientBrush(Color.FromArgb(120, 255, 255, 255), Color.FromArgb(26, 255, 255, 255), 90), Math.Max(.5, 1.2 * s)), r, round, round);
                 }
                 if (b.Style == "shelf") // light from above and a board under every row
@@ -89,6 +93,8 @@ namespace Khub
                 if (b.Title != "" ) { FormattedText t = T(b.Style == "neon" || b.Style == "line" ? b.Title.ToUpper(CultureInfo.CurrentUICulture) : b.Title, (b.Style == "shelf" ? 18 : 15) * s, title); t.MaxTextWidth = Math.Max(4, r.Width - 2 * m.Pad * k); Point o = new Point(b.Style == "shelf" ? r.X + (r.Width - t.Width) / 2 : r.X + (m.Pad + 4 * m.S) * k, r.Y + (m.Head * k - t.Height) / 2 - s); if (b.Style == "tiles") { t.SetForegroundBrush(Black(.6)); c.DrawText(t, new Point(o.X + s, o.Y + s)); t.SetForegroundBrush(title); } c.DrawText(t, o); }
             }
         }
+        /// Only what is drawn, see-through everywhere else, for the layer over a moving wallpaper
+        public static BitmapSource Sheet(DeskState d, DeskPlan p) { DrawingVisual v = new DrawingVisual(); using (DrawingContext c = v.RenderOpen()) { Shadow(c, new Rect(0, 0, d.Screen.Width, d.Screen.Height), p.Dim); Boxes(c, d, p.Boxes, 1, p.To); } RenderTargetBitmap b = new RenderTargetBitmap((int)d.Screen.Width, (int)d.Screen.Height, 96, 96, PixelFormats.Pbgra32); b.Render(v); b.Freeze(); return b; }
         /// The finished wallpaper in the size of the screen
         public static BitmapSource Render(DeskState d, DeskPlan p)
         {
