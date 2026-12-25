@@ -23,7 +23,7 @@ namespace Khub
     /// The desktop as Explorer shows it. Positions are pixels from the top left corner of all screens together.
     internal class DeskState
     {
-        public List<DeskItem> Items = new List<DeskItem>(); public Rect Screen, Work; public double CX = 76, CY = 102, IconSize = 48; public bool Auto, Snap; public ImageSource Wall; public int At; public List<int> PerScreen = new List<int>(); public Color Back = Colors.Black;
+        public List<DeskItem> Items = new List<DeskItem>(); public Rect Screen, Work; public double CX = 76, CY = 102, IconSize = 48; public bool Auto, Snap, Slides; public Vector Origin; public ImageSource Wall, Soft; public double Accent = 215; public string Monitor = "", WallFile = ""; public int At; public List<int> PerScreen = new List<int>(); public Color Back = Colors.Black;
     }
 
     internal static class DeskShell
@@ -56,9 +56,10 @@ namespace Khub
         [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr h, ref MonInfo m);
         [ComImport, Guid("C2CF3110-460E-4FC1-B9D0-8A1C0C9CC4BD")] class DesktopWallpaper { }
         [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B")]
-        interface IDesktopWallpaper { void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string m, [MarshalAs(UnmanagedType.LPWStr)] string f); [return: MarshalAs(UnmanagedType.LPWStr)] string GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string m); [return: MarshalAs(UnmanagedType.LPWStr)] string GetMonitorDevicePathAt(uint i); uint GetMonitorDevicePathCount(); void GetMonitorRECT([MarshalAs(UnmanagedType.LPWStr)] string m, out R4 r); }
+        interface IDesktopWallpaper { void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string m, [MarshalAs(UnmanagedType.LPWStr)] string f); [return: MarshalAs(UnmanagedType.LPWStr)] string GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string m); [return: MarshalAs(UnmanagedType.LPWStr)] string GetMonitorDevicePathAt(uint i); uint GetMonitorDevicePathCount(); void GetMonitorRECT([MarshalAs(UnmanagedType.LPWStr)] string m, out R4 r); void SetBack(uint c); uint GetBack(); void SetPosition(int p); int GetPosition(); void SetSlideshow(IntPtr i); IntPtr GetSlideshow(); void SetSlideshowOptions(int o, uint t); void GetSlideshowOptions(out int o, out uint t); void Advance([MarshalAs(UnmanagedType.LPWStr)] string m, int d); int GetStatus(); }
+        public static void SetWall(string monitor, string file) { ((IDesktopWallpaper)new DesktopWallpaper()).SetWallpaper(monitor, file); }
         /// Every screen can have its own picture
-        static string WallOf(R4 at) { try { IDesktopWallpaper w = (IDesktopWallpaper)new DesktopWallpaper(); uint n = w.GetMonitorDevicePathCount(); for (uint i = 0; i < n; i++) { string id = w.GetMonitorDevicePathAt(i); R4 r; try { w.GetMonitorRECT(id, out r); } catch (COMException) { continue; } if (r.L == at.L && r.T == at.T) return w.GetWallpaper(id) ?? ""; } } catch (COMException) { } catch (InvalidCastException) { } return null; }
+        static string WallOf(R4 at, DeskState d) { try { IDesktopWallpaper w = (IDesktopWallpaper)new DesktopWallpaper(); uint n = w.GetMonitorDevicePathCount(); for (uint i = 0; i < n; i++) { string id = w.GetMonitorDevicePathAt(i); R4 r; try { w.GetMonitorRECT(id, out r); } catch (COMException) { continue; } if (r.L == at.L && r.T == at.T) { d.Monitor = id; try { d.Slides = (w.GetStatus() & 2) != 0; } catch (COMException) { } return w.GetWallpaper(id) ?? ""; } } } catch (COMException) { } catch (InvalidCastException) { } return null; }
         delegate bool MonProc(IntPtr h, IntPtr dc, IntPtr r, IntPtr p); [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonProc f, IntPtr p);
         static List<MonInfo> Screens() { List<MonInfo> l = new List<MonInfo>(); EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (h, dc, r, p) => { MonInfo m = new MonInfo { Size = Marshal.SizeOf(typeof(MonInfo)) }; if (GetMonitorInfo(h, ref m)) l.Add(m); return true; }, IntPtr.Zero); return l.OrderByDescending(m => m.Flags & 1).ThenBy(m => m.Mon.L).ThenBy(m => m.Mon.T).ToList(); }
         const uint AutoArrange = 1, SnapToGrid = 4;
@@ -83,7 +84,7 @@ namespace Khub
                 // the screen with the most icons, unless one was chosen
                 d.PerScreen = mon.Select(x => d.Items.Count(i => on(i, rect(x.Mon)))).ToList(); d.At = screen >= 0 && screen < mon.Count ? screen : d.PerScreen.IndexOf(d.PerScreen.Max()); MonInfo m = mon[d.At]; d.Screen = rect(m.Mon); foreach (DeskItem i in d.Items) i.Here = on(i, d.Screen); d.Work = new Rect(m.Work.L - vx, m.Work.T - vy, m.Work.R - m.Work.L, m.Work.B - m.Work.T);
                 foreach (DeskItem i in d.Items) { i.Kind = KindOf(i.Name); if (pictures) { i.Icon = Picture(i.Name, 96); Colour(i); } }
-                if (pictures) Wallpaper(d, WallOf(m.Mon)); return d;
+                d.Origin = new Vector(vx, vy); string wf = WallOf(m.Mon, d); d.WallFile = wf ?? ""; if (pictures) { Wallpaper(d, DeskWall.Original(d) ?? wf); DeskPaint.Prepare(d); } return d;
             }
             finally { if (old != IntPtr.Zero) SetThreadDpiAwarenessContext(old); }
         }
@@ -146,7 +147,7 @@ namespace Khub
             System.Text.StringBuilder s = new System.Text.StringBuilder(520); if (f == null) { SystemParametersInfo(0x73, 520, s, 0); f = s.ToString(); } if (f != "" && !File.Exists(f)) f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Themes\TranscodedWallpaper");
             string[] c = Convert.ToString(Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Colors", "Background", "") ?? "").Split(' '); byte r, g, b; if (c.Length == 3 && byte.TryParse(c[0], out r) && byte.TryParse(c[1], out g) && byte.TryParse(c[2], out b)) d.Back = Color.FromRgb(r, g, b);
             if (f == "" || !File.Exists(f)) return;
-            try { BitmapImage i = new BitmapImage(); using (FileStream x = File.OpenRead(f)) { i.BeginInit(); i.CacheOption = BitmapCacheOption.OnLoad; i.DecodePixelWidth = 1280; i.StreamSource = x; i.EndInit(); } i.Freeze(); d.Wall = i; } catch (IOException) { } catch (NotSupportedException) { } catch (FileFormatException) { } catch (UnauthorizedAccessException) { } catch (COMException) { }
+            try { BitmapImage i = new BitmapImage(); using (FileStream x = File.OpenRead(f)) { i.BeginInit(); i.CacheOption = BitmapCacheOption.OnLoad; int wide = BitmapDecoder.Create(x, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0].PixelWidth, most = (int)(d.Screen.Width * 1.25); x.Position = 0; if (wide > most) i.DecodePixelWidth = most; i.StreamSource = x; i.EndInit(); } i.Freeze(); d.Wall = i; } catch (IOException) { } catch (NotSupportedException) { } catch (FileFormatException) { } catch (UnauthorizedAccessException) { } catch (COMException) { }
         }
     }
 
@@ -158,7 +159,8 @@ namespace Khub
         static string New(string ext) { Directory.CreateDirectory(Dir); return Path.Combine(Dir, DateTime.UtcNow.Ticks.ToString("D20") + "." + ext); }
         public static bool Any { get { return Files("*").Count > 0; } }
         static readonly System.Globalization.CultureInfo C = System.Globalization.CultureInfo.InvariantCulture;
-        public static void Keep(DeskState d) { File.WriteAllLines(New("icons"), new[] { (d.Auto ? "1" : "0") + "\t" + (d.Snap ? "1" : "0") }.Concat(d.Items.Select(i => i.Name + "\t" + i.Pos.X.ToString(C) + "\t" + i.Pos.Y.ToString(C)))); foreach (string f in Files("icons").Skip(20)) File.Delete(f); }
+        public static void Keep(DeskState d) { File.WriteAllLines(New("icons"), new[] { (d.Auto ? "1" : "0") + "\t" + (d.Snap ? "1" : "0") + "\t" + d.Monitor + "\t" + d.WallFile }.Concat(d.Items.Select(i => i.Name + "\t" + i.Pos.X.ToString(C) + "\t" + i.Pos.Y.ToString(C)))); foreach (string f in Files("icons").Skip(20)) File.Delete(f); }
+        internal static string AllText() { return string.Join("\n", Files("icons").Select(f => File.ReadLines(f).FirstOrDefault() ?? "")); }
         internal static Dictionary<string, Point> Parse(string[] l, out bool auto, out bool snap)
         {
             string[] h = l.Length == 0 ? new[] { "0", "1" } : l[0].Split('\t'); auto = h[0] == "1"; snap = h.Length < 2 || h[1] == "1"; Dictionary<string, Point> r = new Dictionary<string, Point>(); double x, y;
@@ -169,9 +171,34 @@ namespace Khub
         {
             string f = Files("*").FirstOrDefault(); if (f == null) return -1; int left = 0;
             if (f.EndsWith(".files")) { left = Tidy.Undo(File.ReadAllLines(f)); File.Delete(f); return left; }
-            bool a, s; Dictionary<string, Point> to = Parse(File.ReadAllLines(f), out a, out s); DeskShell.Place(to, a, s); File.Delete(f); return 0;
+            bool a, s; string[] l = File.ReadAllLines(f); Dictionary<string, Point> to = Parse(l, out a, out s); string[] h = l.Length == 0 ? new string[0] : l[0].Split('\t'); if (h.Length == 4 && h[2] != "") DeskWall.Back(h[2], h[3]); DeskShell.Place(to, a, s); File.Delete(f); return 0;
         }
         public static void KeepFiles(IEnumerable<string> lines) { File.WriteAllLines(New("files"), lines); }
+    }
+
+    /// Khub draws panels into a copy of the wallpaper. The picture the user chose is kept and used as the ground every time.
+    internal static class DeskWall
+    {
+        static string Dir { get { return Path.Combine(Settings.Dir, "desktop", "wall"); } }
+        static string Key(string monitor) { using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create()) return BitConverter.ToString(h.ComputeHash(System.Text.Encoding.UTF8.GetBytes(monitor)), 0, 6).Replace("-", ""); }
+        internal static bool Ours(string f) { return f != "" && f.StartsWith(Dir + "\\made-", StringComparison.OrdinalIgnoreCase); }
+        static string Kept(string monitor) { return Path.Combine(Dir, "own-" + Key(monitor) + ".img"); }
+        static string Path_(string monitor) { string f = Path.Combine(Dir, "own-" + Key(monitor) + ".txt"); return File.Exists(f) ? File.ReadAllText(f) : ""; }
+        /// The user's own picture when the present one was made by Khub, else null
+        public static string Original(DeskState d) { return !Ours(d.WallFile) ? null : File.Exists(Kept(d.Monitor)) ? Kept(d.Monitor) : ""; }
+        static void Keep(DeskState d)
+        {
+            if (Ours(d.WallFile)) return; Directory.CreateDirectory(Dir); string f = d.WallFile, k = Kept(d.Monitor); if (f == "" || !File.Exists(f)) { string t = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Themes\TranscodedWallpaper"); if (f != "" && File.Exists(t)) File.Copy(t, k, true); else if (File.Exists(k)) File.Delete(k); } else File.Copy(f, k, true); File.WriteAllText(Path.Combine(Dir, "own-" + Key(d.Monitor) + ".txt"), d.WallFile);
+        }
+        /// Puts the design behind the icons, or the user's own picture back when the design draws nothing
+        public static void Apply(DeskState d, DeskPlan p)
+        {
+            if (d.Monitor == "") return; if (p.Boxes.Count == 0 && p.Dim <= 0) { if (Ours(d.WallFile)) Back(d.Monitor, Path_(d.Monitor)); return; }
+            Keep(d); string f = Path.Combine(Dir, "made-" + DateTime.UtcNow.Ticks.ToString("D20") + ".png"); PngBitmapEncoder e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(DeskPaint.Render(d, p))); using (FileStream s = File.Create(f)) e.Save(s); DeskShell.SetWall(d.Monitor, f);
+            string used = DeskUndo.AllText(); foreach (string o in Directory.GetFiles(Dir, "made-*.png").Where(x => x != f && used.IndexOf(x, StringComparison.OrdinalIgnoreCase) < 0 && File.GetCreationTimeUtc(x) < DateTime.UtcNow.AddMinutes(-5))) try { File.Delete(o); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        /// Shows this picture again; if it is gone, the copy Khub kept
+        public static void Back(string monitor, string file) { string f = file != "" && !File.Exists(file) && File.Exists(Kept(monitor)) ? Kept(monitor) : file; DeskShell.SetWall(monitor, f); }
     }
 
     /// Loose files on the desktop into folders by kind. Programs, shortcuts and folders stay where they are.

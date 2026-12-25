@@ -1,5 +1,15 @@
 # Güncelleme notları
 
+## 7.0.0
+
+### Yeni
+- **Masaüstü editörü:** masaüstünü gerçek boyutunda açıp elinle düzenle. Simgeleri sürükle, etraflarına kutu çiz, adını, rengini ve görünümünü seç, simgeleri sıra, blok ya da çember yap, her adımı geri al
+- **Yeni tasarımlar:** cam paneller, ışıklı raflarda oyun vitrini, yan panel, neon çerçeveler, renkli karolar, rıhtım ve yörünge. Khub bunları duvar kağıdına çizer, arka planda bir şey çalışmaz
+- **Kendi düzenlerin** kaydedilir ve listede seni bekler
+
+### Değişen
+- Masaüstü düzenleyicideki Geri al, kendi duvar kağıdını da geri getirir
+
 ## 6.9.1
 
 ### Değişen

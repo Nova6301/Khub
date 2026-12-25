@@ -40,6 +40,7 @@ namespace Khub
                 else if (mode == "winpage") { L.Lang = args.Length > 2 ? 1 : 0; WinPage(args[1]); }
                 else if (mode == "desk") { DeskTests(tmp); if (args.Length > 1) DeskReal(); }
                 else if (mode == "deskpage") { L.Lang = args.Length > 2 && args[2] == "en" ? 1 : 0; DeskPage(args[1], args.Length > 2 && args[2] == "real"); }
+                else if (mode == "deskedit") EditTests(tmp, args.Length > 1 ? args[1] : null);
                 else if (mode == "glide") GlideTests();
                 else if (mode == "off") OffLists(args.Length > 1 ? args[1] : null);
                 else if (mode == "linkpage") { L.Lang = args.Length > 2 ? 1 : 0; LinkPage(args[1]); }

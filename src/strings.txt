@@ -1397,8 +1397,6 @@ dk_undo|Geri al|Undo
 dk_again|Yenile|Refresh
 dk_now|Şimdiki hali|As it is now
 dk_now_s|Masaüstün şu an böyle görünüyor.|This is your desktop right now.
-dk_calm|Duvar kağıdına uygun|Made for your wallpaper
-dk_calm_s|Duvar kağıdının {0} en sakin yer. Simgeler orada toplanır, resmin güzel kısmı açıkta kalır.|The {0} of your wallpaper is the calmest part. The icons gather there and the best of the picture stays free.
 dk_at_tl|sol üstü|top left
 dk_at_tc|üst ortası|top middle
 dk_at_tr|sağ üstü|top right
@@ -1408,20 +1406,6 @@ dk_at_mr|sağ tarafı|right side
 dk_at_bl|sol altı|bottom left
 dk_at_bc|alt ortası|bottom middle
 dk_at_br|sağ altı|bottom right
-dk_groups|Gruplu|Groups
-dk_groups_s|Programlar solda, oyunlar sağda, klasörler ve dosyalar altta. Ne nerede hemen bulursun.|Programs on the left, games on the right, folders and files at the bottom. Everything is easy to find.
-dk_gamer|Oyuncu|Gamer
-dk_gamer_s|{0} oyunun tam ortada, geri kalan her şey sol kenarda.|Your {0} games right in the middle, everything else along the left edge.
-dk_dock|Rıhtım|Dock
-dk_dock_s|Bütün simgeler altta, ortalanmış sıralar halinde. Ekranın geri kalanı boş.|All icons at the bottom in centred rows. The rest of the screen stays free.
-dk_rainbow|Renk geçişi|Rainbow
-dk_rainbow_s|Simgeler renklerine göre dizilir, kırmızıdan mora akar.|Icons are lined up by colour and flow from red to violet.
-dk_wings|Kanatlar|Wings
-dk_wings_s|İki yanda eşit gruplar, ortası boş. Duvar kağıdın ortada parlar.|Even groups on both sides and nothing in between. Your wallpaper shines in the middle.
-dk_ring|Halka|Ring
-dk_ring_s|Simgeler ekranın ortasında bir çember çizer. En gösterişlisi bu.|The icons form a circle in the middle of the screen. The showiest of them all.
-dk_edge|Kenarda|Along the edge
-dk_edge_s|Hepsi sol kenarda, türüne ve adına göre sıralı. En sadesi bu.|Everything on the left edge, sorted by kind and name. The plainest one.
 dk_auto|Windows'un "Simgeleri otomatik düzenle" ayarı açık. Simgelerin yerinde durması için kapatılması gerekiyor.\n\nGeri al dersen yeniden açılır. Devam edilsin mi?|The Windows setting "Auto arrange icons" is on. It has to be turned off for the icons to stay in place.\n\nUndo turns it back on.
 dk_done|Tamam, masaüstün artık böyle. Beğenmezsen Geri al.|Done, this is your desktop now. Press Undo if you do not like it.
 dk_fail|Masaüstü düzenlenemedi. Windows Gezgini'ni yeniden başlatıp dene.|The desktop could not be arranged. Restart Windows Explorer and try again.
@@ -1445,3 +1429,62 @@ td_doc|Belgeler|Documents
 td_mus|Müzikler|Music
 td_zip|Arşivler|Archives
 ft_dc|Discord sunucumuza katıl|Join our Discord server
+dk_glass|Cam paneller|Glass panels
+dk_glass_s|Programlar, oyunlar ve dosyalar yan yana buzlu cam panellerde. Rengini duvar kağıdından alır.|Programs, games and files side by side on frosted glass, in the colours of your wallpaper.
+dk_shelf|Oyun vitrini|Game showcase
+dk_shelf_s|{0} oyunun ışıklı raflarda, tam ortada. Geri kalan her şey altta cam bir çubukta.|Your {0} games on lit shelves in the middle. Everything else in a glass bar below.
+dk_side|Yan panel|Side panel
+dk_side_s|Her şey yanda tek bir cam panelde, başlık başlık. Duvar kağıdının güzel tarafı açık kalır.|Everything on one glass panel at the side, under headings. The best of the wallpaper stays free.
+dk_neon|Neon|Neon
+dk_neon_s|Her tür kendi köşesinde, kendi renginde parlayan bir çerçevede. Karanlık ve iddialı.|Every kind in its own corner, in a frame that glows in its own colour. Dark and bold.
+dk_tiles|Renkli karolar|Colour tiles
+dk_tiles_s|Her simge kendi renginde bir karoda, renkler çapraz akıyor. Telefon ekranı gibi derli toplu.|Every icon on a tile in its own colour, the colours flow diagonally. As tidy as a phone.
+dk_dock|Rıhtım|Dock
+dk_dock_s|Altta tek bir cam çubuk, türler ince çizgilerle ayrılmış. Ekran bomboş kalır.|One glass bar at the bottom, thin lines between the kinds. The screen stays empty.
+dk_ring|Yörünge|Orbit
+dk_ring_s|Simgeler parlayan bir halkanın üstünde döner gibi durur. En gösterişlisi bu.|The icons stand on a glowing ring as if in orbit. The showiest of them all.
+dk_calm|Sade|Plain
+dk_calm_s|Çizim yok. Simgeler duvar kağıdının en sakin yerinde toplanır: {0}.|Nothing drawn. The icons gather in the calmest part of your wallpaper: {0}.
+dk_groups|Sade, gruplu|Plain groups
+dk_groups_s|Çizim yok. Programlar solda, oyunlar sağda, klasörler ve dosyalar altta.|Nothing drawn. Programs left, games right, folders and files at the bottom.
+dk_mine_s|Senin düzenin. Düzenle ile değiştirebilirsin.|Your own design. Use Edit to change it.
+dk_mine|Senin|Yours
+dk_g1|Programlar|Programs
+dk_g2|Oyunlar|Games
+dk_g3|Klasörler|Folders
+dk_g4|Dosyalar|Files
+dk_g5|Dosyalarım|My files
+dk_edit|Düzenle|Edit
+dk_edit_t|Tam ekran editörde simgeleri ve kutuları kendin yerleştir.|Place the icons and panels yourself in the full screen editor.
+dk_del|Sil|Delete
+dk_del_ask|"{0}" düzeni silinsin mi? Masaüstün değişmez.|Delete the design "{0}"? Your desktop does not change.
+dk_wall_ask|Bu tasarımın kutuları duvar kağıdına çizilir. Kendi duvar kağıdın saklanır, Geri al ile döner. Arka planda bir şey çalışmaz.\n\nDevam edilsin mi?|The panels of this design are drawn into your wallpaper. Your own wallpaper is kept, and Undo brings it back. Nothing runs in the background.
+dk_slides|Duvar kağıdın slayt gösterisi. Tasarım uygulanınca durur, geri alınca yalnızca şimdiki resim döner.|Your wallpaper is a slide show. It stops when the design is used, and Undo only brings back the present picture.
+de_new|Yeni kutu|New panel
+de_mine|Düzenim {0}|My design {0}
+de_add|Kutu ekle|Add panel
+de_add_t|Seçili simgelerin etrafına kutu çizer. Seçim yoksa boş bir kutu ekler.|Draws a panel around the selected icons, or an empty one.
+de_undo|Geri al (Ctrl+Z)|Undo (Ctrl+Z)
+de_redo|Yinele (Ctrl+Y)|Redo (Ctrl+Y)
+de_row|Yan yana diz|Line up in a row
+de_col|Alt alta diz|Line up in a column
+de_block|Blok yap|Make a block
+de_ring|Çember yap|Make a circle
+de_snap|Izgaraya oturt|Snap to grid
+de_snap_t|Açıkken simgeler düzgün aralıklarla durur. Kapatınca istediğin yere koyarsın.|When on, icons keep even distances. Turn it off to put them anywhere.
+de_save|Kaydet|Save
+de_use|Uygula|Use
+de_bar|Çubuğu taşı|Move this bar
+de_title|Kutunun adı. Boş bırakırsan başlık olmaz.|Name of the panel. Leave it empty for no heading.
+de_s_glass|Cam|Glass
+de_s_dark|Koyu|Dark
+de_s_neon|Neon|Neon
+de_s_line|Çizgi|Lines
+de_s_shelf|Raf|Shelf
+de_s_tiles|Karo|Tiles
+de_auto|Duvar kağıdının rengi|Colour of the wallpaper
+de_sort|İçindekileri sırala|Sort what is inside
+de_del|Kutuyu sil (simgeler kalır)|Delete the panel (icons stay)
+de_hint|Sürükle: taşı  ·  Boş yerden sürükle: seç  ·  Kutunun köşesi: boyut|Drag: move  ·  Drag from an empty place: select  ·  Corner of a panel: size
+de_dim|Karart|Darken
+de_leave|Yaptığın değişiklikler kaydedilmedi. Yine de çıkılsın mı?|Your changes are not saved. Leave anyway?
