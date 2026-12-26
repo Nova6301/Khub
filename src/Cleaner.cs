@@ -32,7 +32,7 @@ namespace Khub
         public bool NeedsAdmin, Bin, DefaultOn, PruneDirs;
         public string Proc;             // skipped while this program runs
         public List<FileItem> Files = new List<FileItem>();
-        public long BinSize, BinCount;
+        public long BinSize, BinCount; internal HashSet<string> Busy;
         public Action Changed;
         bool on;
 
@@ -124,8 +124,22 @@ namespace Khub
                     found.Add(new FileItem(p, s, w, true));
                 }, null, ct);
             }
+            if (c.PruneDirs) { HashSet<string> busy = Busy(c.Roots, found); if (busy.Count > 0) found.RemoveAll(f => busy.Contains(Top(c.Roots, f.Path) ?? "")); c.Busy = busy; }
             found.Sort((x, y) => y.Size.CompareTo(x.Size));
             c.Files = found;
+        }
+        /// The folder directly in the temporary folder that a file lies in, null when it lies there loose
+        static string Top(List<string> roots, string p) { foreach (string r in roots) if (p.StartsWith(r + "\\", StringComparison.OrdinalIgnoreCase)) { int i = p.IndexOf('\\', r.Length + 1); return i < 0 ? null : p.Substring(0, i); } return null; }
+        /// Some programs unpack themselves into the temporary folder and run from there, for days if need be. Folders with a program or library in use stay whole.
+        internal static HashSet<string> Busy(List<string> roots, List<FileItem> files)
+        {
+            HashSet<string> r = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (FileItem f in files)
+            {
+                string e = Path.GetExtension(f.Path).ToLowerInvariant(); if (e != ".exe" && e != ".dll" && e != ".pyd" && e != ".node") continue; string t = Top(roots, f.Path); if (t == null || r.Contains(t)) continue;
+                using (Microsoft.Win32.SafeHandles.SafeFileHandle h = Native.CreateFile(Util.Long(f.Path), 0x40000000, 7, IntPtr.Zero, 3, 0, IntPtr.Zero)) if (h.IsInvalid && System.Runtime.InteropServices.Marshal.GetLastWin32Error() == 32) r.Add(t); // asked for, never written to
+            }
+            return r;
         }
         static bool IsRunning(string name)
         {
@@ -165,7 +179,7 @@ namespace Khub
                 Util.Walk(root, null, delegate { }, dirs.Add, CancellationToken.None);
                 // Deepest first: RemoveDirectory only removes empty folders
                 for (int i = dirs.Count - 1; i >= 0; i--)
-                    try { if (Directory.GetCreationTimeUtc(dirs[i]) < limit) Native.RemoveDirectory(Util.Long(dirs[i])); } catch { }
+                    try { if ((c.Busy == null || !c.Busy.Contains(dirs[i]) && !c.Busy.Contains(Top(c.Roots, dirs[i]) ?? "")) && Directory.GetCreationTimeUtc(dirs[i]) < limit) Native.RemoveDirectory(Util.Long(dirs[i])); } catch { }
             }
         }
 

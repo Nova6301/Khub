@@ -17,7 +17,7 @@ namespace Khub
     /// A shortcut Khub left in the place of a deleted copy
     internal class LinkRec
     {
-        public string Link, Copy, Target, Hash = "", Id = "", Found = ""; public long Size, Seen; public LinkState State; // Seen: when the shortcut itself was last changed
+        public string Link, Copy, Target, Hash = "", Id = "", Found = ""; public long Size, Seen; public LinkState State; public bool Part; // Part: it stands where a program looks for the file itself; Seen: when the shortcut itself was last changed
         internal string Line() { return string.Join("\t", Link, Copy, Target, Size.ToString(), Hash, Id, Seen.ToString()); }
         internal static LinkRec Parse(string l) { string[] p = l.Split('\t'); long n, w; return p.Length == 7 && p[0].EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) && p[1] != "" && p[2] != "" && long.TryParse(p[3], out n) && long.TryParse(p[6], out w) ? new LinkRec { Link = p[0], Copy = p[1], Target = p[2], Size = n, Hash = p[4], Id = p[5], Seen = w } : null; }
     }
@@ -98,14 +98,14 @@ namespace Khub
             {
                 List<LinkRec> list = List(); // without holding the record, so that the window never waits for a slow drive
                 Dictionary<string, bool> there = new Dictionary<string, bool>(Ci); Func<string, bool> on = p => { string k = Path.GetPathRoot(p) ?? ""; bool b; if (!there.TryGetValue(k, out b)) there[k] = b = There(p); return b; };
-                Dictionary<string, string> drives = null; HashSet<LinkRec> gone = new HashSet<LinkRec>(); bool changed = false; HashSet<string> notes = new HashSet<string>(Ci);
+                Dictionary<string, string> drives = null; HashSet<LinkRec> gone = new HashSet<LinkRec>(); bool changed = false; HashSet<string> notes = new HashSet<string>(Ci); ProgramParts parts = new ProgramParts();
                 foreach (LinkRec r in list)
                 {
-                    r.Found = ""; if (!on(r.Link)) { r.State = LinkState.Offline; continue; }
+                    r.Found = ""; r.Part = false; if (!on(r.Link)) { r.State = LinkState.Offline; continue; }
                     if (!File.Exists(r.Link)) { changed = true; notes.Add(r.Target); gone.Add(r); continue; }
                     // Windows corrects a shortcut by itself when it is opened after a move, and people can change it
                     long seen = Written(r.Link); string t = ""; if (seen != r.Seen) { t = Shortcut.Target(r.Link); r.Seen = seen; changed = true; } if (t != "" && !Same(t, r.Target) && File.Exists(t)) { notes.Add(r.Target); notes.Add(t); r.Target = t; r.Id = FileId.Of(t); r.Hash = ""; changed = true; }
-                    if (File.Exists(Util.Long(r.Target))) { r.State = LinkState.Fine; long n = new FileInfo(Util.Long(r.Target)).Length; if (n != r.Size) { r.Size = n; r.Hash = ""; changed = true; } string id = FileId.Of(r.Target); if (id != r.Id) { r.Id = id; changed = true; } continue; }
+                    if (File.Exists(Util.Long(r.Target))) { r.State = LinkState.Fine; if (!File.Exists(Util.Long(r.Copy))) { parts.Above(r.Copy); r.Part = parts.Owns(r.Copy); } long n = new FileInfo(Util.Long(r.Target)).Length; if (n != r.Size) { r.Size = n; r.Hash = ""; changed = true; } string id = FileId.Of(r.Target); if (id != r.Id) { r.Id = id; changed = true; } continue; }
                     if (!on(r.Target)) { r.State = LinkState.Offline; continue; }
                     if (drives == null) drives = FileId.Drives(); string f = FileId.Find(r.Id, drives);
                     if (f != "" && InBin(f)) r.State = LinkState.Bin; else if (f != "" && File.Exists(Util.Long(f)) && (Same(Path.GetExtension(f), Path.GetExtension(r.Target)))) { r.State = LinkState.Moved; r.Found = f; } else r.State = LinkState.Lost;
@@ -190,9 +190,10 @@ namespace Khub
         public string Target { get { return Rec.State == LinkState.Moved ? Rec.Found : Rec.Target; } }
         public string TargetName { get { return System.IO.Path.GetFileName(Target); } }
         public string TargetFolder { get { return System.IO.Path.GetDirectoryName(Target); } }
-        public string StateText { get { return L.T(new string[] { "lk_s_ok", "lk_s_moved", "lk_s_bin", "lk_s_lost", "lk_s_off" }[(int)Rec.State]); } }
-        public string Weight { get { return Rec.State == LinkState.Fine || Rec.State == LinkState.Offline ? "Normal" : "SemiBold"; } }
-        public string Ink { get { return Rec.State == LinkState.Fine ? "#6CCB5F" : Rec.State == LinkState.Offline ? "#8A8A8A" : Rec.State == LinkState.Moved ? "#E8B33C" : "#F0675C"; } }
+        bool Part { get { return Rec.Part && Rec.State == LinkState.Fine; } }
+        public string StateText { get { return Part ? L.T("lk_s_part") : L.T(new string[] { "lk_s_ok", "lk_s_moved", "lk_s_bin", "lk_s_lost", "lk_s_off" }[(int)Rec.State]); } }
+        public string Weight { get { return !Part && Rec.State == LinkState.Fine || Rec.State == LinkState.Offline ? "Normal" : "SemiBold"; } }
+        public string Ink { get { return Part ? "#E8B33C" : Rec.State == LinkState.Fine ? "#6CCB5F" : Rec.State == LinkState.Offline ? "#8A8A8A" : Rec.State == LinkState.Moved ? "#E8B33C" : "#F0675C"; } }
     }
 
     internal partial class MainWindow
@@ -214,15 +215,15 @@ namespace Khub
         }
         internal void ShowLinks(List<LinkRec> l)
         {
-            links = l.OrderBy(x => x.State == LinkState.Fine ? 2 : x.State == LinkState.Offline ? 1 : 0).ThenBy(x => x.Target, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Copy, StringComparer.OrdinalIgnoreCase).Select(x => new LinkRow(x)).ToList();
-            foreach (LinkRow r in links) r.Changed = LinkInfo; F<ListView>("KList").ItemsSource = links; Show_("KEmpty", links.Count == 0); LinkInfo();
+            links = l.OrderBy(x => x.State == LinkState.Fine ? x.Part ? 0 : 2 : x.State == LinkState.Offline ? 1 : 0).ThenBy(x => x.Target, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Copy, StringComparer.OrdinalIgnoreCase).Select(x => new LinkRow(x)).ToList();
+            foreach (LinkRow r in links) { r.On = r.Rec.Part; r.Changed = LinkInfo; } F<ListView>("KList").ItemsSource = links; Show_("KEmpty", links.Count == 0); LinkInfo();
         }
         static bool Broken(LinkRow r) { return r.Rec.State != LinkState.Fine && r.Rec.State != LinkState.Offline; }
         void LinkInfo()
         {
             List<LinkRow> s = links.Where(x => x.On).ToList(); int bad = links.Count(Broken); bool busy = linkCts != null;
             Btn("KBack").IsEnabled = !busy && s.Any(x => x.Rec.State == LinkState.Fine); Btn("KFix").IsEnabled = !busy && (s.Count > 0 ? s.Any(Broken) : bad > 0); Btn("KAll").IsEnabled = !busy && links.Count > 0;
-            if (!busy) Txt("KInfo").Text = links.Count == 0 ? "" : s.Count > 0 ? Fmt("large_sel", s.Count.ToString("N0"), Util.Size(s.Sum(x => x.Size))) : Fmt(bad > 0 ? "lk_count_bad" : "lk_count", links.Count.ToString("N0"), bad.ToString("N0"));
+            if (!busy) Txt("KInfo").Text = links.Count == 0 ? "" : s.Count > 0 && s.All(x => x.Rec.Part) ? Fmt("lk_part", s.Count.ToString("N0")) : s.Count > 0 ? Fmt("large_sel", s.Count.ToString("N0"), Util.Size(s.Sum(x => x.Size))) : Fmt(bad > 0 ? "lk_count_bad" : "lk_count", links.Count.ToString("N0"), bad.ToString("N0"));
         }
         void LinkSay(string s) { Window.Dispatcher.BeginInvoke((Action)(() => { if (linkCts != null) Txt("KInfo").Text = s; })); }
         void LinkBusy(bool on) { linkCts = on ? new CancellationTokenSource() : null; Btn("KFind").Content = L.T(on ? "m_stop" : "lk_find"); F<ListView>("KList").IsEnabled = !on; LinkInfo(); }

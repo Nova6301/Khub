@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.2.2
+
+### Fixed
+- **Duplicates** no longer lists files that belong to programs or software projects, even outside Program Files. A file in a program's own folder is not a spare one, and the program can break when a shortcut takes its place
+- If a shortcut was left in place of such a file before, the Shortcuts section of the File finder shows it ticked at the top, and one button turns it back into a real file
+- **Temporary files:** the folder of a program that runs from the temporary folder is left alone while it is open
+- **Large files:** says so before deleting when a file belongs to a program, game or project
+
 ## 7.2.1
 
 ### Fixed

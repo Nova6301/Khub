@@ -23,6 +23,34 @@ namespace Khub
         public DupItem(string p, long s, DateTime w, int set) : base(p, s, w, false) { Set = set; }
     }
     internal class DupResult { public List<DupItem> Gone = new List<DupItem>(); public int Links; }
+    /// Tells files that programs look for in their own place. A copy of such a file is not a spare one, and a shortcut cannot stand in for it.
+    internal class ProgramParts
+    {
+        static readonly HashSet<string> Ext = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".dll", ".sys", ".ocx", ".drv", ".asi", ".pyd", ".node", ".pdb", ".pak", ".so", ".dylib", ".lib" }, Loads = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".dll", ".sys", ".ocx", ".asi", ".pyd", ".node" };
+        static readonly HashSet<string> Marks = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "package.json", "cargo.toml", "pyproject.toml", "requirements.txt", "pyvenv.cfg", "pom.xml", "build.gradle", "cmakelists.txt", "go.mod", "composer.json", "unins000.exe", "uninstall.exe" }, MarkExt = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".sln", ".csproj", ".vcxproj", ".uproject" };
+        class Seen { public int Lib; public bool Exe, Whole; } readonly Dictionary<string, Seen> dirs = new Dictionary<string, Seen>(StringComparer.OrdinalIgnoreCase); readonly Dictionary<string, bool> whole = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        /// Places where all sorts of things lie together
+        static bool Loose(string d) { return Protect.Blocked(d) || d.Equals(Path.GetTempPath().TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
+        Seen At(string d) { Seen s; if (!dirs.TryGetValue(d, out s)) dirs[d] = s = new Seen(); return s; }
+        static string Up(string p) { int i = p.LastIndexOf('\\'); return i <= 2 ? p.Substring(0, Math.Min(p.Length, 3)).TrimEnd('\\') : p.Substring(0, i); }
+        public void File(string p)
+        {
+            int cut = p.LastIndexOf('\\'), dot = p.LastIndexOf('.'); if (cut < 0 || dot < cut) return; string ext = p.Substring(dot); bool lib = Loads.Contains(ext), exe = ext.Equals(".exe", StringComparison.OrdinalIgnoreCase);
+            if (lib || exe) { Seen s = At(Up(p)); if (lib) s.Lib++; else s.Exe = true; } if (MarkExt.Contains(ext) || Marks.Contains(p.Substring(cut + 1))) At(Up(p)).Whole = true;
+        }
+        public void Folder(string d) { if (d.EndsWith("\\.git", StringComparison.OrdinalIgnoreCase)) At(Up(d)).Whole = true; }
+        /// The search may start in the middle of a program
+        readonly HashSet<string> read = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public void Above(string root) { for (string d = Up(root.TrimEnd('\\')); d.Length > 3 && !Loose(d) && read.Add(d); d = Up(d)) try { foreach (string f in Directory.EnumerateFiles(d).Take(3000)) File(f); if (Directory.Exists(d + "\\.git")) At(d).Whole = true; } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        /// A program or project with everything below it. Desktop, Downloads and the like never count as one, whatever lies there.
+        bool Whole(string d)
+        {
+            bool w; if (d.Length <= 3) return false; if (whole.TryGetValue(d, out w)) return w; Seen s; w = (dirs.TryGetValue(d, out s) && (s.Whole || s.Lib > 2 || s.Lib > 0 && s.Exe) && !Loose(d)) || Whole(Up(d)); whole[d] = w; return w;
+        }
+        internal static Action<string, bool> Tell; // for the tests
+        internal IEnumerable<string> Tops { get { return dirs.Keys.Where(d => Whole(d) && !Whole(Up(d))).OrderBy(d => d); } }
+        public bool Owns(string p) { string d = Up(p); Seen s; return Ext.Contains(Path.GetExtension(p)) || d.Contains("\\.") || Whole(d) || dirs.TryGetValue(d, out s) && s.Lib > 0 && !Loose(d); }
+    }
     internal static class Duplicates
     {
         [StructLayout(LayoutKind.Sequential)] struct Info { public uint attr, c1, c2, a1, a2, w1, w2, vol, sizeHi, sizeLo, links, idHi, idLo; }
@@ -33,12 +61,13 @@ namespace Khub
         public static List<List<DupItem>> Find(IEnumerable<string> roots, long min, CancellationToken ct, Action<string> progress)
         {
             string ad = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData"); Dictionary<long, List<DupItem>> bySize = new Dictionary<long, List<DupItem>>(); int n = 0;
-            foreach (string root in roots) Util.Walk(root, d => !Skip(d, ad), (p, s, w, a) =>
+            ProgramParts parts = new ProgramParts(); foreach (string root in roots) parts.Above(root); foreach (string root in roots) Util.Walk(root, d => { parts.Folder(d); return !Skip(d, ad); }, (p, s, w, a) =>
             {
+                parts.File(p);
                 if ((++n & 4095) == 0) progress(string.Format(L.T("large_prog"), n.ToString("N0"))); if (s < min || (a & 0x4) != 0 || (a & 0x401000) != 0) return;
                 List<DupItem> l; if (!bySize.TryGetValue(s, out l)) bySize[s] = l = new List<DupItem>(); l.Add(new DupItem(p, s, w, 0));
             }, null, ct);
-            List<List<DupItem>> same = bySize.Values.Where(x => x.Count > 1).ToList(), found = new List<List<DupItem>>(); long total = same.Sum(g => g.Sum(f => f.Size)), done = 0; int set = 0;
+            if (ProgramParts.Tell != null) { foreach (string t in parts.Tops) ProgramParts.Tell(t, true); foreach (DupItem f in bySize.Values.Where(x => x.Count > 1).SelectMany(x => x).Where(x => parts.Owns(x.Path))) ProgramParts.Tell(f.Path, false); } List<List<DupItem>> same = bySize.Values.Where(x => x.Count > 1).Select(x => x.Where(f => !parts.Owns(f.Path)).ToList()).Where(x => x.Count > 1).ToList(), found = new List<List<DupItem>>(); long total = same.Sum(g => g.Sum(f => f.Size)), done = 0; int set = 0;
             foreach (List<DupItem> g in same.OrderByDescending(x => x[0].Size * (x.Count - 1)))
             {
                 if (ct.IsCancellationRequested) return new List<List<DupItem>>(); HashSet<string> ids = new HashSet<string>(); List<DupItem> own = g.Where(f => ids.Add(Id(f.Path) ?? f.Path)).ToList();
@@ -48,9 +77,10 @@ namespace Khub
             }
             return ct.IsCancellationRequested ? new List<List<DupItem>>() : found;
         }
+        static readonly HashSet<string> Games = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "epic games", "riot games", "xboxgames", "gog games", "ea games", "origin games", "ubisoft game launcher", "battle.net" };
         /// Folders whose copies belong to Windows or to programs
         internal static bool Skip(string d) { return Skip(d, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData")); }
-        static bool Skip(string d, string appData) { string n = Path.GetFileName(d).ToLowerInvariant(); return n == ".git" || n == "node_modules" || n == "$recycle.bin" || n == "steamapps" || n == "windowsapps" || n == "system volume information" || d.Equals(appData, StringComparison.OrdinalIgnoreCase) || Protect.InTree(d); }
+        static bool Skip(string d, string appData) { string n = Path.GetFileName(d).ToLowerInvariant(); return n.StartsWith(".") || Games.Contains(n) || n == "node_modules" || n == "$recycle.bin" || n == "steamapps" || n == "windowsapps" || n == "system volume information" || d.Equals(appData, StringComparison.OrdinalIgnoreCase) || Protect.InTree(d); }
         static string Id(string p) { try { using (FileStream f = Open(p)) { Info i; return GetFileInformationByHandle(f.SafeFileHandle, out i) ? i.vol + ":" + i.idHi + ":" + i.idLo : null; } } catch { return null; } }
         static FileStream Open(string p) { return new FileStream(Util.Long(p), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 20, FileOptions.SequentialScan); }
         public static string Hash(string p, long max, CancellationToken ct)

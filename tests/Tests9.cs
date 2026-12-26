@@ -40,6 +40,18 @@ namespace Khub
             List<DupItem> many = new List<DupItem>(); for (int i = 0; i < 15000; i++) { many.Add(Copy_(@"D:\Foto\" + i % 40 + @"\" + i % 300 + @"\" + i + ".jpg", 4000000, i, true)); many.Add(Copy_(@"E:\Yedek\Foto\" + i % 40 + @"\" + i % 300 + @"\" + i + ".jpg", 4000000, i, false)); }
             Stopwatch w = Stopwatch.StartNew(); List<DupFolder> big = DupFolders.Tree(many); long t1 = w.ElapsedMilliseconds; w.Restart(); big.First(x => x.Path == @"E:\Yedek\Foto").Clean = true; DupFolders.Apply(many, big); Ok(many.Count(x => x.On) == 15000 && t1 < 5000 && w.ElapsedMilliseconds < 1500, "duplicates by folder: 30,000 files, " + big.Count + " folders in " + t1 + " ms, a click " + w.ElapsedMilliseconds + " ms");
         }
+        /// Programs that lie outside Program Files keep all their files
+        static void PartTests(string tmp)
+        {
+            string r = Path.Combine(tmp, "parts"); byte[] x = new byte[50000]; new Random(12).NextBytes(x); Action<string, bool> put = (p, same) => { string f = Path.Combine(r, p); Directory.CreateDirectory(Path.GetDirectoryName(f)); if (same) File.WriteAllBytes(f, x); else File.WriteAllText(f, p); };
+            foreach (string p in new[] { @"Foto\a.jpg", @"Yedek\a.jpg", @"Yedek\kur.exe", @"Oyun\data\deep\names.json", @"Oyun\locales\tr.pak", @"Site\web\indir\Kur-Setup.exe", @"Git\depo\x.bin", @"Tek\alone.dll", @"Tek\near.dat", @"Tek\alt\resim.png", @".rust\lib\mod.rs", @"Kur\Setup.exe" }) put(p, true);
+            foreach (string p in new[] { @"Oyun\oyun.exe", @"Oyun\motor.dll", @"Site\package.json", @"Git\depo\.git\HEAD", @"Tek\kucuk.dll" }) put(p, false);
+            Func<string, string> list = root => string.Join(" ", Duplicates.Find(root, 1000, CancellationToken.None, delegate { }).SelectMany(q => q).Select(q => q.Path.Substring(r.Length + 1)).OrderBy(q => q, StringComparer.Ordinal)); string got = list(r); Ok(got == @"Foto\a.jpg Kur\Setup.exe Tek\alt\resim.png Yedek\a.jpg Yedek\kur.exe", "duplicates: parts of programs and projects are never offered, pictures and installers are: " + got);
+            put(@"Riot Games\V\film.mp4", true); Ok(list(r) == got, "duplicates: game libraries are left out");
+            string was = Path.Combine(r, @"Oyun\data\deep\names.json"), own = Path.Combine(r, @"Foto\b.jpg"), stay = Path.Combine(r, @"Yedek\a.jpg"); File.Delete(was); Func<List<LinkRec>> look = () => Sta(() => { foreach (string f in new[] { was, own }) if (!File.Exists(f + ".lnk")) Links.Add(new List<LinkRec> { new LinkRec { Link = Shortcut.Leave(f, stay), Copy = f, Target = stay, Size = 50000 } }); return Links.Check(); });
+            List<LinkRec> seen = look(); LinkRec bad = seen.First(q => q.Copy == was); Ok(bad.Part && !seen.First(q => q.Copy == own).Part, "shortcuts: one inside a program is told from one among pictures"); Ok(Sta(() => Links.Restore(bad)) == null && File.ReadAllBytes(was).SequenceEqual(x), "shortcuts: it becomes the real file again"); Links.Forget(seen);
+            put(@"Oyun\data\deep\names2.json", true); Ok(list(Path.Combine(r, @"Oyun\data\deep")) == "", "duplicates: also when the search starts inside a program");
+        }
         /// The real recycle bin with one small pair
         static void BinTest(string dir)
         {

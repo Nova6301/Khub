@@ -40,6 +40,7 @@ namespace Khub
             public IntPtr hwnd; public uint func; public string from; public string to; public ushort flags;
             public bool aborted; public IntPtr map; public string title;
         }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SHFileOperation(ref FileOp op);
 
         // ---- Sending input ----

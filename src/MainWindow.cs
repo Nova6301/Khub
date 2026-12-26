@@ -213,10 +213,12 @@ namespace Khub
             Txt("LInfo").Text = s.Count > 0 ? Fmt("large_sel", s.Count, Util.Size(s.Sum(f => f.Size))) : Fmt("large_found", large.Count, Util.Size(large.Sum(f => f.Size)));
         }
         static string Names(IEnumerable<string> paths) { List<string> l = paths.ToList(); return string.Join(", ", l.Take(3)) + (l.Count > 3 ? " +" + (l.Count - 3) : ""); }
+        /// Large files are listed wherever they are, so say it when some belong to a program
+        static string PartWarn(IEnumerable<string> paths) { ProgramParts p = new ProgramParts(); HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); int n = 0; foreach (string f in paths) { if (seen.Add(Path.GetDirectoryName(f))) p.Above(f); if (p.Owns(f)) n++; } return n == 0 ? "" : "\n\n" + Fmt("large_code", n.ToString("N0")); }
         void DeleteLarge()
         {
             List<FileItem> s = large.Where(f => f.On).ToList();
-            if (s.Count == 0 || !Ask(Fmt("recycle_ask", s.Count, Util.Size(s.Sum(f => f.Size))) + LinkWarn(s.Select(f => f.Path)))) return;
+            if (s.Count == 0 || !Ask(Fmt("recycle_ask", s.Count, Util.Size(s.Sum(f => f.Size))) + LinkWarn(s.Select(f => f.Path)) + PartWarn(s.Select(f => f.Path)))) return;
             Cleaner.Recycle(s.Select(f => f.Path), hwnd);
             bool left = s.Any(f => File.Exists(f.Path)); List<FileItem> gone = s.Where(f => !File.Exists(f.Path)).ToList(); if (gone.Count > 0) History.Add("delete", Names(gone.Select(f => f.Path)) + " · " + Util.Size(gone.Sum(f => f.Size)), "");
             large = large.Where(f => File.Exists(f.Path)).ToList();

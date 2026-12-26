@@ -32,14 +32,16 @@ namespace Khub
             try
             {
                 string mode = args.Length > 0 ? args[0] : "unit";
-                if (mode == "unit") { if (args.Length > 1) ReportCopy = args[1]; CleanerTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); BenchTests(); ExtraTests(tmp); MacroFile(tmp); PrefTests(tmp); UpdateTests(tmp); SafeUpdateTests(tmp); DriverRankTests(); DupFolderTests(tmp); LinkTests(tmp); WinTests(); DeskTests(tmp); FeedbackTests(); MatsTests(); Five(); }
+                if (mode == "unit") { if (args.Length > 1) ReportCopy = args[1]; CleanerTests(tmp); PartTests(tmp); ParseTests(); SmartTests(); SpeedTest(tmp); MixTest(); BenchTests(); ExtraTests(tmp); MacroFile(tmp); PrefTests(tmp); UpdateTests(tmp); SafeUpdateTests(tmp); DriverRankTests(); DupFolderTests(tmp); LinkTests(tmp); WinTests(); DeskTests(tmp); FeedbackTests(); MatsTests(); Five(); }
                 else if (mode == "sound") SoundTest();
                 else if (mode == "bin") BinTest(args[1]);
-                else if (mode == "links") { LinkTests(tmp); LinkClicks(tmp); }
+                else if (mode == "links") { PartTests(tmp); LinkTests(tmp); LinkClicks(tmp); }
                 else if (mode == "win") WinTests();
                 else if (mode == "winpage") { L.Lang = args.Length > 2 ? 1 : 0; WinPage(args[1]); }
                 else if (mode == "desk") { DeskTests(tmp); if (args.Length > 1) DeskReal(); }
                 else if (mode == "deskpage") { L.Lang = args.Length > 2 && args[2] == "en" ? 1 : 0; DeskPage(args[1], args.Length > 2 && args[2] == "real"); }
+                else if (mode == "dupreal") { ProgramParts.Tell = (p, top) => Note((top ? "TOP\t" : "OWN\t") + p); List<DupItem> l = Duplicates.Find(args.Skip(2), long.Parse(args[1]) * 1048576, CancellationToken.None, delegate { }).SelectMany(x => x).ToList(); Note(l.Count + " files in " + l.Select(x => x.Set).Distinct().Count() + " sets, nothing was changed"); foreach (DupItem x in l.OrderBy(x => x.Set)) Note(x.Set + "\t" + x.SizeText + "\t" + x.Path); }
+                else if (mode == "linkreal") { ProgramParts p = new ProgramParts(); foreach (LinkRec r in File.ReadAllLines(args[1]).Select(LinkRec.Parse).Where(x => x != null)) { p.Above(r.Copy); Note((p.Owns(r.Copy) ? "program  " : "own      ") + (File.Exists(r.Copy) ? "real file there  " : "") + r.Copy); } }
                 else if (mode == "sat") foreach (string x in Smart.Compare(int.Parse(args[1]))) Note(x);
                 else if (mode == "deskart") DeskArt(args[1], args.Length > 2);
                 else if (mode == "deskedit") EditTests(tmp, args.Length > 1 ? args[1] : null);
@@ -100,6 +102,10 @@ namespace Khub
             Cleaner.Clean(c, ref freed, ref failed, delegate { });
             Ok(!File.Exists(root + @"\old.tmp") && File.Exists(root + @"\new.tmp") && File.Exists(root + @"\keep.tmp"), "new and unticked files kept");
             Ok(File.Exists(outside + @"\precious.txt"), "file behind the junction kept");
+            string pack = root + @"\pack"; Directory.CreateDirectory(pack + @"\empty"); string run = pack + @"\worker.exe"; File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), run); File.WriteAllBytes(pack + @"\data.bin", new byte[400]); foreach (string f in new[] { run, pack + @"\data.bin" }) { File.SetCreationTime(f, old); File.SetLastWriteTime(f, old); } Directory.SetCreationTime(pack + @"\empty", old); Directory.SetCreationTime(pack, old);
+            Category u = new Category { Id = "temp", MinAgeHours = 24, PruneDirs = true }; u.Roots.Add(root); u.On = true; using (Process p = Process.Start(new ProcessStartInfo(run, "-n 60 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }))
+            { Cleaner.Scan(u, CancellationToken.None); bool none = u.Files.All(f => !f.Path.StartsWith(pack)); Cleaner.Clean(u, ref freed, ref failed, delegate { }); Ok(none && File.Exists(pack + @"\data.bin") && Directory.Exists(pack + @"\empty"), "scan: the temporary folder of a running program stays whole"); p.Kill(); p.WaitForExit(); }
+            for (int i = 0; i < 20 && Directory.Exists(pack); i++) { Thread.Sleep(100); Cleaner.Scan(u, CancellationToken.None); Cleaner.Clean(u, ref freed, ref failed, delegate { }); } Ok(!Directory.Exists(pack), "scan: once it has ended, its folder goes"); File.WriteAllBytes(root + @"\keep.tmp", new byte[10]);
             List<FileItem> big = Cleaner.FindLarge(tmp, 50, CancellationToken.None, delegate { }); Ok(big.Count == 1 && big[0].Name == "new.tmp", "large file search");
             Node map = SpaceMap.Scan(tmp, 0, CancellationToken.None, delegate { });
             Ok(map.Size == 100 + 10 + 10 && map.Files == 3, "space map: junction not counted twice (" + map.Size + ", " + map.Files + ")");

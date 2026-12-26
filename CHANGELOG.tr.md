@@ -1,5 +1,13 @@
 # Güncelleme notları
 
+## 7.2.2
+
+### Düzeltilen
+- **Kopya dosyalar** artık programlara ve yazılım projelerine ait dosyaları listelemez, Program Files dışında olsalar bile. Bir programın kendi klasöründeki dosya fazlalık değildir, yerine kısayol konursa program bozulabilir
+- Daha önce böyle bir dosyanın yerine kısayol bıraktıysan Dosya bulucu'nun Kısayollar bölümü bunları seçili olarak en üstte gösterir, tek tuşla gerçek dosyaya çevirirsin
+- **Geçici dosyalar:** geçici klasörden çalışan bir program açıkken klasörüne dokunulmaz
+- **Büyük dosyalar:** seçtiğin dosya bir programa, oyuna ya da projeye aitse silmeden önce söyler
+
 ## 7.2.1
 
 ### Düzeltilen

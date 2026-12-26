@@ -699,11 +699,12 @@ ct_busy|Kuruluyor…|Installing…
 ct_fail|İşlemci sıcaklığı okunamadı: {0}|The CPU temperature could not be read: {0}
 og_ctemp|İşlemci sıcaklığı (Sensörler'den açılırsa)|CPU temperature (if enabled in Sensors)
 on_ctemp|İşlemci °C|CPU temp
+large_code|Seçilenlerin {0} tanesi bir programa, oyuna ya da projeye ait görünüyor. Silersen o program çalışmayabilir.|{0} of them seem to belong to a program, game or project, which may stop working without them.
 du_tab1|Büyük dosyalar|Large files
 du_tab2|Kopya dosyalar|Duplicates
 du_set|Grup {0}|Set {0}
 du_group|Kopya|Copies
-du_hint|İçeriği birebir aynı olan dosyaları bulur. Program ve Windows klasörlerine bakmaz.|Finds files with identical content. Program and Windows folders are skipped.
+du_hint|İçeriği birebir aynı olan dosyaları bulur. Windows'a, programlara ve yazılım projelerine ait dosyalar listelenmez, nerede olurlarsa olsunlar.|Finds files with identical content. Files that belong to Windows, programs or software projects are not listed, wherever they are.
 du_prog|Karşılaştırılıyor… {0} · {1} kopya grubu bulundu|Comparing… {0} · {1} sets found
 du_found|{0} kopya grubu, fazlalıklar {1}|{0} sets of copies, {1} could be freed
 du_none|Kopya dosya bulunamadı.|No duplicates found.
@@ -1323,6 +1324,8 @@ lk_h_link|Kısayolun yeri|Shortcut
 lk_h_file|Açtığı dosya|Opens
 lk_h_state|Durum|Status
 lk_s_ok|Çalışıyor|Works
+lk_s_part|Program dosyası|Program file
+lk_part|Seçili {0} kısayol bir programın içinde. Program kısayolu kullanamaz, gerçek dosyaya çevir.|The {0} selected shortcuts are inside programs, which cannot use them. Turn them into real files.
 lk_s_moved|Dosya taşınmış|File was moved
 lk_s_bin|Dosya çöpte|File is in the bin
 lk_s_lost|Dosya bulunamadı|File not found
