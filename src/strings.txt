@@ -1511,6 +1511,45 @@ dkc_game|Oyuncu|Gaming
 dkc_fun|Eğlenceli|Fun
 dkc_calm|Sakin|Calm
 dkc_glass|Cam|Glass
+dkc_plain|Sade|Plain
+dk_p_left|Sol sütunlar|Left columns
+dk_p_left_s|Soldan başlayan düzgün sütunlar: önce programlar, sonra oyunlar, klasörler ve dosyalar.|Neat columns from the left: programs first, then games, folders and files.
+dk_p_right|Sağ sütunlar|Right columns
+dk_p_right_s|Her şey sağ kenarda, sol taraf boş kalır.|Everything at the right edge, the left side stays free.
+dk_p_bottom|Alt sıra|Bottom row
+dk_p_bottom_s|Simgeler altta, ortalanmış. Ekranın geri kalanı boş.|The icons at the bottom, centred. The rest of the screen is free.
+dk_p_top|Üst sıra|Top row
+dk_p_top_s|Simgeler üstte, ortalanmış.|The icons at the top, centred.
+dk_p_middle|Orta blok|Middle block
+dk_p_middle_s|Hepsi ekranın tam ortasında tek blok.|All in one block in the very middle.
+dk_p_colour|Renk sırası|By colour
+dk_p_colour_s|Simgeler renklerine göre dizilir, kırmızıdan mora.|The icons in the order of their colours, from red to violet.
+dk_p_abc|Alfabetik|A to Z
+dk_p_abc_s|Soldan sağa, ada göre.|From left to right, by name.
+dk_p_sides|İki yan|Both sides
+dk_p_sides_s|Yarısı solda, yarısı sağda. Ortası boş.|Half on the left, half on the right. The middle is free.
+dk_p_corners|Dört köşe|Four corners
+dk_p_corners_s|Programlar, oyunlar, klasörler ve dosyalar kendi köşesinde.|Programs, games, folders and files, each in a corner.
+dk_p_frame|Çerçeve|Frame
+dk_p_frame_s|Simgeler ekranın kenarını dolaşır.|The icons go around the edge of the screen.
+dk_p_airy|Ferah|Airy
+dk_p_airy_s|Her simgenin çevresinde bir simgelik boşluk.|Room for one more icon around every icon.
+dk_p_ring|Daire|Circle
+dk_p_ring_s|Simgeler ortada bir daire çizer.|The icons form a circle in the middle.
+dk_p_wave|Kıvrım|Curve
+dk_p_wave_s|Simgeler dalga gibi kıvrılır.|The icons bend like a wave.
+dk_p_hive|Şaşırtmalı|Staggered
+dk_p_hive_s|Sıralar yarım simge kayar, petek gibi.|Every other row is moved by half an icon, as in a honeycomb.
+dk_p_stairs|Merdiven|Stairs
+dk_p_stairs_s|Sol üstten sağ alta inen basamaklar.|Steps from the top left down to the bottom right.
+dk_p_smile|Gülümseme|Smile
+dk_p_smile_s|Simgeler gülen bir ağız çizer.|The icons draw a smiling mouth.
+dk_p_heart|Kalp|Heart
+dk_p_heart_s|Simgeler kalp şeklinde dizilir.|The icons form a heart.
+dk_p_pyramid|Piramit|Pyramid
+dk_p_pyramid_s|Yukarıda dar, aşağı doğru genişler.|Narrow at the top, wider towards the bottom.
+dk_p_diamond|Elmas|Diamond
+dk_p_diamond_s|Simgeler ortada elmas şeklinde toplanır.|The icons gather in the shape of a diamond.
 dk_lib|Kütüphane|Library
 dk_prev|Önceki tasarım|Previous design
 dk_next|Sonraki tasarım|Next design
@@ -1533,10 +1572,10 @@ dk_dock|Rıhtım|Dock
 dk_dock_s|Altta tek bir çubuk, türler ince çizgilerle ayrılmış. Ekran bomboş kalır.|One bar at the bottom, thin lines between the kinds. The screen stays empty.
 dk_ring|Yörünge|Orbit
 dk_ring_s|Simgeler parlayan bir halkanın üstünde döner gibi durur. En gösterişlisi bu.|The icons stand on a glowing ring as if in orbit. The showiest of them all.
-dk_calm|Sade|Plain
-dk_calm_s|Çizim yok. Simgeler duvar kağıdının en sakin yerinde toplanır: {0}.|Nothing drawn. The icons gather in the calmest part of your wallpaper: {0}.
-dk_groups|Sade, gruplu|Plain groups
-dk_groups_s|Çizim yok. Programlar solda, oyunlar sağda, klasörler ve dosyalar altta.|Nothing drawn. Programs left, games right, folders and files at the bottom.
+dk_calm|En sakin yer|Calmest place
+dk_calm_s|Simgeler duvar kağıdının en sakin yerinde toplanır: {0}.|The icons gather in the calmest part of your wallpaper: {0}.
+dk_groups|Gruplar|Groups
+dk_groups_s|Programlar solda, oyunlar sağda, klasörler ve dosyalar altta.|Programs left, games right, folders and files at the bottom.
 dk_mine_s|Senin düzenin. Düzenle ile değiştirebilirsin.|Your own design. Use Edit to change it.
 dk_mine|Senin|Yours
 dk_g1|Programlar|Programs

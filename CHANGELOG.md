@@ -1,5 +1,10 @@
 # Changelog
 
+## 7.2.0
+
+### New
+- **Plain designs:** 21 layouts that draw nothing on your wallpaper and only move the icons. Columns, a bottom row, four corners, a frame, by colour, a circle, a heart, a pyramid, stairs and more
+
 ## 7.1.0
 
 ### New

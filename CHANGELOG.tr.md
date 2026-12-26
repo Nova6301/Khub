@@ -1,5 +1,10 @@
 # Güncelleme notları
 
+## 7.2.0
+
+### Yeni
+- **Sade kategorisi:** duvar kağıdına hiçbir şey çizmeyen, yalnızca simgelerin yerini değiştiren 21 düzen. Sütunlar, alt sıra, dört köşe, çerçeve, renk sırası, daire, kalp, piramit, merdiven ve dahası
+
 ## 7.1.0
 
 ### Yeni

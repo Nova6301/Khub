@@ -10,7 +10,7 @@ namespace Khub
     /// The library: every way to arrange icons in many looks, sorted by kind
     internal static partial class DeskPlans
     {
-        public static readonly string[] Kinds = { "all", "mine", "colour", "game", "fun", "calm", "glass" };
+        public static readonly string[] Kinds = { "all", "mine", "colour", "game", "fun", "calm", "glass", "plain" };
         /// name | layout | kind | colours of the panels one after the other (see DeskPaint.Of) | another style for the panels
         static readonly string[] Looks =
         {
@@ -23,7 +23,7 @@ namespace Khub
         };
         public static int Count { get { return Looks.Length; } }
 
-        /// Everything that fits this desktop. The two without drawings come last, they are for those who want nothing on their wallpaper.
+        /// Everything that fits this desktop. The ones without drawings come last, they are for those who want nothing on their wallpaper.
         public static List<DeskPlan> Library(DeskState d)
         {
             List<DeskPlan> made = Make(d), r = new List<DeskPlan>();
@@ -37,7 +37,7 @@ namespace Khub
                 }
                 if (f[1] == "side" && f.Length > 4 && f[4] == "retro") p.Boxes[0].Style = "retro0"; if (f.Length > 4) p.Why = L.T("dls_" + f[4]); r.Add(p);
             }
-            foreach (DeskPlan b in made.Where(x => x.Id == "calm" || x.Id == "groups")) { b.Cat = "calm"; r.Add(b); } return r;
+            r.AddRange(Simple(d, made)); return r;
         }
     }
 
