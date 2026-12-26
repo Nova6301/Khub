@@ -1,5 +1,15 @@
 # Changelog
 
+## 7.1.0
+
+### New
+- **Design library:** 56 ready designs in the desktop organizer, with large pictures and sorted by kind. Click one to see it on your own desktop, then use it if you like it
+- **Designs without boxes:** honeycomb, racing stripes, metro map, posters in huge letters, neon signs, wooden shelves and northern lights. For fun there are Windows 95 windows, command windows and taped notes
+- The editor has these looks as well, for panels of your own
+
+### Changed
+- The glass designs have their own section and no longer come first
+
 ## 7.0.0
 
 ### New

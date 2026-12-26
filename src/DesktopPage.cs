@@ -62,23 +62,34 @@ namespace Khub
         }
     }
 
-    public class DeskCard { internal DeskPlan Plan; public string Tag { get { return L.T(Plan.Mine ? "dk_mine" : "dk_tip"); } } public ImageSource Picture { get; set; } public string Title { get; set; } public string TipVis { get; set; } }
+    public class DeskCard { internal DeskPlan Plan; internal DeskState Desk; internal ImageSource Picture; internal event Action Ready; public string Tag { get { return L.T("dk_mine"); } } public string Title { get; set; } public string TipVis { get { return Plan.Mine ? "Visible" : "Collapsed"; } } internal void Draw() { if (Picture != null) return; Picture = DeskView.Small(Desk, Plan, 440); if (Ready != null) Ready(); } }
+    /// The picture of a design in the library. It has its place from the start and is filled when its turn comes.
+    public class DeskThumb : FrameworkElement
+    {
+        public static readonly DependencyProperty CardProperty = DependencyProperty.Register("Card", typeof(DeskCard), typeof(DeskThumb), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender, (o, e) => { DeskThumb t = (DeskThumb)o; if (e.OldValue != null) ((DeskCard)e.OldValue).Ready -= t.InvalidateVisual; if (e.NewValue != null) ((DeskCard)e.NewValue).Ready += t.InvalidateVisual; })); public DeskCard Card { get { return (DeskCard)GetValue(CardProperty); } set { SetValue(CardProperty, value); } }
+        static readonly Brush Wait = new SolidColorBrush(Color.FromArgb(28, 128, 136, 156));
+        protected override Size MeasureOverride(Size s) { double w = double.IsInfinity(s.Width) ? 240 : s.Width; return Card == null ? new Size(0, 0) : new Size(w, w * Card.Desk.Screen.Height / Card.Desk.Screen.Width); }
+        protected override void OnRender(DrawingContext c) { if (Card == null) return; Rect r = new Rect(RenderSize); if (Card.Picture == null) c.DrawRoundedRectangle(Wait, null, r, 5, 5); else c.DrawImage(Card.Picture, r); }
+    }
 
     internal partial class MainWindow
     {
-        DeskState desk; bool deskBusy, deskFill; int deskScreen = -1; bool deskAll;
+        DeskState desk; DeskCard deskCard; List<DeskCard> deskCards = new List<DeskCard>(); string deskKind = "all"; int deskTurn; bool deskBusy, deskFill; int deskScreen = -1; bool deskAll;
         static string DeskPath { get { return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory); } }
         void InitDesk()
         {
-            F<ListBox>("ZList").SelectionChanged += delegate { DeskCard c = F<ListBox>("ZList").SelectedItem as DeskCard; if (c != null) PickDesk(c); };
+            ListBox list = F<ListBox>("ZList"); list.Tag = 3; list.SizeChanged += delegate { int n = Math.Max(2, Math.Min(6, (int)(list.ActualWidth / 235))); if (!n.Equals(list.Tag)) list.Tag = n; };
+            list.PreviewMouseLeftButtonUp += (s, e) => { DependencyObject o = e.OriginalSource as DependencyObject; while (o != null && !(o is ListBoxItem)) o = o is Visual ? VisualTreeHelper.GetParent(o) : null; if (o != null) PickDesk(((ListBoxItem)o).Content as DeskCard); }; list.PreviewKeyDown += (s, e) => { if ((e.Key == System.Windows.Input.Key.Enter || e.Key == System.Windows.Input.Key.Space) && list.SelectedItem != null) { e.Handled = true; PickDesk(list.SelectedItem as DeskCard); Btn("ZBack").Focus(); } };
+            Btn("ZBack").Click += delegate { DeskHome(); }; Btn("ZPrev").Click += delegate { StepDesk(-1); }; Btn("ZNext").Click += delegate { StepDesk(1); };
+            foreach (string k in DeskPlans.Kinds) { string z = k; RadioButton b = new RadioButton { Content = L.T("dkc_" + k), Tag = k, GroupName = "deskkind", IsChecked = k == deskKind, Style = (Style)Window.FindResource("Seg"), Margin = new Thickness(0, 0, 6, 6), FontSize = 14 }; b.Checked += delegate { deskKind = z; ListDesk(); }; F<WrapPanel>("ZCats").Children.Add(b); }
             Cmb("ZScreen").SelectionChanged += delegate { if (deskFill || Cmb("ZScreen").SelectedIndex < 0) return; deskScreen = Cmb("ZScreen").SelectedIndex; LoadDesk(); };
             F<CheckBox>("ZGather").Click += delegate { deskAll = F<CheckBox>("ZGather").IsChecked == true; LoadDesk(); };
-            Btn("ZApply").Click += delegate { ApplyDesk(); }; Btn("ZEdit").Click += delegate { EditDesk(); }; F<DeskView>("ZView").MouseLeftButtonDown += (s, e) => { if (e.ClickCount == 2) EditDesk(); }; Btn("ZDel").Click += delegate { DeskCard c = F<ListBox>("ZList").SelectedItem as DeskCard; if (c == null || !c.Plan.Mine || !Ask(Fmt("dk_del_ask", c.Title))) return; try { DeskSaved.Delete(c.Plan); } catch (IOException) { } catch (UnauthorizedAccessException) { } LoadDesk(); }; Btn("ZUndo").Click += delegate { UndoDesk(); }; Btn("ZAgain").Click += delegate { LoadDesk(); }; Btn("ZTidy").Click += delegate { TidyDesk(); };
+            Btn("ZApply").Click += delegate { ApplyDesk(); }; Btn("ZEdit").Click += delegate { EditDesk(); }; F<DeskView>("ZView").MouseLeftButtonDown += (s, e) => { if (e.ClickCount == 2) EditDesk(); }; Btn("ZDel").Click += delegate { DeskCard c = deskCard; if (c == null || !c.Plan.Mine || !Ask(Fmt("dk_del_ask", c.Title))) return; try { DeskSaved.Delete(c.Plan); } catch (IOException) { } catch (UnauthorizedAccessException) { } LoadDesk(); }; Btn("ZUndo").Click += delegate { UndoDesk(); }; Btn("ZAgain").Click += delegate { LoadDesk(); }; Btn("ZTidy").Click += delegate { TidyDesk(); };
         }
         async void LoadDesk()
         {
             if (deskBusy) return; DeskBusy(true); Txt("ZCount").Text = L.T("loading"); DeskState d = null; List<DeskPlan> p = null; List<KeyValuePair<string, string>> loose = new List<KeyValuePair<string, string>>();
-            try { d = await Duplicates.OnShellThread(() => { DeskState x = DeskShell.Read(true, deskScreen); if (deskAll) foreach (DeskItem i in x.Items) i.Here = true; return x; }); p = await Duplicates.OnShellThread(() => DeskSaved.All(d).Concat(DeskPlans.Make(d)).ToList()); loose = await Task.Run(() => Tidy.Plan(DeskPath)); }
+            try { d = await Duplicates.OnShellThread(() => { DeskState x = DeskShell.Read(true, deskScreen); if (deskAll) foreach (DeskItem i in x.Items) i.Here = true; return x; }); p = await Duplicates.OnShellThread(() => DeskSaved.All(d).Concat(DeskPlans.Library(d)).ToList()); loose = await Task.Run(() => Tidy.Plan(DeskPath)); }
             catch (COMException e) { CrashLog.Write(e, "desktop"); } catch (InvalidCastException e) { CrashLog.Write(e, "desktop"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             DeskBusy(false); ShowDesk(d, p, loose.Count);
         }
@@ -88,20 +99,28 @@ namespace Khub
             desk = d; bool ok = d != null && plans != null && plans.Count > 0; Show_("ZBody", ok); Show_("ZNone", !ok); Show_("ZTidyCard", loose > 0); if (loose > 0) Txt("ZTidyT").Text = Fmt("td_found", loose);
             if (d != null && d.PerScreen.Count > 1) { deskFill = true; Cmb("ZScreen").ItemsSource = d.PerScreen.Select((n, i) => Fmt("dk_scr", i + 1, n)).ToList(); Cmb("ZScreen").SelectedIndex = d.At; deskFill = false; } Show_("ZScreen", d != null && d.PerScreen.Count > 1);
             int away = d == null || d.PerScreen.Count < 2 ? 0 : d.PerScreen.Sum() - d.PerScreen[d.At]; Show_("ZGatherBox", away > 0); if (away > 0) F<CheckBox>("ZGather").Content = Fmt("dk_gather", away);
-            if (!ok) { Txt("ZCount").Text = L.T("dk_sub"); Txt("ZNone").Text = L.T(d == null ? "dk_none" : d.Items.Any(i => i.Here) ? "dk_full" : "dk_empty"); return; }
-            Func<DeskKind, string, string> part = (k, t) => { int n = d.Items.Count(i => i.Here && i.Kind == k); return n == 0 ? "" : n + " " + L.T(t); }; Txt("ZCount").Text = Fmt("dk_count", d.Items.Count(i => i.Here), string.Join(", ", new[] { part(DeskKind.Program, "dk_k1"), part(DeskKind.Game, "dk_k2"), part(DeskKind.Folder, "dk_k3"), part(DeskKind.File, "dk_k4") }.Where(x => x != "")));
-            Dictionary<DeskItem, Point> now = d.Items.Where(i => i.Here).ToDictionary(i => i, i => i.Pos); F<DeskView>("ZView").Set(d); List<DeskCard> cards = plans.Select((p, i) => new DeskCard { Plan = p, Title = p.Title, TipVis = p.Mine || p == plans.FirstOrDefault(x => !x.Mine) ? "Visible" : "Collapsed", Picture = DeskView.Small(d, p, 400) }).ToList();
-            DeskPlan as_ = new DeskPlan { Id = "now", Title = L.T("dk_now"), Why = L.T("dk_now_s"), To = now }; cards.Add(new DeskCard { Plan = as_, Title = L.T("dk_now"), TipVis = "Collapsed", Picture = DeskView.Small(d, as_, 400) }); ListBox l = F<ListBox>("ZList"); l.ItemsSource = cards; l.SelectedIndex = 0; l.ScrollIntoView(cards[0]);
+            deskTurn++; if (!ok) { deskCards.Clear(); Txt("ZCount").Text = L.T("dk_sub"); Txt("ZNone").Text = L.T(d == null ? "dk_none" : d.Items.Any(i => i.Here) ? "dk_full" : "dk_empty"); return; }
+            Txt("ZCount").Text = Fmt("dk_libsub", d.Items.Count(i => i.Here), plans.Count(x => !x.Mine));
+            Dictionary<DeskItem, Point> now = d.Items.Where(i => i.Here).ToDictionary(i => i, i => i.Pos); F<DeskView>("ZView").Set(d); deskCards = plans.Select(p => new DeskCard { Plan = p, Desk = d, Title = p.Title }).ToList();
+            DeskPlan as_ = new DeskPlan { Id = "now", Title = L.T("dk_now"), Why = L.T("dk_now_s"), To = now, Cat = "mine" }; deskCards.Add(new DeskCard { Plan = as_, Desk = d, Title = L.T("dk_now") }); DeskHome(); ListDesk();
         }
-        void PickDesk(DeskCard c) { F<DeskView>("ZView").Go(c.Plan); Show_("ZDel", c.Plan.Mine); Btn("ZEdit").IsEnabled = !deskBusy; Txt("ZName").Text = c.Title; Txt("ZWhy").Text = c.Plan.Why + (desk.Guess && c.Plan.Id != "now" ? " " + L.T("dk_guess") : ""); Btn("ZApply").IsEnabled = !deskBusy && c.Plan.Id != "now"; }
+        /// The designs of the chosen kind. The pictures are drawn one after the other, so that the page answers at once.
+        void ListDesk()
+        {
+            List<DeskCard> l = deskCards.Where(c => deskKind == "all" || (deskKind == "mine" ? c.Plan.Mine || c.Plan.Cat == "mine" : c.Plan.Cat == deskKind && !c.Plan.Mine)).ToList(); ListBox z = F<ListBox>("ZList"); z.ItemsSource = l; if (l.Count > 0) z.ScrollIntoView(l[0]); int turn = ++deskTurn; Queue<DeskCard> q = new Queue<DeskCard>(l.Where(c => c.Picture == null)); Action next = null;
+            next = delegate { if (turn != deskTurn || q.Count == 0) return; q.Dequeue().Draw(); Window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, next); }; Window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, next);
+        }
+        void DeskHome() { deskCard = null; F<ListBox>("ZList").SelectedItem = null; Show_("ZOne", false); Show_("ZLib", true); }
+        internal void StepDesk(int by) { List<DeskCard> l = F<ListBox>("ZList").Items.Cast<DeskCard>().ToList(); if (l.Count == 0) return; int i = l.IndexOf(deskCard); PickDesk(l[((i + by) % l.Count + l.Count) % l.Count]); }
+        internal void PickDesk(DeskCard c) { if (c == null || desk == null) return; deskCard = c; F<ListBox>("ZList").SelectedItem = c; Show_("ZLib", false); Show_("ZOne", true); Window.UpdateLayout(); F<DeskView>("ZView").Go(c.Plan); Show_("ZDel", c.Plan.Mine); Btn("ZEdit").IsEnabled = !deskBusy; Txt("ZName").Text = c.Title; Txt("ZWhy").Text = c.Plan.Why + (desk.Guess && c.Plan.Id != "now" ? " " + L.T("dk_guess") : ""); Btn("ZApply").IsEnabled = !deskBusy && c.Plan.Id != "now"; }
         /// Everything the layout does not mention, such as icons on other screens, is told to stay where it is
         internal static void Fill(Dictionary<string, Point> to, DeskState now) { foreach (DeskItem i in now.Items) if (i.Name != "" && !to.ContainsKey(i.Name)) to[i.Name] = i.Pos; }
         void EditDesk()
         {
-            DeskCard c = F<ListBox>("ZList").SelectedItem as DeskCard; if (c == null || desk == null || deskBusy) return; DeskEditor.End how; DeskPlan p = DeskEditor.Show(Window, desk, c.Plan, () => Ask(L.T("de_leave")), out how); if (p == null) return;
+            DeskCard c = deskCard; if (c == null || desk == null || deskBusy) return; DeskEditor.End how; DeskPlan p = DeskEditor.Show(Window, desk, c.Plan, () => Ask(L.T("de_leave")), out how); if (p == null) return;
             p.Id = "mine"; try { DeskSaved.Save(desk, p); } catch (IOException e) { Warn(e.Message); return; } catch (UnauthorizedAccessException e) { Warn(e.Message); return; } p.Why = L.T("dk_mine_s"); if (how == DeskEditor.End.Apply) ApplyDesk(p); else LoadDesk();
         }
-        void ApplyDesk() { DeskCard c = F<ListBox>("ZList").SelectedItem as DeskCard; if (c != null && c.Plan.Id != "now") ApplyDesk(c.Plan); }
+        void ApplyDesk() { DeskCard c = deskCard; if (c != null && c.Plan.Id != "now") ApplyDesk(c.Plan); }
         async void ApplyDesk(DeskPlan plan)
         {
             if (desk == null || deskBusy) return; bool draws = plan.Boxes.Count > 0 || plan.Dim > 0; if (draws && desk.Live && !(AutoStart.On && Opt("tray", false))) { if (!Ask(L.T("dk_live_ask"))) return; try { if (!AutoStart.On) AutoStart.Set(true); F<CheckBox>("PAuto").IsChecked = true; } catch (Exception e) { CrashLog.Write(e, "autostart"); } Settings.Set("tray", 1); F<CheckBox>("PTray").IsChecked = true; Settings.Save(); TrayState(); } if (draws && !desk.Live && (desk.Slides || Settings.Int("desk_wall", 0) == 0)) { if (!Ask((desk.Slides ? L.T("dk_slides") + "\n\n" : "") + L.T("dk_wall_ask"))) return; Settings.Set("desk_wall", 1); } if (desk.Auto && !Ask(L.T("dk_auto"))) return;

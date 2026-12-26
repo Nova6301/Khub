@@ -1,5 +1,15 @@
 # Güncelleme notları
 
+## 7.1.0
+
+### Yeni
+- **Tasarım kütüphanesi:** Masaüstü düzenleyicide 56 hazır tasarım, büyük resimlerle ve türlerine göre. Birine tıkla, kendi masaüstünde gör, beğenirsen uygula
+- **Kutusuz tasarımlar:** petek, yarış şeritleri, metro haritası, dev yazılı afiş, neon tabela, ahşap raflar ve kutup ışığı. Eğlencesine Windows 95 pencereleri, komut pencereleri ve bantlı not kağıtları
+- Bu görünümler editörde de var, kendi kutularına uygulayabilirsin
+
+### Değişen
+- Cam tasarımlar kendi bölümünde, artık ilk sırada değiller
+
 ## 7.0.0
 
 ### Yeni

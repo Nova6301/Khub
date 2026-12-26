@@ -24,10 +24,10 @@ namespace Khub
         public Point? Free(IEnumerable<Point> taken, IEnumerable<Rect> not = null) { List<Point> t = taken.ToList(); List<Rect> n = not == null ? new List<Rect>() : not.ToList(); for (int c = 0; c < C; c++) for (int r = 0; r < R; r++) { Point p = At(c, r); Rect me = new Rect(p.X, p.Y, Icon, CY * .8); if (!t.Any(q => Math.Abs(q.X - p.X) < CX * .85 && Math.Abs(q.Y - p.Y) < CY * .85) && !n.Any(a => a.IntersectsWith(me))) return p; } return null; }
         public Point At(int c, int r) { return new Point(X0 + c * CX, Y0 + r * CY); }
     }
-    internal class DeskPlan { public string Id, Title, Why; public Dictionary<DeskItem, Point> To = new Dictionary<DeskItem, Point>(); public bool Free, Mine; public List<DeskBox> Boxes = new List<DeskBox>(); public double Dim; public string File;
-        public DeskPlan Copy() { return new DeskPlan { Id = Id, Title = Title, Why = Why, To = new Dictionary<DeskItem, Point>(To), Free = Free, Mine = Mine, Boxes = Boxes.Select(b => b.Copy()).ToList(), Dim = Dim, File = File }; } }
+    internal class DeskPlan { public string Id, Title, Why, Cat = ""; public Dictionary<DeskItem, Point> To = new Dictionary<DeskItem, Point>(); public bool Free, Mine; public List<DeskBox> Boxes = new List<DeskBox>(); public double Dim; public string File;
+        public DeskPlan Copy() { return new DeskPlan { Id = Id, Title = Title, Why = Why, Cat = Cat, To = new Dictionary<DeskItem, Point>(To), Free = Free, Mine = Mine, Boxes = Boxes.Select(b => b.Copy()).ToList(), Dim = Dim, File = File }; } }
 
-    internal static class DeskPlans
+    internal static partial class DeskPlans
     {
         class Board
         {
@@ -81,7 +81,7 @@ namespace Khub
         }
         static DeskPlan New(string id) { return new DeskPlan { Id = id, Title = L.T("dk_" + id), Why = L.T("dk_" + id + "_s"), Free = true }; }
         /// Icons row by row into a panel; a last row that is not full is centred when wanted
-        internal static void Fill(DeskPlan p, DeskBox b, IList<DeskItem> l, DeskMetric m, bool centre = false) { int cols = m.Cols(b); for (int i = 0; i < l.Count; i++) { int r = i / cols, k = Math.Min(cols, l.Count - r * cols); Point at = m.Cell(b, i % cols, r); if (centre) at.X = Math.Round(at.X + (cols - k) * m.CX / 2); p.To[l[i]] = at; } }
+        internal static void Fill(DeskPlan p, DeskBox b, IList<DeskItem> l, DeskMetric m, bool centre = false) { int cols = m.Cols(b); for (int i = 0; i < l.Count; i++) { int r = i / cols, k = Math.Min(cols, l.Count - r * cols); Point at = m.Cell(b, i % cols, r); if (centre) at.X = Math.Round(at.X + (cols - k) * m.Col(b) / 2); p.To[l[i]] = at; } }
         static DeskBox Add(DeskPlan p, IList<DeskItem> l, int cols, double x, double y, string style, string title, double hue, DeskMetric m, double tall = 0, bool centre = false) { Size z = m.Fit(l.Count, cols, title != ""); DeskBox b = new DeskBox { R = new Rect(Math.Round(x), Math.Round(y), z.Width, Math.Max(z.Height, tall)), Style = style, Title = title, Hue = hue }; p.Boxes.Add(b); Fill(p, b, l, m, centre); return b; }
         static double Busyness(double[,] b, DeskGrid g, Rect r) { if (b == null) return 0; double s = 0; int n = 0; for (int c = 0; c < g.C; c++) for (int k = 0; k < g.R; k++) { Point p = g.At(c, k); if (r.Contains(new Point(p.X + g.Icon / 2, p.Y + g.Icon / 2))) { s += b[c, k]; n++; } } return n == 0 ? 0 : s / n; }
 
@@ -89,8 +89,8 @@ namespace Khub
         public static List<DeskPlan> Make(DeskState d)
         {
             List<DeskPlan> r = new List<DeskPlan>(); DeskGrid g = new DeskGrid(d); List<DeskItem> all = Sort(d.Items.Where(i => i.Here)); int n = all.Count; if (n == 0 || n > g.C * g.R) return r; DeskMetric m = new DeskMetric(d); double[,] busy = d.Guess ? null : Busy(d, g); Rect w = d.Work; double gap = Math.Round(22 * m.S), edge = Math.Round(28 * m.S); List<DeskItem> games = all.Where(i => i.Kind == DeskKind.Game).ToList(), rest = all.Where(i => i.Kind != DeskKind.Game).ToList();
-            foreach (DeskPlan p in new[] { Glass(all, m, w, gap, busy, g), Shelf(games, rest, m, w, gap), Side(all, m, w, edge, busy, g), Neon(all, m, w, edge), Tiles(all, m, w), Dock(all, m, w, edge), Orbit(all, g, d, m), Calm_(all, g, busy), Plain(all, g) }) if (p != null && p.To.Count == n && Inside(p, w, m)) r.Add(p);
-            string first = games.Count * 2 >= n ? "shelf" : "glass"; return r.OrderBy(p => p.Id == first ? 0 : 1).ToList();
+            foreach (DeskPlan p in new[] { Hive(all, m, w), Bands(all, m, w), Metro(all, m, w), Words(all, m, w), Planks(all, m, w), Wave(all, m, w), Glass(all, m, w, gap, busy, g), Shelf(games, rest, m, w, gap), Side(all, m, w, edge, busy, g), Neon(all, m, w, edge), Tiles(all, m, w), Dock(all, m, w, edge), Orbit(all, g, d, m), Calm_(all, g, busy), Plain(all, g) }) if (p != null && p.To.Count == n && Inside(p, w, m)) r.Add(p);
+            return r;
         }
         static bool Inside(DeskPlan p, Rect w, DeskMetric m) { Rect a = w; a.Inflate(1, 1); return p.Boxes.All(b => a.Contains(b.R)) && p.To.Values.All(q => a.Contains(q) && q.X + m.Icon <= a.Right && q.Y + m.Icon <= a.Bottom); }
         /// Panels side by side, all equally tall, where the picture is calmest
@@ -132,7 +132,7 @@ namespace Khub
         static DeskPlan Tiles(List<DeskItem> all, DeskMetric m, Rect w)
         {
             int n = all.Count; if (n < 4) return null; int cols = Math.Max(3, (int)Math.Round(Math.Sqrt(n * 2.3))); Size z; while (true) { z = m.Fit(n, cols, false); if (z.Height <= w.Height * .9) break; cols++; if (cols > 60) return null; } if (z.Width > w.Width * .96) return null;
-            DeskPlan p = New("tiles"); p.Dim = .16; DeskBox b = new DeskBox { R = new Rect(Math.Round(w.X + (w.Width - z.Width) / 2), Math.Round(w.Y + (w.Height - z.Height) / 2), z.Width, z.Height), Style = "tiles" }; p.Boxes.Add(b); int rows = (n + cols - 1) / cols; List<int[]> cells = new List<int[]>(); for (int i = 0; i < n; i++) cells.Add(new[] { i % cols, i / cols }); int last = n - (rows - 1) * cols; List<DeskItem> hue = all.OrderBy(i => i.Hue < 0 ? 1 : 0).ThenBy(i => i.Hue < 0 ? -i.Light : (i.Hue + 20) % 360).ThenBy(i => i.Light).ToList(); int at = 0;
+            DeskPlan p = New("tiles"); p.Dim = .16; DeskBox b = new DeskBox { R = new Rect(Math.Round(w.X + (w.Width - z.Width) / 2), Math.Round(w.Y + (w.Height - z.Height) / 2), z.Width, z.Height), Style = "tiles" }; p.Boxes.Add(b); int rows = (n + cols - 1) / cols; List<int[]> cells = new List<int[]>(); for (int i = 0; i < n; i++) cells.Add(new[] { i % cols, i / cols }); int last = n - (rows - 1) * cols; List<DeskItem> hue = ByHue(all); int at = 0;
             foreach (int[] c in cells.OrderBy(x => x[0] + x[1]).ThenBy(x => x[1])) { Point q = m.Cell(b, c[0], c[1]); if (c[1] == rows - 1) q.X = Math.Round(q.X + (cols - last) * m.CX / 2); p.To[hue[at++]] = q; } return p;
         }
         /// A glass bar at the bottom like on a Mac, with thin lines between the kinds

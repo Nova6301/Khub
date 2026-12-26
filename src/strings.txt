@@ -1429,18 +1429,108 @@ td_doc|Belgeler|Documents
 td_mus|Müzikler|Music
 td_zip|Arşivler|Archives
 ft_dc|Discord sunucumuza katıl|Join our Discord server
+dk_band|Şeritler|Stripes
+dk_band_s|Ekranı boydan boya kesen eğik renkli şeritler. Simgeler şerit boyunca tırmanır.|Slanted stripes of colour across the whole screen. The icons climb along them.
+dk_metro|Metro haritası|Metro map
+dk_metro_s|Her tür bir hat, her simge bir durak.|Every kind is a line, every icon a station.
+dk_wood|Ahşap raflar|Wooden shelves
+dk_wood_s|Simgeler duvara asılı ahşap rafların üstünde durur, adları rafın kenarında yazar.|The icons stand on wooden shelves on the wall, their names on the edge.
+dk_hive|Petek|Honeycomb
+dk_hive_s|Her simge altıgen bir hücrede, arı kovanı gibi yan yana.|Every icon in a six-sided cell, side by side as in a beehive.
+dk_word|Afiş|Poster
+dk_word_s|Kutu yok. Her türün adı kocaman yazılır, simgeleri altına dizilir.|No boxes. The name of every kind in huge letters, its icons lined up below.
+dk_wave|Dalga|Wave
+dk_wave_s|Simgeler ekranı baştan sona geçen bir ışık dalgasının üstünde.|The icons ride a wave of light from edge to edge.
+dl_hive_rainbow|Gökkuşağı petek|Rainbow honeycomb
+dl_hive_honey|Bal peteği|Honey
+dl_hive_ice|Buz peteği|Ice cells
+dl_hive_rose|Gül peteği|Rose cells
+dl_hive_night|Gece peteği|Night cells
+dl_band_flag|Yarış şeritleri|Racing stripes
+dl_band_sunset|Gün batımı şeritleri|Sunset stripes
+dl_band_ocean|Okyanus şeritleri|Ocean stripes
+dl_band_night|Gece şeritleri|Night stripes
+dl_band_forest|Orman şeritleri|Forest stripes
+dl_metro|Metro haritası|Metro map
+dl_metro_night|Beyaz metro|White metro
+dl_metro_pastel|Pembe hat|Pink line
+dl_word_white|Afiş|Poster
+dl_word_gold|Altın afiş|Gold poster
+dl_word_colours|Renkli afiş|Colour poster
+dl_outline_pink|Neon tabela|Neon sign
+dl_outline_cyan|Buz tabela|Ice sign
+dl_outline_white|Beyaz tabela|White sign
+dl_wave_aurora|Kutup ışığı|Northern lights
+dl_wave_lava|Lav dalgası|Lava wave
+dl_wave_white|Beyaz dalga|White wave
+dl_wave_sea|Deniz dalgası|Sea wave
+dl_wood_walnut|Ceviz raflar|Walnut shelves
+dl_wood_white|Gri raflar|Grey shelves
+dl_wood_black|Siyah raflar|Black shelves
+dl_wood_blue|Mavi raflar|Blue shelves
+dl_wood_cherry|Kiraz raflar|Cherry shelves
+dl_retro_teal|Windows 95|Windows 95
+dl_retro_plum|Eski pencere|Old window
+dl_term_green|Hacker|Hacker
+dl_term_amber|Kehribar terminal|Amber terminal
+dl_paper_mix|Not kağıtları|Sticky notes
+dl_paper_kraft|Kraft kağıt|Kraft paper
+dl_neon_all|Neon köşeler|Neon corners
+dl_neon_pink|Pembe neon|Pink neon
+dl_neon_green|Yeşil neon|Green neon
+dl_neon_gold|Altın neon|Gold neon
+dl_line_hud|Nişangah|Crosshair
+dl_line_red|Kırmızı nişangah|Red crosshair
+dl_shelf_blue|Mavi vitrin|Blue showcase
+dl_shelf_red|Kırmızı vitrin|Red showcase
+dl_shelf_green|Yeşil vitrin|Green showcase
+dl_shelf_glass|Cam vitrin|Glass showcase
+dl_tiles_rainbow|Renkli karolar|Colour tiles
+dl_tiles_night|Siyah karolar|Black tiles
+dl_tiles_blue|Mavi karolar|Blue tiles
+dl_ring_violet|Mor yörünge|Violet orbit
+dl_ring_cyan|Buz yörünge|Ice orbit
+dl_ring_gold|Altın yörünge|Gold orbit
+dl_dark_cards|Koyu kartlar|Dark cards
+dl_dock_dark|Koyu rıhtım|Dark dock
+dl_dock_glass|Cam rıhtım|Glass dock
+dl_side_dark|Koyu yan panel|Dark side panel
+dl_side_glass|Cam yan panel|Glass side panel
+dl_glass|Cam paneller|Glass panels
+dls_retro|Doksanların Windows pencereleri. Başlık çubuğu, düğmeler, hepsi yerinde.|Windows from the nineties, with title bar, buttons and all.
+dls_term|Her tür kendi komut penceresinde.|Every kind in its own command window.
+dls_outline|Her türün adı ışıklı tabela gibi, simgeleri altında.|The name of every kind as a sign of light, its icons below.
+dls_paper|Bantla tutturulmuş renkli kağıtlar.|Sheets of coloured paper held by tape.
+dls_dark|Koyu, dolgun kartlar. Yazılar her duvar kağıdında okunur.|Solid dark cards. The names can be read on any wallpaper.
+dls_line|Oyunlardaki nişangah gibi ince köşeler.|Thin corners, like a crosshair in a game.
+dls_shelf|Oyunlar ışıklı raflarda, geri kalan her şey altta cam bir çubukta.|Games on lit shelves, everything else in a glass bar below.
+dkc_all|Hepsi|All
+dkc_mine|Benimkiler|Mine
+dkc_colour|Renkli|Colourful
+dkc_game|Oyuncu|Gaming
+dkc_fun|Eğlenceli|Fun
+dkc_calm|Sakin|Calm
+dkc_glass|Cam|Glass
+dk_lib|Kütüphane|Library
+dk_prev|Önceki tasarım|Previous design
+dk_next|Sonraki tasarım|Next design
+dk_libsub|{0} simge, {1} tasarım. Birine tıkla, kendi masaüstünde gör.|{0} icons, {1} designs. Click one to see it on your own desktop.
+de_s_retro|Eski Windows|Old Windows
+de_s_term|Terminal|Terminal
+de_s_paper|Kağıt|Paper
+de_s_outline|Tabela|Sign
 dk_glass|Cam paneller|Glass panels
 dk_glass_s|Programlar, oyunlar ve dosyalar yan yana buzlu cam panellerde. Rengini duvar kağıdından alır.|Programs, games and files side by side on frosted glass, in the colours of your wallpaper.
 dk_shelf|Oyun vitrini|Game showcase
-dk_shelf_s|{0} oyunun ışıklı raflarda, tam ortada. Geri kalan her şey altta cam bir çubukta.|Your {0} games on lit shelves in the middle. Everything else in a glass bar below.
+dk_shelf_s|{0} oyunun ışıklı raflarda, tam ortada. Geri kalan her şey altta bir çubukta.|Your {0} games on lit shelves in the middle. Everything else in a bar below.
 dk_side|Yan panel|Side panel
-dk_side_s|Her şey yanda tek bir cam panelde, başlık başlık. Duvar kağıdının güzel tarafı açık kalır.|Everything on one glass panel at the side, under headings. The best of the wallpaper stays free.
+dk_side_s|Her şey yanda tek bir panelde, başlık başlık. Duvar kağıdının güzel tarafı açık kalır.|Everything on one panel at the side, under headings. The best of the wallpaper stays free.
 dk_neon|Neon|Neon
-dk_neon_s|Her tür kendi köşesinde, kendi renginde parlayan bir çerçevede. Karanlık ve iddialı.|Every kind in its own corner, in a frame that glows in its own colour. Dark and bold.
+dk_neon_s|Her tür kendi köşesinde, parlayan bir çerçevede. Karanlık ve iddialı.|Every kind in its own corner, in a glowing frame. Dark and bold.
 dk_tiles|Renkli karolar|Colour tiles
-dk_tiles_s|Her simge kendi renginde bir karoda, renkler çapraz akıyor. Telefon ekranı gibi derli toplu.|Every icon on a tile in its own colour, the colours flow diagonally. As tidy as a phone.
+dk_tiles_s|Her simge kendi karosunda, telefon ekranı gibi derli toplu.|Every icon on its own tile, as tidy as a phone.
 dk_dock|Rıhtım|Dock
-dk_dock_s|Altta tek bir cam çubuk, türler ince çizgilerle ayrılmış. Ekran bomboş kalır.|One glass bar at the bottom, thin lines between the kinds. The screen stays empty.
+dk_dock_s|Altta tek bir çubuk, türler ince çizgilerle ayrılmış. Ekran bomboş kalır.|One bar at the bottom, thin lines between the kinds. The screen stays empty.
 dk_ring|Yörünge|Orbit
 dk_ring_s|Simgeler parlayan bir halkanın üstünde döner gibi durur. En gösterişlisi bu.|The icons stand on a glowing ring as if in orbit. The showiest of them all.
 dk_calm|Sade|Plain
@@ -1476,6 +1566,9 @@ de_save|Kaydet|Save
 de_use|Uygula|Use
 de_bar|Çubuğu taşı|Move this bar
 de_title|Kutunun adı. Boş bırakırsan başlık olmaz.|Name of the panel. Leave it empty for no heading.
+de_s_word|Yazı|Word
+de_s_wood|Ahşap|Wood
+de_s_hive|Petek|Cells
 de_s_glass|Cam|Glass
 de_s_dark|Koyu|Dark
 de_s_neon|Neon|Neon

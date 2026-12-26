@@ -14,23 +14,31 @@ namespace Khub
         public Rect R; public string Title = "", Style = "glass"; public double Hue = -1; // -1: the colour of the wallpaper
         public DeskBox Copy() { return new DeskBox { R = R, Title = Title, Style = Style, Hue = Hue }; }
         /// Panels keep their icons in rows; rings, lines and headings are only drawn
-        public bool Holds { get { return Style != "orbit" && Style != "label" && Style != "rule"; } }
+        public bool Holds { get { return Style != "orbit" && Style != "label" && Style != "rule" && Style != "metro" && Style != "band" && Style != "wave"; } }
+        /// How much higher a band is on the right than on the left
+        internal static double Rise(Rect r) { return Math.Min(r.Width * .115, r.Height * .8); }
+        /// Whether something at q stands on it; a band is slanted, its corners belong to the ones next to it
+        public bool Has(Point q) { if (!R.Contains(q)) return false; if (Style == "wave") return Math.Abs(q.Y - DeskPlans.Crest(R, q.X)) < R.Height * .1; if (Style != "band") return true; double u = R.Y + (R.Right - q.X) / R.Width * Rise(R); return q.Y >= u && q.Y <= u + R.Height - Rise(R); }
     }
 
     /// Sizes that belong together, from the icon size Windows uses
     internal class DeskMetric
     {
         public double Icon, CX, CY, S, Pad, Head; public DeskMetric(DeskState d) { Icon = d.IconSize; S = d.CX / 76; CX = Math.Round(d.CX + 10 * S); CY = Math.Round(d.CY + 4 * S); Pad = Math.Round(16 * S); Head = Math.Round(46 * S); }
-        public double Top(DeskBox b) { return b.Title != "" ? Head : Pad; }
-        public Point Cell(DeskBox b, int c, int r) { return new Point(Math.Round(b.R.X + Pad + c * CX + (CX - Icon) / 2), Math.Round(b.R.Y + Top(b) + r * CY)); }
-        public int Cols(DeskBox b) { return Math.Max(1, (int)Math.Floor((b.R.Width - 2 * Pad + 2) / CX)); }
+        public double Top(DeskBox b) { return b.Style == "hive" ? Math.Round(34 * S) : b.Title == "" ? Pad : b.Style == "word" || b.Style == "outline" ? Math.Round(116 * S) : Head; }
+        /// How far apart the icons stand; planks and cells need more room
+        public double Col(DeskBox b) { return b.Style == "hive" ? Math.Round(116 * S) : b.Style == "wood" ? Math.Round(CX * 1.1) : CX; }
+        public double Row(DeskBox b) { return b.Style == "hive" ? Math.Round(100.5 * S) : b.Style == "wood" ? Math.Round(CY * 1.25) : CY; }
+        public Point Cell(DeskBox b, int c, int r) { return new Point(Math.Round(b.R.X + Pad + (c + (b.Style == "hive" && r % 2 == 1 ? .5 : 0)) * Col(b) + (Col(b) - Icon) / 2), Math.Round(b.R.Y + Top(b) + r * Row(b))); }
+        public int Cols(DeskBox b) { return Math.Max(1, (int)Math.Floor((b.R.Width - 2 * Pad + 2) / Col(b) - (b.Style == "hive" ? .5 : 0))); }
+        public Size Fit(int n, int cols, DeskBox b) { int r = Math.Max(1, (n + cols - 1) / cols); return new Size((cols + (b.Style == "hive" ? .5 : 0)) * Col(b) + 2 * Pad, r * Row(b) + Top(b) + (b.Style == "wood" ? 0 : b.Style == "hive" ? 26 * S : Pad * .5)); }
         public Size Fit(int n, int cols, bool title) { return new Size(cols * CX + 2 * Pad, Math.Max(1, (n + cols - 1) / cols) * CY + (title ? Head : Pad) + Pad * .5); }
     }
 
-    internal static class DeskPaint
+    internal static partial class DeskPaint
     {
         static Color Hsv(double h, double s, double l, double a = 1) { h = ((h % 360) + 360) % 360; double c = (1 - Math.Abs(2 * l - 1)) * s, x = c * (1 - Math.Abs(h / 60 % 2 - 1)), m = l - c / 2; double[] v = h < 60 ? new[] { c, x, 0 } : h < 120 ? new[] { x, c, 0 } : h < 180 ? new[] { 0, c, x } : h < 240 ? new[] { 0, x, c } : h < 300 ? new[] { x, 0, c } : new[] { c, 0, x }; return Color.FromArgb((byte)(a * 255), (byte)((v[0] + m) * 255), (byte)((v[1] + m) * 255), (byte)((v[2] + m) * 255)); }
-        internal static Color Of(double hue, double accent, double l = .62, double a = 1) { return hue == -2 ? Color.FromArgb((byte)(a * 255), (byte)(l * 255 + 60 > 255 ? 255 : l * 255 + 60), (byte)(l * 255 + 60 > 255 ? 255 : l * 255 + 60), (byte)(l * 255 + 60 > 255 ? 255 : l * 255 + 60)) : Hsv(hue < 0 ? accent : hue, .85, l, a); } // -2: white
+        internal static Color Of(double hue, double accent, double l = .62, double a = 1) { return hue == -3 ? Color.FromArgb((byte)(a * 255), (byte)(l * 90), (byte)(l * 96), (byte)(l * 110)) : hue == -2 ? Color.FromArgb((byte)(a * 255), (byte)(l * 255 + 60 > 255 ? 255 : l * 255 + 60), (byte)(l * 255 + 60 > 255 ? 255 : l * 255 + 60), (byte)(l * 255 + 60 > 255 ? 255 : l * 255 + 60)) : Hsv(hue < 0 ? accent : hue, .85, l, a); } // -2: white, -3: nearly black
         static Brush B(Color c) { SolidColorBrush b = new SolidColorBrush(c); b.Freeze(); return b; }
         static Brush White(double a) { return B(Color.FromArgb((byte)(a * 255), 255, 255, 255)); }
         static Brush Black(double a) { return B(Color.FromArgb((byte)(a * 255), 6, 8, 14)); }
@@ -72,6 +80,12 @@ namespace Khub
                     Point o = new Point(r.X + r.Width / 2, r.Y + r.Height / 2); double q = r.Width / 2; Glow(c, p => c.DrawEllipse(null, p, o, q, q), col, s); c.DrawEllipse(null, new Pen(B(light), 1.6 * s), o, q, q); Pen thin = new Pen(White(.16), Math.Max(.5, s)); foreach (double f in new[] { .62, .4 }) c.DrawEllipse(null, new Pen(White(.13), Math.Max(.5, s)) { DashStyle = f > .5 ? new DashStyle(new double[] { 2, 9 }, 0) : DashStyles.Solid }, o, q * f, q * f);
                     RadialGradientBrush core = new RadialGradientBrush(Color.FromArgb(120, col.R, col.G, col.B), Color.FromArgb(0, col.R, col.G, col.B)); c.DrawEllipse(core, null, o, q * .55, q * .55); for (int i = 0; i < 60; i++) { double a = Math.PI * i / 30, u = i % 5 == 0 ? .905 : .93; c.DrawLine(thin, new Point(o.X + Math.Cos(a) * q * u, o.Y + Math.Sin(a) * q * u), new Point(o.X + Math.Cos(a) * q * .95, o.Y + Math.Sin(a) * q * .95)); } if (b.Title != "") { FormattedText t = T(b.Title, 26 * s, title); c.DrawText(t, new Point(o.X - t.Width / 2, o.Y - t.Height / 2)); } continue;
                 }
+                if (b.Style == "metro" || b.Style == "hive")
+                {
+                    List<KeyValuePair<DeskItem, Point>> on = list.Where(x => b.Has(new Point(x.Value.X + m.Icon / 2, x.Value.Y + m.Icon / 2))).Select(x => new KeyValuePair<DeskItem, Point>(x.Key, new Point((x.Value.X - d.Screen.X + m.Icon / 2) * k, (x.Value.Y - d.Screen.Y + m.Icon / 2) * k))).ToList(); if (b.Style == "metro") { Metro(c, b, r, m, k, col, on.Select(x => x.Value).ToList()); continue; } Hive(c, b, m, k, d.Accent, on);
+                }
+                if (b.Style == "retro" || b.Style == "retro0") { Retro(c, b, r, m, k, d.Accent); continue; } if (b.Style == "term") { Term(c, b, r, m, k, d.Accent); continue; } if (b.Style == "paper") { Paper(c, b, r, m, k, d.Accent); continue; } if (b.Style == "outline") { Outline(c, b, r, m, k, d.Accent); continue; }
+                if (b.Style == "word") { Word(c, b, r, m, k); continue; } if (b.Style == "band") { Band(c, b, r, m, k, d.Accent); continue; } if (b.Style == "wave") { Wave(c, b, r, m, k, d.Accent); continue; } if (b.Style == "wood") Wood(c, b, r, m, k, d.Accent);
                 if (b.Style == "glass" || b.Style == "dark" || b.Style == "shelf") for (int i = 5; i > 0; i--) { Rect sh = r; sh.Inflate(i * 3 * s, i * 3 * s); sh.Offset(0, 5 * s); c.DrawRoundedRectangle(Black(.045), null, sh, round + i * 3 * s, round + i * 3 * s); }
                 if (b.Style == "glass" || b.Style == "shelf")
                 {
@@ -87,7 +101,7 @@ namespace Khub
                 if (b.Style == "line") { double e = Math.Min(34 * s, Math.Min(r.Width, r.Height) / 3); Pen p = new Pen(B(light), 2.4 * s) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; c.DrawRoundedRectangle(Black(.24), null, r, 4 * s, 4 * s); foreach (int[] q in new[] { new[] { 0, 0 }, new[] { 1, 0 }, new[] { 0, 1 }, new[] { 1, 1 } }) { Point o = new Point(q[0] == 0 ? r.X : r.Right, q[1] == 0 ? r.Y : r.Bottom); c.DrawLine(p, o, new Point(o.X + (q[0] == 0 ? e : -e), o.Y)); c.DrawLine(p, o, new Point(o.X, o.Y + (q[1] == 0 ? e : -e))); } }
                 if (b.Style == "tiles") foreach (KeyValuePair<DeskItem, Point> i in list.Where(x => b.R.Contains(new Point(x.Value.X + m.Icon / 2, x.Value.Y + m.Icon / 2))))
                 {
-                    double w = (m.CX - 6 * m.S) * k; Rect t = new Rect((i.Value.X - d.Screen.X + m.Icon / 2) * k - w / 2, (i.Value.Y - d.Screen.Y - 9 * m.S) * k, w, (m.CY - 5 * m.S) * k); double hue = i.Key.Hue; Color a = hue < 0 ? Color.FromArgb(214, 74, 80, 96) : Hsv(hue, .55, .42, .86), z = hue < 0 ? Color.FromArgb(214, 44, 48, 60) : Hsv(hue + 18, .6, .24, .88);
+                    double w = (m.CX - 6 * m.S) * k; Rect t = new Rect((i.Value.X - d.Screen.X + m.Icon / 2) * k - w / 2, (i.Value.Y - d.Screen.Y - 9 * m.S) * k, w, (m.CY - 5 * m.S) * k); double hue = b.Hue == -1 ? i.Key.Hue : b.Hue < 0 ? -1 : b.Hue + (i.Value.X - b.R.X) / b.R.Width * 40 - 20; Color a = hue < 0 ? Color.FromArgb(236, 58, 63, 77) : Hsv(hue, .55, .42, .86), z = hue < 0 ? Color.FromArgb(236, 30, 33, 42) : Hsv(hue + 18, .6, .24, .88);
                     Rect u = t; u.Offset(0, 3 * s); c.DrawRoundedRectangle(Black(.28), null, u, 13 * s, 13 * s); c.DrawRoundedRectangle(new LinearGradientBrush(a, z, 60), new Pen(White(.16), Math.Max(.5, s)), t, 13 * s, 13 * s);
                 }
                 if (b.Title != "" ) { FormattedText t = T(b.Style == "neon" || b.Style == "line" ? b.Title.ToUpper(CultureInfo.CurrentUICulture) : b.Title, (b.Style == "shelf" ? 18 : 15) * s, title); t.MaxTextWidth = Math.Max(4, r.Width - 2 * m.Pad * k); Point o = new Point(b.Style == "shelf" ? r.X + (r.Width - t.Width) / 2 : r.X + (m.Pad + 4 * m.S) * k, r.Y + (m.Head * k - t.Height) / 2 - s); if (b.Style == "tiles") { t.SetForegroundBrush(Black(.6)); c.DrawText(t, new Point(o.X + s, o.Y + s)); t.SetForegroundBrush(title); } c.DrawText(t, o); }
