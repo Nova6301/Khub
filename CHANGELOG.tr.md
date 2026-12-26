@@ -1,5 +1,12 @@
 # Güncelleme notları
 
+## 7.2.1
+
+### Düzeltilen
+- **USB kutusundaki diskler:** Disk sağlığı artık kutunun içindeki diskin gerçek adını ve sağlığını okur. Önceden yıpranmış bir disk için bile %100 kalan ömür yazabiliyordu
+- **Toplam yazılan:** bazı SSD'lerde yanlış birimle hesaplanıyordu (birkaç TB yerine birkaç MB). Birimi bilinmeyen diskte artık yanlış sayı yerine hiç gösterilmez
+- Sağlığı okunamayan diskte "Sağlıklı" yerine "Sağlık okunamadı" yazar
+
 ## 7.2.0
 
 ### Yeni

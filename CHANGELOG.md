@@ -1,5 +1,12 @@
 # Changelog
 
+## 7.2.1
+
+### Fixed
+- **Drives in USB cases:** Disk health now reads the real name and health of the drive in the case. Before, even a worn drive could show 100% life remaining
+- **Total written** was calculated in the wrong unit on some SSDs (a few MB instead of a few TB). Where the unit is not known, nothing is shown instead of a wrong number
+- A drive whose health cannot be read says so instead of "Healthy"
+
 ## 7.2.0
 
 ### New

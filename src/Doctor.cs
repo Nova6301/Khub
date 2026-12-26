@@ -162,7 +162,7 @@ namespace Khub
             check(() =>
             {
                 List<Finding> l = new List<Finding>(); string sys = Environment.SystemDirectory.Substring(0, 2); List<DiskItem> d = SysInfo.Disks(); if (d.Count == 0) return null;
-                foreach (DiskItem x in d.Where(x => x.Level > 0)) l.Add(F(x.Level + 1, "disk", x.Name + " · " + x.Health, 4)); if (l.Count == 0) l.Add(F(0, "disk", d.Any(x => x.Health.StartsWith("Windows:")) ? L.T("dr_disk_part") : L.T("dr_disk_ok")));
+                foreach (DiskItem x in d.Where(x => x.Level > 0)) l.Add(F(x.Level + 1, "disk", x.Name + " · " + x.Health, 4)); if (l.Count == 0) l.Add(F(0, "disk", d.Any(x => x.Health.StartsWith("Windows:") || x.Health == L.T("h_unread")) ? L.T("dr_disk_part") : L.T("dr_disk_ok")));
                 if (d.Any(x => x.Sub.StartsWith("HDD") && x.Sub.Contains(sys))) l.Add(F(2, "hdd", L.T("dr_hdd_no"))); return l;
             });
             progress(L.T("dr_p_win"));

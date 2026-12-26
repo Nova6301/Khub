@@ -40,6 +40,7 @@ namespace Khub
                 else if (mode == "winpage") { L.Lang = args.Length > 2 ? 1 : 0; WinPage(args[1]); }
                 else if (mode == "desk") { DeskTests(tmp); if (args.Length > 1) DeskReal(); }
                 else if (mode == "deskpage") { L.Lang = args.Length > 2 && args[2] == "en" ? 1 : 0; DeskPage(args[1], args.Length > 2 && args[2] == "real"); }
+                else if (mode == "sat") foreach (string x in Smart.Compare(int.Parse(args[1]))) Note(x);
                 else if (mode == "deskart") DeskArt(args[1], args.Length > 2);
                 else if (mode == "deskedit") EditTests(tmp, args.Length > 1 ? args[1] : null);
                 else if (mode == "layer") LayerTest(args.Length > 2 ? args[2] : null, args.Length > 1 ? args[1] : "");
@@ -126,6 +127,11 @@ namespace Khub
             Attr(d, 0, 5, 1, 9, 4000); Ok(Smart.ParseAta(d, t, false).Health <= 10, "SMART: threshold reached, at most %10");
             byte[] n = new byte[512]; BitConverter.GetBytes((ushort)313).CopyTo(n, 1); n[3] = 100; n[4] = 10; n[5] = 7; n[48] = 200; n[128] = 50;
             s = Smart.ParseNvme(n); Ok(s.Health == 93 && s.Temp == 40 && s.Hours == 50 && s.Written == 102400000, "SMART: NVMe %7 wear ->%93");
+            // what a friend of the project sent on 2026-12-26: a drive that counts in GB, and one in a USB case
+            Ok(Smart.Wrote("HS-SSD-C100 120G", 3000) == -1 && Smart.Wrote("KINGSTON SA400S37240G", 3000) == 3000L << 30 && Smart.Wrote("INTEL SSDSC2KW512G8", 3000) == 3000L << 25 && Smart.Wrote("Samsung SSD 860 EVO", 3000) == 1536000 && Smart.Wrote("X", 40000000) == 20480000000 && Smart.Wrote("", 0) == -1, "SMART: written data only in a unit that is known");
+            byte[] c = new byte[512]; Attr(c, 0, 5, 0, 100, 0); Attr(c, 1, 9, 0, 100, 25468); Attr(c, 2, 173, 0, 25, 1120); Attr(c, 3, 202, 0, 25, 75); Attr(c, 4, 246, 0, 100, 200000000); s = Smart.ParseAta(c, null, true, "CT120BX500SSD1"); Ok(s.Health == 25 && s.Written == 102400000000 && s.Hours == 25468, "SMART: a worn Crucial BX500 shows %25"); Attr(c, 3, 202, 0, 0, 100); Ok(Smart.ParseAta(c, null, true, "CT120BX500SSD1").Health == 0, "SMART: used up completely is %0, not %100");
+            int sum = 0; for (int i = 0; i < 511; i++) sum += c[i]; c[511] = (byte)(256 - (sum & 255)); Ok(Smart.Sound(c) && !Smart.Sound(new byte[512]) && !Smart.Sound(null), "SMART: a sound answer is told from an empty one"); c[3]++; Ok(!Smart.Sound(c), "SMART: a damaged answer is refused");
+            byte[] idn = new byte[512]; string mn = "CT120BX500SSD1".PadRight(40); for (int i = 0; i < 40; i++) idn[54 + (i ^ 1)] = (byte)mn[i]; Ok(Smart.Text(idn, 27, 20) == "CT120BX500SSD1", "SMART: the name of the drive in a USB case"); byte[] st = new byte[1024]; st[514] = 1; BitConverter.GetBytes((3UL << 62) | 2000).CopyTo(st, 536); Ok(Smart.Counted(st) == 1024000, "SMART: drive statistics"); st[543] = 0x80; Ok(Smart.Counted(st) == -1, "SMART: statistics marked invalid are not used");
             foreach (int i in new int[] { 0, 1 }) foreach (bool nv in new bool[] { true, false }) { SmartInfo r = Smart.Read(i, nv, nv); Console.WriteLine("     disk " + i + (nv ? " nvme: " : " ata: ") + (r == null ? "unreadable" : "%" + r.Health.ToString("0") + ", " + r.Temp + " C, " + r.Hours + " hours," + string.Join("; ", r.Reasons))); }
         }
         static void UpdateTests(string tmp)

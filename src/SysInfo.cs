@@ -105,11 +105,16 @@ namespace Khub
                 it.Color = h == 0 ? "#35B89F" : h == 1 ? "#E0A84A" : h == 2 ? "#E5675F" : "#8D96A5";
                 Add(it.Rows, "r_fw", S(d, "FirmwareVersion"));
                 it.Level = h == 1 || h == 2 ? (int)h : 0; SmartInfo s = Smart.Read((int)num, bus == 17, media == 4);
-                if (s != null) SmartRows(it, s, h);
+                if (s != null)
+                {
+                    /* a USB case gives its own name; what matters is the drive in it */
+                    if (bus == 7 && s.Model != "" && !it.Name.Contains(s.Model)) { it.Sub = string.Join(" · ", new string[] { s.Turns == 1 ? "SSD" : s.Turns > 1 ? "HDD" : type, busName + " (" + it.Name + ")", it.Size, let }.Where(x => !string.IsNullOrEmpty(x))); it.Name = s.Model; if (s.Firmware != "") it.Rows[0].Value = s.Firmware; }
+                    SmartRows(it, s, h);
+                }
                 else
                 {
                     // Without SMART data, do not present Windows' general status as if it were a percentage
-                    it.Health = "Windows: " + it.Health; if (h == 0) it.Color = "#8D96A5";
+                    if (h == 0) { it.Health = L.T("h_unread"); it.Color = "#8D96A5"; } else it.Health = "Windows: " + it.Health;
                     if (App.Admin) Counters(it.Rows, d, type);
                     it.Note = L.T(App.Admin ? "smart_none" : "smart_admin");
                 }
@@ -144,7 +149,7 @@ namespace Khub
                 foreach (ManagementObject c in d.GetRelated("MSFT_StorageReliabilityCounter"))
                 {
                     long wear = N(c, "Wear"), temp = N(c, "Temperature"), hours = N(c, "PowerOnHours");
-                    if (wear >= 0 && type != "HDD") Add(l, "r_life", L.Pct(Math.Max(0, 100 - wear)));
+                    if (wear > 0 && type != "HDD") Add(l, "r_life", L.Pct(Math.Max(0, 100 - wear)));
                     if (temp > 0) Add(l, "r_temp", temp + " °C");
                     if (hours > 0) Add(l, "r_hours", hours.ToString("N0") + " " + L.T("hours"));
                 }

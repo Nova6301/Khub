@@ -116,6 +116,7 @@ h_ok|Sağlıklı|Healthy
 h_warn|Dikkat|Warning
 h_bad|Arızalı|Failing
 h_unknown|Bilinmiyor|Unknown
+h_unread|Sağlık okunamadı|Health not readable
 r_fw|Aygıt yazılımı|Firmware
 r_life|Kalan ömür|Life remaining
 r_temp|Sıcaklık|Temperature
@@ -126,7 +127,7 @@ r_werr|Düzeltilemeyen yazma hatası|Uncorrected write errors
 hours|saat|hours
 days|gün|days
 smart_admin|Gerçek sağlık yüzdesini, sıcaklığı ve bozuk sektörleri görmek için sol alttan yönetici olarak aç.|To see the real health percentage, temperature and bad sectors, run as administrator (bottom left).
-smart_none|Bu disk ayrıntılı sağlık verisi bildirmiyor.|This disk does not report detailed health data.
+smart_none|Bu disk sağlık verisi bildirmiyor ya da USB kutusu iletmiyor. Bu, diskin sağlam olduğu anlamına gelmez.|This disk does not report health data, or its USB case does not pass it on. That does not mean the disk is fine.
 m_rec|Kaydet|Record
 m_stoprec|Kaydı durdur|Stop recording
 m_play|Oynat|Play
