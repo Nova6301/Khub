@@ -442,6 +442,33 @@ st_nolimit|Sınırsız|Unlimited
 st_power|İşlemci + ekran kartı|CPU + GPU
 st_stopall|Hepsini durdur|Stop all
 st_gputemp|Ekran kartı sıcaklığı|GPU temperature
+st_all|Bütün parçalar|All parts
+sd_all|Bütün parçaları yükler ve sorunlu olanı bulur.|Loads every part and finds the one at fault.
+ft_step|Sırayla, sonra hepsi|One by one, then all
+ft_now|Hepsi birden|All at once
+ft_all|Hepsi birlikte|All together
+ft_info|{0}/{1} · {2} · kalan {3}|{0} of {1} · {2} · {3} left
+ft_stopped|Yarıda durduruldu.|Stopped early.
+ft_hot|fazla ısındı, durduruldu|too hot, stopped
+ft_blind|Sıcaklık okunamadığı için durduruldu|Stopped because the temperature could not be read
+ft_not|denenmedi|not tested
+ft_onlyall|yalnızca hepsi birlikteyken hata verdi|errors only with everything running
+ft_max|en çok {0} °C|up to {0} °C
+ft_v_ok|Bu sürede sorun çıkmadı. Sorun geç çıkıyorsa daha uzun süre seç.|No fault in this time. If the problem comes late, choose a longer test.
+ft_v_part|Çalışan testlerde sorun çıkmadı. Çalışmayanları aşağıda gör.|The tests that ran found no fault. See below which did not run.
+ft_v_bad|Sorunlu görünen parça: {0}.|Probably at fault: {0}.
+ft_v_hot|{0} fazla ısındı. Fanı, tozu ve termal macunu kontrol et.|{0} got too hot. Check the fan, dust and thermal paste.
+ft_v_all|Tek tek sağlam, birlikte hata var: {0}. Güç kaynağını ve kasadaki sıcaklığı kontrol et.|Fine alone, errors together: {0}. Check the power supply and the heat in the case.
+ft_v_now|Hata veren: {0}. Kesin sonuç için sırayla dene.|Errors in: {0}. Run it one by one to be sure.
+ft_v_blind|Sıcaklık okunamadığı için test tamamlanamadı.|The test could not finish because a temperature could not be read.
+ft_t_cpu|Hız aşırtma varsa kapat, soğutmayı kontrol et.|Turn off overclocking and check the cooling.
+ft_t_ram|XMP/EXPO'yu kapatıp yeniden dene, sonra modülleri tek tek tak.|Turn off XMP/EXPO and test again, then try the modules one at a time.
+ft_t_gpu|Hız aşırtma varsa kapat, sürücüyü yenile.|Turn off overclocking and renew the driver.
+ft_t_vram|Bellek hız aşırtması varsa kapat ve yeniden dene.|Turn off memory overclocking and test again.
+ft_t_disk|Önemli dosyalarını yedekle, sonra Disk sağlığına bak.|Back up important files, then look at Disk health.
+ft_c_one|Bilgisayar tam test sırasında, {0} denenirken kapandı. Önce bu parçaya bak.|The PC went off during the full test, while testing: {0}. Look at this part first.
+ft_c_all|Bilgisayar, hepsi birlikte çalışırken kapandı. Tek tek sorun çıkmamıştı; önce güç kaynağına bak.|The PC went off with everything running. Alone the parts were fine, so look at the power supply first.
+ft_c_now|Bilgisayar, hepsi birden çalışırken kapandı. Hangi parça olduğunu bulmak için sırayla dene.|The PC went off with everything running. To find the part, run it one by one.
 st_cpu|İşlemci|CPU
 sd_cpu|İşlemciyi yükler, hesap hatası arar.|Loads the CPU and looks for wrong results.
 st_ram|Bellek (RAM)|Memory (RAM)

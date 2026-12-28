@@ -7,7 +7,7 @@ using Microsoft.Win32;
 
 namespace Khub
 {
-    public class Row { public string Key { get; set; } public string Value { get; set; } }
+    public class Row : Notify { string v; internal int Disk = -1; /* the drive whose temperature this is */ public string Key { get; set; } public string Value { get { return v; } set { if (v == value) return; v = value; Raise("Value"); } } }
     public class Volume
     {
         public string Name { get; set; }
@@ -118,6 +118,7 @@ namespace Khub
                     if (App.Admin) Counters(it.Rows, d, type);
                     it.Note = L.T(App.Admin ? "smart_none" : "smart_admin");
                 }
+                foreach (Row t in it.Rows.Where(x => x.Key == L.T("r_temp"))) t.Disk = (int)num; if (s != null && s.Temp > 0 && s.Temp < 120) SensorHub.NoteDisk((int)num, s.Temp);
                 r.Add(it);
             }
             return r;

@@ -176,7 +176,7 @@ namespace Khub
             check(() => one(WinState.Get().Check()));
             progress(L.T("dr_p_heat"));
             check(() => { double g = SensorHub.GpuTempOnly(); return g <= 0 ? null : one(g >= 88 ? F(3, "gheat", Fmt("dr_heat_no", g.ToString("0")), 12) : F(0, "gheat", g.ToString("0") + " °C")); });
-            check(() => { List<double> t = CpuTemp.Read(); return t.Count == 0 ? null : one(t[0] >= 95 ? F(3, "cheat", Fmt("dr_heat_no", t[0].ToString("0")), 12) : F(0, "cheat", t[0].ToString("0") + " °C")); });
+            check(() => { List<double> t = SensorHub.CpuTemps(); return t.Count == 0 ? null : one(t[0] >= 95 ? F(3, "cheat", Fmt("dr_heat_no", t[0].ToString("0")), 12) : F(0, "cheat", t[0].ToString("0") + " °C")); });
             check(() => { string t = TempLog.Trend(TempLog.Read(), DateTime.UtcNow); return t == null ? null : one(F(2, "trend", t, 23)); });
             progress(L.T("dr_p_crash")); List<CrashItem> c = new List<CrashItem>(); check(() =>
             {

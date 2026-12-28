@@ -139,7 +139,7 @@ namespace Khub
             if (TestMode || heatBusy) return; int want = Settings.Int("tr_temp", 0); bool log = Opt("heatlog", true) && (DateTime.UtcNow - heatLogged).TotalSeconds >= 20; if (want == 0 && trayTemp != null) { trayTemp.Dispose(); trayTemp = null; } if (want == 0 && !log) return;
             heatBusy = true; try
             {
-                double gpu = 0, cpu = 0, load = 0, gl = 0; await Task.Run(() => { gpu = SensorHub.GpuTempOnly(); gl = SensorHub.GpuLoad; List<double> t = CpuTemp.Read(); cpu = t.Count > 0 ? t[0] : 0; load = CpuShare(); });
+                double gpu = 0, cpu = 0, load = 0, gl = 0; await Task.Run(() => { gpu = SensorHub.GpuTempOnly(); gl = SensorHub.GpuLoad; List<double> t = SensorHub.CpuTemps(); cpu = t.Count > 0 ? t[0] : 0; load = CpuShare(); });
                 if (log) { heatLogged = DateTime.UtcNow; TempLog.Add(new TempPoint { At = DateTime.UtcNow, Cpu = cpu > 0 ? cpu : double.NaN, Gpu = gpu > 0 ? gpu : double.NaN, CpuLoad = load, GpuLoad = gl }); }
                 if (want > 0 && !Exiting) { if (trayTemp == null) trayTemp = new TrayTemp(() => { Reveal(); Go(12); }); trayTemp.Show(want == 1 ? gpu : cpu, "Khub · " + (cpu > 0 ? L.T("cpu") + " " + cpu.ToString("0") + " °C · " : "") + L.T("s_gpu") + " " + (gpu > 0 ? gpu.ToString("0") + " °C" : "–")); }
             }

@@ -190,7 +190,7 @@ namespace Khub
         }
         static void DiskRows(List<Row> l)
         {
-            foreach (DiskItem d in Disks()) { Raw(l, d.Name, Join(d.Sub, d.Health)); foreach (Row r in d.Rows) l.Add(new Row { Key = "    " + r.Key, Value = r.Value }); }
+            foreach (DiskItem d in Disks()) { Raw(l, d.Name, Join(d.Sub, d.Health)); foreach (Row r in d.Rows) l.Add(new Row { Key = "    " + r.Key, Value = r.Value, Disk = r.Disk }); }
             foreach (DriveInfo d in DriveInfo.GetDrives())
                 try { if (d.IsReady) Raw(l, d.Name + " " + d.VolumeLabel, Join(d.DriveFormat, string.Format(L.T("vol_text"), Util.Size(d.TotalSize - d.TotalFreeSpace), Util.Size(d.TotalSize), Util.Size(d.TotalFreeSpace)))); } catch { }
         }

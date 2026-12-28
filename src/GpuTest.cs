@@ -44,6 +44,12 @@ namespace Khub
             if (lv < 0xB000) throw new NotSupportedException(L.T("st_nogpu"));
             dispatch = F<DDispatch>(ctx, 41); copy = F<DCopy>(ctx, 47); update = F<DUpdate>(ctx, 48); setUav = F<DSetUav>(ctx, 68); setCs = F<DSetCs>(ctx, 69); setCb = F<DSetCb>(ctx, 71); map = F<DMap>(ctx, 14); unmap = F<DUnmap>(ctx, 15); flush = F<DFlush>(ctx, 111);
         }
+        /// The desktop and Khub's own window go first on the graphics card, so that the values on screen keep moving
+        public void Behind()
+        {
+            Guid id = new Guid("54ec77fa-1377-44e6-8c32-88fd5f44c84c"); IntPtr x; if (Marshal.QueryInterface(dev, ref id, out x) != 0) return; try { F<DPrio>(x, 10)(x, -7); } finally { Marshal.Release(x); }
+        }
+        delegate int DPrio(IntPtr t, int priority);
         public static void Check(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
         IntPtr Own(IntPtr p) { owned.Add(p); return p; }
         IntPtr Buf(uint size, uint usage, uint bind, uint cpu, uint misc, uint stride) { BufDesc d = new BufDesc { size = size, usage = usage, bind = bind, cpu = cpu, misc = misc, stride = stride }; IntPtr b; Check(F<DBuf>(dev, 3)(dev, ref d, IntPtr.Zero, out b)); return Own(b); }
@@ -84,6 +90,7 @@ o[n]=asuint(v.x)^asuint(v.y)^asuint(v.z)^asuint(v.w)^h.x^h.y; }";
         {
             const int N = 262144; using (D3D g = new D3D())
             {
+                g.Behind();
                 IntPtr cs = g.Shader(Src), cb = g.Constants(), o = g.Storage(N * 4, 4), v = g.View(o); IntPtr[] back = { g.Readback(N * 4), g.Readback(N * 4), g.Readback(N * 4) }, views = { v }; int[] data = new int[N], reference = new int[N]; uint iters = 64; Stopwatch t = new Stopwatch();
                 // Short batches keep the desktop responsive and avoid a driver timeout
                 for (int k = 0; k < 14; k++) { t.Restart(); g.Run(cs, cb, new uint[] { 1, iters, 0, 0 }, views, N / 256, 1); g.Copy(back[0], o); g.Read(back[0], reference); double ms = t.Elapsed.TotalMilliseconds; if (ms > 9 || iters > 200000) break; iters = (uint)(iters * Math.Max(1.2, Math.Min(4, 11 / Math.Max(ms, 0.5)))); }
@@ -113,7 +120,7 @@ uint4 pat(uint i){ uint x=(i*2654435761u)^seed; x^=x>>15; x*=2246822519u; x^=x>>
         {
             using (D3D g = new D3D())
             {
-                double used = 0; foreach (string x in Names()) used = Math.Max(used, Used(x)); long want = Math.Min(MaxBytes, (long)((g.Vram - used) * Share)); int n = (int)(want / Block); if (n < 1) throw new OutOfMemoryException();
+                g.Behind(); double used = 0; foreach (string x in Names()) used = Math.Max(used, Used(x)); long want = Math.Min(MaxBytes, (long)((g.Vram - used) * Share)); int n = (int)(want / Block); if (n < 1) throw new OutOfMemoryException();
                 IntPtr wr = g.Shader(Head + "uint4 v=pat(i); if(i==bad) v.x^=1u; m[i]=v; }"), ck = g.Shader(Head + "uint4 d=m[i]^pat(i); if(any(d!=0)){ InterlockedAdd(e[0],1u); InterlockedMax(e[1],p1*16777216u+i); InterlockedOr(e[2],d.x|d.y|d.z|d.w); InterlockedOr(e[3],(d.x!=0?1u:0u)|(d.y!=0?2u:0u)|(d.z!=0?4u:0u)|(d.w!=0?8u:0u)); } }"), cb = g.Constants(), err = g.Storage(16, 4), errV = g.View(err), back = g.Readback(16); List<IntPtr> v = new List<IntPtr>();
                 for (int i = 0; i < n; i++) try { v.Add(g.View(g.Storage(Block, 16))); } catch (Exception) { if (i == 0) throw; break; }
                 int[] e = new int[4]; long last = 0, done = 0; Stopwatch t = Stopwatch.StartNew();

@@ -1,5 +1,16 @@
 # Güncelleme notları
 
+## 7.3.0
+
+### Yeni
+- Dayanıklılık testinde **Bütün parçalar:** işlemciyi, belleği, ekran kartını, ekran belleğini ve diski sırayla, sonra hepsini birden yükler ve sorunlu görünen parçayı söyler
+- Bu test sırasında bilgisayar kapanırsa Khub bir sonraki açılışta hangi parçanın denendiğini söyler
+
+### Düzeltilen
+- **Sıcaklıklar** artık tek bir sürücü cevap vermeyince hep birlikte durmaz. Eski değer yeniymiş gibi gösterilmez, yük testi de bağlı olduğu sıcaklık okunamazsa durur
+- **Ekran kartı testi:** masaüstüne ve Khub'ın penceresine öncelik verilir, böylece yavaş kartlarda da değerler akmaya devam eder
+- **Disk sıcaklığı** Sistem bilgisi ve Disk sağlığı bölümlerinde aynıdır ve ikisinde de güncel kalır
+
 ## 7.2.2
 
 ### Düzeltilen

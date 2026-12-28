@@ -1,5 +1,16 @@
 # Changelog
 
+## 7.3.0
+
+### New
+- **All parts** in Stress tests: loads the CPU, memory, graphics card, video memory and disk one after the other, then all at once, and names the part that looks at fault
+- If the PC switches off during this test, Khub tells the next time which part was being tested
+
+### Fixed
+- **Temperatures** no longer all stop when one driver does not answer. An old value is not shown as if it were new, and a load test stops when the temperature it depends on is lost
+- **Graphics card test:** the desktop and Khub's window go first, so the values keep moving on slower cards
+- **Disk temperature** is the same on System information and Disk health, and stays up to date on both
+
 ## 7.2.2
 
 ### Fixed

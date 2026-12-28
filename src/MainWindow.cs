@@ -25,7 +25,7 @@ namespace Khub
         public readonly Window Window;
         readonly MacroEngine macro = new MacroEngine();
         readonly ClickerEngine clicker = new ClickerEngine();
-        readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(150) };
         readonly FrameworkElement[] pages;
         IntPtr hwnd;
         int tick;

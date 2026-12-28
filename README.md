@@ -52,7 +52,7 @@ Cleanup · Disk space · Sensors · Stress tests · Display tests · Sound · Ma
 
 ### 🧪 Tests
 - **Sensors:** CPU load, clock, power and temperature, GPU temperature, hot spot, video memory usage and temperature, clocks, fan and power, memory, disks and network. Every value is explained, with minimum, maximum and average, graphs and CSV logging
-- **Stress tests:** CPU, RAM, GPU, video memory and disks, each started on its own or together, with error checking
+- **Stress tests:** CPU, RAM, GPU, video memory and disks, each started on its own or together, with error checking. "All parts" loads them one after the other, then all at once, and names the part at fault, even if the PC switches off during the test
 - **Benchmark:** CPU and GPU scores, average FPS and 1% low, compared with your earlier results
 - **Internet test:** download and upload speed, delay, jitter and packet loss, also under load
 - **Disk speed and surface scan:** sequential and random speed, data verification, and a read-only search for bad spots

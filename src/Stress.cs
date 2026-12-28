@@ -15,6 +15,8 @@ namespace Khub
     {
         public static bool Inject; // tests only: damages one value to prove that errors are found
         protected readonly ManualResetEvent stop = new ManualResetEvent(false); Thread main; readonly Stopwatch clock = new Stopwatch(); long errors; volatile string info = "", fail, where;
+        static int running; /// True while any load test runs
+        public static bool Any { get { return Thread.VolatileRead(ref running) > 0; } }
         public volatile bool Running; public bool Finished; public double Progress = -1;
         public long Errors { get { return Interlocked.Read(ref errors); } }
         public string Info { get { return info; } protected set { info = value; } }
@@ -25,8 +27,8 @@ namespace Khub
         protected void Error(long n, string at) { Interlocked.Add(ref errors, n); if (at != null) where = at; }
         public void Start()
         {
-            if (Running) return; stop.Reset(); Interlocked.Exchange(ref errors, 0); info = ""; fail = null; where = null; Finished = false; Progress = -1; clock.Restart(); Running = true;
-            main = new Thread(delegate() { try { Run(); Finished = !Stopping && fail == null; } catch (OutOfMemoryException) { fail = L.T("st_nomem"); } catch (Exception e) { fail = e.Message; } finally { clock.Stop(); Running = false; } });
+            if (Running) return; stop.Reset(); Interlocked.Exchange(ref errors, 0); info = ""; fail = null; where = null; Finished = false; Progress = -1; clock.Restart(); Running = true; Interlocked.Increment(ref running);
+            main = new Thread(delegate() { try { Run(); Finished = !Stopping && fail == null; } catch (OutOfMemoryException) { fail = L.T("st_nomem"); } catch (Exception e) { fail = e.Message; } finally { clock.Stop(); Running = false; Interlocked.Decrement(ref running); } });
             main.IsBackground = true; main.Start();
         }
         public void Stop() { stop.Set(); }
@@ -141,6 +143,7 @@ namespace Khub
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetFilePointerEx(SafeFileHandle h, long at, out long now, uint m);
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool DeviceIoControl(SafeFileHandle h, uint c, IntPtr i, int il, byte[] o, int ol, out int r, IntPtr ov);
         public string Dir; public long Size = 1L << 30; public int Surface = -1; public string SurfaceFile; // Surface: physical disk number
+        public bool Loop; // reads the file again and again; it is written only once, to spare the drive
         public double SeqRead, SeqWrite, RndRead, RndWrite, RndReadQ; public long Slow;
         const int Big = 1 << 20;
 
@@ -155,7 +158,7 @@ namespace Khub
         protected override void Run()
         {
             if (Surface >= 0 || SurfaceFile != null) { Scan(); return; }
-            SeqRead = SeqWrite = RndRead = RndWrite = RndReadQ = 0; if (new DriveInfo(Path.GetPathRoot(Dir)).AvailableFreeSpace < Size + (1L << 30)) throw new IOException(L.T("st_nospace"));
+            if (Dir == null) throw new IOException(L.T("st_nospace")); SeqRead = SeqWrite = RndRead = RndWrite = RndReadQ = 0; if (new DriveInfo(Path.GetPathRoot(Dir)).AvailableFreeSpace < Size + (1L << 30)) throw new IOException(L.T("st_nospace"));
             string f = Path.Combine(Dir, "Khub-disk-test-" + Guid.NewGuid().ToString("N") + ".tmp"); IntPtr b = Alloc(Big);
             try
             {
@@ -168,6 +171,8 @@ namespace Khub
                 Info = L.T("st_d_read"); io.Reset();
                 using (SafeFileHandle h = Open(f, false, false))
                     for (long at = 0; at < Size; at += Big) { if (Stopping) return; io.Start(); Io(h, false, at, b, Big); io.Stop(); long bad = Verify(b, Big, at); if (bad > 0) Error(bad, null); Progress = 40 + 40.0 * at / Size; SeqRead = (at + Big) / io.Elapsed.TotalSeconds; }
+                if (Loop) using (SafeFileHandle h = Open(f, false, false))
+                    for (long n = 0; ; n += Big) { if (Stopping) return; long at = n % Size; Io(h, false, at, b, Big); long bad = Verify(b, Big, at); if (bad > 0) Error(bad, null); Progress = -1; }
                 Info = L.T("st_d_rnd"); RndRead = Random(f, 1, false); if (Stopping) return; Progress = 88; RndReadQ = Random(f, 16, false); if (Stopping) return; Progress = 94; RndWrite = Random(f, 1, true); Progress = 100; Info = L.T("st_d_done");
             }
             finally { Free(b); try { File.Delete(f); } catch { } }

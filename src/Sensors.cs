@@ -90,7 +90,7 @@ namespace Khub
         struct Reading { public string Group, Name, Unit; public double Value; }
         static readonly Dictionary<string, PerformanceCounter> counters = new Dictionary<string, PerformanceCounter>();
         static readonly HashSet<string> dead = new HashSet<string>(); static string[] cores, nets, rapl; static double baseMhz; static string cpuName, gpuName;
-        static List<KeyValuePair<string, double>> diskTemps = new List<KeyValuePair<string, double>>(); static DateTime diskAt; static readonly object gate = new object();
+        static readonly object gate = new object();
         public static double CpuTempC, CpuLoad, CpuWatts, CpuMhz, GpuTemp, GpuHot, GpuLoad, GpuWatts, RamLoad, GpuMhz, GpuMemMhz, GpuMemTemp, GpuFan, CpuCoreC, VramUsed, VramTotal = -1; public static bool GpuFanPercent;
         /// Group name to its kind: c processor, g graphics, m memory, d disk, n network
         internal static readonly Dictionary<string, string> Kinds = new Dictionary<string, string>(); static readonly HashSet<string> netSeen = new HashSet<string>();
@@ -112,9 +112,9 @@ namespace Khub
         /// Rates are measured between two reads, so every reader with its own rhythm passes its own name
         static double Counter(string cat, string name, string inst, string reader = "")
         {
-            string k = cat + "|" + name + "|" + inst + "|" + reader; if (dead.Contains(k)) return double.NaN; PerformanceCounter c;
-            try { if (!counters.TryGetValue(k, out c)) { counters[k] = c = new PerformanceCounter(cat, name, inst, true); c.NextValue(); } return c.NextValue(); }
-            catch { dead.Add(k); return double.NaN; }
+            string k = cat + "|" + name + "|" + inst + "|" + reader; PerformanceCounter c; bool have; lock (counters) { if (dead.Contains(k)) return double.NaN; have = counters.TryGetValue(k, out c); }
+            try { if (!have) { c = new PerformanceCounter(cat, name, inst, true); lock (counters) counters[k] = c; c.NextValue(); } return c.NextValue(); }
+            catch { lock (counters) dead.Add(k); return double.NaN; }
         }
         static string[] Instances(string cat) { try { return new PerformanceCounterCategory(cat).GetInstanceNames(); } catch { return new string[0]; } }
 
@@ -127,8 +127,50 @@ namespace Khub
                 s.Add((double)r[3]);
             }
         }
+        // Every source has its own line, so that one driver that hangs does not freeze the values of the others
+        static readonly SourceLine cpuLine = new SourceLine("processor"), heatLine = new SourceLine("processor temperature"), gpuLine = new SourceLine("graphics card"), usedLine = new SourceLine("graphics counters"), diskLine = new SourceLine("drives and network"), smartLine = new SourceLine("drive temperature"); const int Wait = 1200, Fresh = 5000;
+        /// How long ago the graphics card and the processor last gave a temperature, in seconds
+        public static double GpuAge { get { return GpuTemp > 0 ? gpuLine.Age / 1000.0 : double.MaxValue; } }
+        public static double CpuAge { get { return CpuTempC > 0 ? heatLine.Age / 1000.0 : double.MaxValue; } }
+        internal static Func<bool> TestGpu; // tests only: stands in for a driver
+        static string same; static DateTime sameSince, resetAt;
+        /// The card's own values. A driver session that repeats exactly the same numbers under load is opened again.
+        static bool AskGpu(string g, bool rows)
+        {
+            bool got = false; bool fine = gpuLine.Ask(() =>
+            {
+                List<object[]> r = new List<object[]>(); Action<string, string, string, double> add = (a, n, u, v) => { if (rows && !double.IsNaN(v) && !double.IsInfinity(v)) r.Add(new object[] { a, n, u, v }); };
+                GpuTemp = GpuHot = GpuWatts = GpuMemTemp = GpuMhz = 0; GpuLoad = double.NaN;
+                if (TestGpu != null) { got = TestGpu(); add(g, L.T("r_temp"), "°C", GpuTemp); return rows ? r : null; }
+                got = Adl.Read(g, add) || Nvml.Read(g, add); if (!got) { GpuLoad = double.NaN; List<double> own = WinGpu.Temps(); if (own.Count > 0) { GpuTemp = own.Max(); add(g, L.T("r_temp"), "°C", GpuTemp); } }
+                string now = GpuTemp + "|" + GpuHot + "|" + GpuWatts + "|" + GpuMhz + "|" + GpuLoad; DateTime t = DateTime.UtcNow; if (now != same || !StressTest.Any) { same = now; sameSince = t; }
+                else if (got && (t - sameSince).TotalSeconds > 15 && (t - resetAt).TotalSeconds > 60) { resetAt = sameSince = t; Adl.Reset(); Nvml.Reset(); NvApi.Reset(); }
+                return rows ? r : null;
+            }, Wait, Fresh);
+            if (!fine) { GpuTemp = GpuHot = GpuWatts = GpuMemTemp = GpuMhz = 0; GpuLoad = double.NaN; } return fine && (got || GpuTemp > 0 || !double.IsNaN(GpuLoad));
+        }
+        /// Processor temperatures as CpuTemp gives them; empty when there are none or they are old
+        public static List<double> CpuTemps()
+        {
+            bool ok = heatLine.Ask(() => new List<object[]> { new object[] { CpuTemp.Read() } }, Wait, Fresh); List<object[]> r = heatLine.Rows(Fresh); return ok && r.Count > 0 ? (List<double>)r[0][0] : new List<double>();
+        }
+        static readonly Dictionary<int, double> diskHeat = new Dictionary<int, double>(); static DateTime diskAt;
+        /// Every page shows this same number for a drive
+        internal static void NoteDisk(int n, double t) { lock (diskHeat) diskHeat[n] = t; }
+        public static double DiskTemp(int n) { double t; lock (diskHeat) return diskHeat.TryGetValue(n, out t) ? t : 0; }
+        /// Reads the drives again when the last time is this many seconds ago. Does not wait: a sleeping drive can take long to answer.
+        public static void RefreshDisks(int seconds, int wait = 0)
+        {
+            lock (diskHeat) { if ((DateTime.UtcNow - diskAt).TotalSeconds < seconds) return; diskAt = DateTime.UtcNow; }
+            smartLine.Ask(() =>
+            {
+                foreach (int n in Instances("PhysicalDisk").Select(DiskNo).Where(x => x >= 0).Distinct()) { SmartInfo s = Smart.Read(n, true, true) ?? Smart.Read(n, false, false); bool ok = s != null && s.Temp > 0 && s.Temp < 120; if (ok) NoteDisk(n, s.Temp); else lock (diskHeat) diskHeat.Remove(n); }
+                return null;
+            }, wait);
+        }
+        static int DiskNo(string inst) { int n; return int.TryParse(inst.Split(' ')[0], out n) ? n : -1; }
         /// Cheap check for the background alert
-        public static double GpuTempOnly() { lock (gate) { GpuTemp = 0; Action<string, string, string, double> none = delegate { }; if (!Adl.Read("", none)) Nvml.Read("", none); return double.IsNaN(GpuTemp) ? 0 : GpuTemp; } }
+        public static double GpuTempOnly() { lock (gate) { AskGpu("", false); return double.IsNaN(GpuTemp) ? 0 : GpuTemp; } }
         [DllImport("ntdll.dll")] static extern int NtQuerySystemInformation(int what, long[] data, int bytes, out int used);
         static long[] coreTimes; static double netDown, netUp, netAt;
         /// Load of the whole processor and of its busiest thread since the last call
@@ -149,76 +191,83 @@ namespace Khub
         /// For the game overlay: loads and clocks on every call, slower readings only now and then
         public static HwSample Fast(HwSample before, bool slow)
         {
-            Func<double, double> real = v => v > 0 ? v : double.NaN; Action<string, string, string, double> none = delegate { };
+            Func<double, double> real = v => v > 0 ? v : double.NaN;
             lock (gate)
             {
-                HwSample s = before.Copy(); CoreLoads(s); GpuTemp = GpuHot = GpuWatts = 0; GpuLoad = double.NaN;
-                if (Adl.Read("", none) || Nvml.Read("", none)) { s.GpuMhz = real(GpuMhz); s.VramMhz = real(GpuMemMhz); s.VramTemp = real(GpuMemTemp); s.GpuFan = GpuFan; s.FanPercent = GpuFanPercent; s.GpuTemp = real(GpuTemp); s.GpuHot = real(GpuHot); s.GpuWatts = real(GpuWatts); }
-                if (!double.IsNaN(GpuLoad)) s.GpuLoad = GpuLoad; else if (slow) s.GpuLoad = Speed.GpuLoad();
+                HwSample s = before.Copy(); CoreLoads(s); s.GpuTemp = s.GpuHot = s.GpuWatts = double.NaN;
+                if (AskGpu("", false)) { s.GpuMhz = real(GpuMhz); s.VramMhz = real(GpuMemMhz); s.VramTemp = real(GpuMemTemp); s.GpuFan = GpuFan; s.FanPercent = GpuFanPercent; s.GpuTemp = real(GpuTemp); s.GpuHot = real(GpuHot); s.GpuWatts = real(GpuWatts); }
+                if (!double.IsNaN(GpuLoad)) s.GpuLoad = GpuLoad; else if (slow) { usedLine.Ask(() => { winLoad = Speed.GpuLoad(); return null; }, Wait); s.GpuLoad = usedLine.Age < Fresh ? winLoad : double.NaN; }
                 Native.MemStatus m = new Native.MemStatus(); m.len = (uint)Marshal.SizeOf(m); Native.GlobalMemoryStatusEx(ref m); if (m.total > 0) { s.RamUsed = m.total - m.avail; s.RamLoad = 100.0 * s.RamUsed / m.total; }
                 if (slow)
                 {
                     if (baseMhz <= 0) baseMhz = SysInfo.BaseMhz(out cpuName); s.CpuMhz = real(Counter("Processor Information", "% Processor Performance", "_Total", "overlay") / 100 * baseMhz);
                     if (rapl == null) rapl = Instances("Energy Meter"); s.CpuWatts = real(rapl.Where(x => x.Contains("PKG")).Select(x => Counter("Energy Meter", "Power", x, "overlay") / 1000).Where(x => x > 0).Sum());
-                    List<double> temps = CpuTemp.Read(); s.CpuTemp = temps.Count > 0 ? temps[0] : double.NaN; s.CoreTemp = temps.Skip(1).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Max();
+                    List<double> temps = CpuTemps(); s.CpuTemp = temps.Count > 0 ? temps[0] : double.NaN; s.CoreTemp = temps.Skip(1).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Max();
                     ReadVram(GpuName()); s.Vram = real(VramUsed); s.VramLoad = VramTotal > 0 && VramUsed > 0 ? Math.Min(100, 100 * VramUsed / VramTotal) : double.NaN; NetRate(s);
                 }
                 s.T = OverlayData.Time; return s;
             }
         }
-        static bool primed;
+        static bool primed; static double winLoad = double.NaN;
+        delegate void Adder(string group, string name, string unit, double value);
+        static Func<List<object[]>> Job(Action<Adder> read) { return () => { List<object[]> r = new List<object[]>(); read((g, n, u, v) => { if (!double.IsNaN(v) && !double.IsInfinity(v)) r.Add(new object[] { g, n, u, v }); }); return r; }; }
         public static List<object[]> Poll()
         {
             lock (gate)
             {
                 if (!primed) { primed = true; Poll(); System.Threading.Thread.Sleep(400); } // rates need two samples; the first one is always zero
-                List<object[]> r = new List<object[]>(); Action<string, string, string, double> add = (g, n, u, v) => { if (!double.IsNaN(v) && !double.IsInfinity(v)) r.Add(new object[] { g, n, u, v }); };
-                if (cores == null)
-                {
-                    cores = Instances("Processor Information").Where(x => Regex.IsMatch(x, @"^\d+,\d+$")).OrderBy(x => int.Parse(x.Split(',')[0]) * 1000 + int.Parse(x.Split(',')[1])).ToArray(); nets = Instances("Network Interface"); rapl = Instances("Energy Meter");
-                    baseMhz = SysInfo.BaseMhz(out cpuName); gpuName = null;
-                }
-                string cpu = cpuName ?? L.T("cpu"); Kind(cpu, "c"); Kind(L.T("ram"), "m"); double perf = Counter("Processor Information", "% Processor Performance", "_Total");
-                CpuLoad = Counter("Processor Information", "% Processor Time", "_Total"); CpuMhz = perf / 100 * baseMhz; CpuWatts = 0;
-                add(cpu, L.T("sn_load"), "%", CpuLoad); if (baseMhz > 0) add(cpu, L.T("sn_clock"), "MHz", CpuMhz);
-                foreach (string i in rapl.Where(x => x.Contains("PKG"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) { CpuWatts += w; add(cpu, L.T("sn_pkg"), "W", w); } }
-                foreach (string i in rapl.Where(x => x.Contains("PP0"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) add(cpu, L.T("sn_corew"), "W", w); }
-                List<double> temps = CpuTemp.Read(); CpuTempC = temps.Count > 0 ? temps[0] : 0; CpuCoreC = temps.Skip(1).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Max(); if (temps.Count > 0) { add(cpu, L.T("r_temp"), "°C", temps[0]); List<double> each = temps.Skip(1).Where(x => !double.IsNaN(x)).ToList(); if (each.Count > 0) add(cpu, L.T("sn_hotcore"), "°C", each.Max()); for (int i = 1; i < temps.Count; i++) if (!double.IsNaN(temps[i])) add(cpu, L.T("sn_thread") + " " + (i - 1) + " °C", "°C", temps[i]); }
-                add(cpu, L.T("sn_limit"), "%", Counter("Processor Information", "% Performance Limit", "_Total"));
-                foreach (string c in cores) { string t = L.T("sn_thread") + " " + c.Split(',')[1]; add(cpu, t, "%", Counter("Processor Information", "% Processor Time", c)); if (baseMhz > 0) add(cpu, t + " " + L.T("sn_clock").ToLower(), "MHz", Counter("Processor Information", "% Processor Performance", c) / 100 * baseMhz); }
+                if (!cpuLine.Ask(Job(ReadCpu), Wait, Fresh)) CpuLoad = CpuMhz = CpuWatts = 0; List<object[]> r = new List<object[]>(cpuLine.Rows(Fresh)); string cpu = cpuName ?? L.T("cpu");
+                List<double> temps = CpuTemps(); CpuTempC = temps.Count > 0 ? temps[0] : 0; CpuCoreC = temps.Skip(1).Where(x => !double.IsNaN(x)).DefaultIfEmpty(0).Max();
+                List<object[]> heat = Job(add => Heat(add, cpu, temps))(); int at = r.FindIndex(x => (string)x[1] == L.T("sn_limit") || (string)x[0] != cpu || ((string)x[1]).StartsWith(L.T("sn_thread"))); r.InsertRange(at < 0 ? r.Count : at, heat);
 
-                string ram; RamLoad = SysInfo.Ram(out ram); Native.MemStatus m = new Native.MemStatus(); m.len = (uint)Marshal.SizeOf(m); Native.GlobalMemoryStatusEx(ref m);
-                add(L.T("ram"), L.T("sn_load"), "%", RamLoad); add(L.T("ram"), L.T("sn_used"), "B", m.total - m.avail); add(L.T("ram"), L.T("sn_free"), "B", m.avail); add(L.T("ram"), L.T("sn_commit"), "B", m.totalPage - m.availPage);
-
-                GpuTemp = GpuHot = GpuWatts = GpuMemTemp = GpuMhz = 0; GpuLoad = double.NaN; string g0 = GpuName(); Kind(g0, "g");
-                if (!Adl.Read(g0, add) && !Nvml.Read(g0, add)) { GpuLoad = double.NaN; List<double> own = WinGpu.Temps(); if (own.Count > 0) { GpuTemp = own.Max(); add(g0, L.T("r_temp"), "°C", GpuTemp); } }
-                if (double.IsNaN(GpuLoad)) { GpuLoad = Speed.GpuLoad(); add(g0, L.T("sn_load"), "%", GpuLoad); }
-                ReadVram(g0); if (VramUsed > 0) { if (VramTotal > 0) add(g0, L.T("sn_vrampct"), "%", Math.Min(100, 100 * VramUsed / VramTotal)); add(g0, L.T("sn_vram"), "B", VramUsed); }
-
-                foreach (string d in Instances("PhysicalDisk").Where(x => x != "_Total"))
+                string g0 = GpuName(); Kind(g0, "g"); if (AskGpu(g0, true)) r.AddRange(gpuLine.Rows(Fresh)); bool need = double.IsNaN(GpuLoad); double seen = double.NaN;
+                bool used = usedLine.Ask(() => { if (need) winLoad = Speed.GpuLoad(); ReadVram(g0); return null; }, Wait, Fresh); r.AddRange(Job(add =>
                 {
-                    string g = L.T("disk") + " " + d; Kind(g, "d"); add(g, L.T("sn_active"), "%", Math.Min(100, Math.Max(0, 100 - Counter("PhysicalDisk", "% Idle Time", d)))); add(g, L.T("sn_read"), "B/s", Counter("PhysicalDisk", "Disk Read Bytes/sec", d)); add(g, L.T("sn_write"), "B/s", Counter("PhysicalDisk", "Disk Write Bytes/sec", d));
-                    double t = DiskTemp(d); if (t > 0) add(g, L.T("r_temp"), "°C", t);
-                }
-                foreach (string n in nets)
-                {
-                    // Virtual and unplugged adapters stay hidden until they carry traffic
-                    double down = Counter("Network Interface", "Bytes Received/sec", n), up = Counter("Network Interface", "Bytes Sent/sec", n); if (down > 0 || up > 0) netSeen.Add(n); if (!netSeen.Contains(n)) continue;
-                    Kind(n, "n"); add(n, L.T("sn_down"), "B/s", down); add(n, L.T("sn_up"), "B/s", up);
-                }
-                return r;
+                    if (need) { GpuLoad = seen = used ? winLoad : double.NaN; add(g0, L.T("sn_load"), "%", seen); } if (!used) VramUsed = 0;
+                    if (VramUsed > 0) { if (VramTotal > 0) add(g0, L.T("sn_vrampct"), "%", Math.Min(100, 100 * VramUsed / VramTotal)); add(g0, L.T("sn_vram"), "B", VramUsed); }
+                })());
+                RefreshDisks(10); diskLine.Ask(Job(ReadDisks), Wait, Fresh); r.AddRange(diskLine.Rows(Fresh)); return r;
+            }
+        }
+        static void Heat(Adder add, string cpu, List<double> temps)
+        {
+            if (temps.Count == 0) return; add(cpu, L.T("r_temp"), "°C", temps[0]); List<double> each = temps.Skip(1).Where(x => !double.IsNaN(x)).ToList(); if (each.Count > 0) add(cpu, L.T("sn_hotcore"), "°C", each.Max());
+            for (int i = 1; i < temps.Count; i++) if (!double.IsNaN(temps[i])) add(cpu, L.T("sn_thread") + " " + (i - 1) + " °C", "°C", temps[i]);
+        }
+        static void ReadCpu(Adder add)
+        {
+            if (cores == null)
+            {
+                cores = Instances("Processor Information").Where(x => Regex.IsMatch(x, @"^\d+,\d+$")).OrderBy(x => int.Parse(x.Split(',')[0]) * 1000 + int.Parse(x.Split(',')[1])).ToArray(); rapl = Instances("Energy Meter");
+                baseMhz = SysInfo.BaseMhz(out cpuName);
+            }
+            string cpu = cpuName ?? L.T("cpu"); Kind(cpu, "c"); Kind(L.T("ram"), "m"); double perf = Counter("Processor Information", "% Processor Performance", "_Total");
+            CpuLoad = Counter("Processor Information", "% Processor Time", "_Total"); CpuMhz = perf / 100 * baseMhz; CpuWatts = 0;
+            add(cpu, L.T("sn_load"), "%", CpuLoad); if (baseMhz > 0) add(cpu, L.T("sn_clock"), "MHz", CpuMhz);
+            foreach (string i in rapl.Where(x => x.Contains("PKG"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) { CpuWatts += w; add(cpu, L.T("sn_pkg"), "W", w); } }
+            foreach (string i in rapl.Where(x => x.Contains("PP0"))) { double w = Counter("Energy Meter", "Power", i) / 1000; if (w > 0) add(cpu, L.T("sn_corew"), "W", w); }
+            add(cpu, L.T("sn_limit"), "%", Counter("Processor Information", "% Performance Limit", "_Total"));
+            foreach (string c in cores) { string t = L.T("sn_thread") + " " + c.Split(',')[1]; add(cpu, t, "%", Counter("Processor Information", "% Processor Time", c)); if (baseMhz > 0) add(cpu, t + " " + L.T("sn_clock").ToLower(), "MHz", Counter("Processor Information", "% Processor Performance", c) / 100 * baseMhz); }
+
+            string ram; RamLoad = SysInfo.Ram(out ram); Native.MemStatus m = new Native.MemStatus(); m.len = (uint)Marshal.SizeOf(m); Native.GlobalMemoryStatusEx(ref m);
+            add(L.T("ram"), L.T("sn_load"), "%", RamLoad); add(L.T("ram"), L.T("sn_used"), "B", m.total - m.avail); add(L.T("ram"), L.T("sn_free"), "B", m.avail); add(L.T("ram"), L.T("sn_commit"), "B", m.totalPage - m.availPage);
+        }
+        static void ReadDisks(Adder add)
+        {
+            if (nets == null) nets = Instances("Network Interface");
+            foreach (string d in Instances("PhysicalDisk").Where(x => x != "_Total"))
+            {
+                string g = L.T("disk") + " " + d; Kind(g, "d"); add(g, L.T("sn_active"), "%", Math.Min(100, Math.Max(0, 100 - Counter("PhysicalDisk", "% Idle Time", d)))); add(g, L.T("sn_read"), "B/s", Counter("PhysicalDisk", "Disk Read Bytes/sec", d)); add(g, L.T("sn_write"), "B/s", Counter("PhysicalDisk", "Disk Write Bytes/sec", d));
+                double t = DiskTemp(DiskNo(d)); if (t > 0) add(g, L.T("r_temp"), "°C", t);
+            }
+            foreach (string n in nets)
+            {
+                // Virtual and unplugged adapters stay hidden until they carry traffic
+                double down = Counter("Network Interface", "Bytes Received/sec", n), up = Counter("Network Interface", "Bytes Sent/sec", n); if (down > 0 || up > 0) netSeen.Add(n); if (!netSeen.Contains(n)) continue;
+                Kind(n, "n"); add(n, L.T("sn_down"), "B/s", down); add(n, L.T("sn_up"), "B/s", up);
             }
         }
         static string GpuName() { if (gpuName == null) gpuName = SysInfo.MainGpu() ?? L.T("s_gpu"); return gpuName; }
-        static double DiskTemp(string inst)
-        {
-            if ((DateTime.UtcNow - diskAt).TotalSeconds > 20)
-            {
-                diskAt = DateTime.UtcNow; diskTemps = new List<KeyValuePair<string, double>>();
-                foreach (string i in Instances("PhysicalDisk").Where(x => x != "_Total")) { int n; if (!int.TryParse(i.Split(' ')[0], out n)) continue; SmartInfo s = Smart.Read(n, true, true) ?? Smart.Read(n, false, false); if (s != null && s.Temp > 0 && s.Temp < 120) diskTemps.Add(new KeyValuePair<string, double>(i, s.Temp)); }
-            }
-            return diskTemps.Where(x => x.Key == inst).Select(x => x.Value).FirstOrDefault();
-        }
     }
 
     /// Graphics card temperature as Windows itself gets it from the driver model (also shown in Task Manager)
