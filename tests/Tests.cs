@@ -54,6 +54,7 @@ namespace Khub
                 else if (mode == "guard") GuardTest(args[1], tmp);
                 else if (mode == "multi") MultiTest();
                 else if (mode == "load") LoadTests(tmp);
+                else if (mode == "mousepage") MousePage(args[1], args.Length > 2);
                 else if (mode == "full") FullTests(args.Length > 1 ? args[1] : null);
                 else if (mode == "freeze") Freeze(args.Length > 1 ? int.Parse(args[1]) : 20);
                 else if (mode == "fullreal") FullReal(int.Parse(args[1]), args.Length > 2);

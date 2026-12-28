@@ -1,5 +1,10 @@
 # Güncelleme notları
 
+## 7.3.1
+
+### Değişen
+- **Fare testi:** yeni ve gerçekçi bir fare modeli. Her tuş ayrı yanar, tekerlek seninkiyle birlikte döner
+
 ## 7.3.0
 
 ### Yeni

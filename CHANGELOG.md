@@ -1,5 +1,10 @@
 # Changelog
 
+## 7.3.1
+
+### Changed
+- **Mouse test:** a new, realistic mouse. Every button lights up on its own and the wheel turns with yours
+
 ## 7.3.0
 
 ### New

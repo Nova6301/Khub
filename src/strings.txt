@@ -553,6 +553,7 @@ it_untried|Denenmedi|Not tried
 it_other|Ters de çevir|Now the other way
 it_faulty|Arızalı olabilir|May be faulty
 it_cps|Saniyede tık: {0} (en yüksek {1})|Clicks per second: {0} (best {1})
+it_mcredit|Fare modeli: lengko, CC BY 4.0, değiştirildi|Mouse model: lengko, CC BY 4.0, changed
 it_mnote|Bir kere bastığında "çift tıklama" artıyorsa tuş arızalıdır.|If one press raises "double clicks", the button is faulty.
 it_rate|Yenileme hızı (polling rate)|Polling rate
 it_rhint|Fareyi hızlı ve sürekli gezdir.|Move the mouse quickly without stopping.

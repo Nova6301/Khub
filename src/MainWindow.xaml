@@ -569,7 +569,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto"><Grid Margin="0,0,6,0">
           <StackPanel x:Name="IMousePage">
             <Border x:Name="IMouse" Style="{StaticResource Card}" Margin="0,0,0,12" Cursor="Hand"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
-              <DockPanel><TextBlock DockPanel.Dock="Top" Text="{{it_mhint}}" Style="{StaticResource Dim}"/><Viewbox Stretch="Uniform" MaxHeight="330"><k:MouseView x:Name="IMouseView"/></Viewbox></DockPanel>
+              <DockPanel><TextBlock DockPanel.Dock="Top" Text="{{it_mhint}}" Style="{StaticResource Dim}"/><TextBlock DockPanel.Dock="Bottom" Text="{{it_mcredit}}" Style="{StaticResource Dim}" FontSize="11"/><Viewbox Stretch="Uniform" MaxHeight="330"><k:MouseView x:Name="IMouseView"/></Viewbox></DockPanel>
               <StackPanel Grid.Column="2" VerticalAlignment="Center"><UniformGrid x:Name="IMouseCards" Columns="3" Rows="2"/><TextBlock x:Name="IMouseT" Style="{StaticResource Dim}" Margin="2,12,0,0"/></StackPanel></Grid></Border>
             <DockPanel Margin="0,0,0,12"><Button x:Name="IMouseReset" DockPanel.Dock="Right" Content="{{it_reset}}"/><TextBlock Text="{{it_mnote}}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="2,0,16,0"/></DockPanel>
             <Border Style="{StaticResource Card}"><StackPanel><DockPanel Margin="0,0,0,12"><Button x:Name="IRateReset" DockPanel.Dock="Right" Content="{{it_reset}}"/><StackPanel><TextBlock Text="{{it_rate}}" Style="{StaticResource H2}" Margin="0,0,0,3"/><TextBlock x:Name="IrGap" Style="{StaticResource Dim}"/></StackPanel></DockPanel>

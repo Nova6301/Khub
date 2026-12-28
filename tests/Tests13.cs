@@ -60,6 +60,13 @@ namespace Khub
         {
             SensorHub.Poll(); foreach (StressTest st in new StressTest[] { new GpuStress(), new VramTest() }) { st.Start(); Stopwatch w = Stopwatch.StartNew(); List<string> seen = new List<string>(); long worst = 0; int n = 0; while (w.Elapsed.TotalSeconds < seconds) { long a = w.ElapsedMilliseconds; SensorHub.Poll(); worst = Math.Max(worst, w.ElapsedMilliseconds - a); n++; seen.Add(SensorHub.GpuTemp + "/" + SensorHub.GpuHot + "/" + SensorHub.GpuWatts.ToString("0")); Thread.Sleep(700); } st.Stop(); st.Wait(8000); Ok(st.Errors == 0 && st.Fail == null && seen.Distinct().Count() > 2, st.GetType().Name + ": " + n + " readings, slowest " + worst + " ms, " + st.Info + " " + st.Fail); Note(string.Join("  ", seen)); }
         }
+        /// The mouse of the input test with every button, the wheel in both directions
+        static void MousePage(string shots, bool en)
+        {
+            MainWindow.TestMode = true; L.Lang = en ? 1 : 0; Settings.Set("theme", Environment.GetEnvironmentVariable("KHUB_THEME") ?? Theme.Default); Directory.CreateDirectory(shots); MainWindow mw = Open("15"); mw.Go(15); Pump(900); MouseView v = (MouseView)mw.Window.FindName("IMouseView"); string t = Settings.Get("theme", ""); Shot(mw.Window, shots + @"\" + t + "-none.png");
+            for (int b = 0; b < 5; b++) { mw.MousePress(b); Pump(350); bool one = Enumerable.Range(0, 5).All(k => k == b ? v.Glow(k) > 0.9 : v.Glow(k) < 0.05); Ok(one, "mouse picture: only button " + b + " is lit"); if (en || b == 0 || b > 2) Shot(mw.Window, shots + @"\" + t + "-" + b + ".png"); mw.MouseRelease(b); Pump(700); }
+            double a = v.Angle; mw.MouseTurn(2); Pump(160); Shot(mw.Window, shots + @"\" + t + "-up.png"); Pump(500); Ok(v.Angle > a + 40, "wheel turns up"); a = v.Angle; mw.MouseTurn(-2); Pump(160); Shot(mw.Window, shots + @"\" + t + "-down.png"); Pump(500); Ok(v.Angle < a - 40, "wheel turns down"); mw.Window.Close();
+        }
         /// The real full test, short
         static void FullReal(int seconds, bool together) { FullTest f = new FullTest { Seconds = seconds, Together = together, Dir = Path.GetTempPath() }; f.Start(); string last = ""; while (f.Running) { SensorHub.Poll(); if (f.Info != last) { last = f.Info; Note(last); } Thread.Sleep(1500); } Console.WriteLine(f.Result); Ok(f.Finished && f.Errors == 0, "full test ran"); }
     }

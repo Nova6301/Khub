@@ -96,8 +96,8 @@ namespace Khub
     /// The mouse: a picture rendered from a 3D model (tools/MouseRender.cs). Its buttons light up and sink while they are held, its wheel turns with the real one
     public class MouseView : FrameworkElement
     {
-        const int Frames = 10; const double Scale = 0.5, Rib = 7.5, CutX = 20, CutY = 18, W = 436, H = 348; // half of the picture's size; the ribs of the wheel are 7.5 degrees apart
-        static readonly Rect WheelAt = new Rect(107.5, 142.5, 105, 100);
+        const int Frames = 10; const double Scale = 0.5, Rib = 15, CutX = 44, CutY = 46, W = 388, H = 300; // half of the picture's size; the notches of the wheel are 15 degrees apart. The model: see THIRD-PARTY.md
+        static readonly Rect WheelAt = new Rect(116, 178, 72, 72);
         class Layer { public BitmapSource Lit, Halo; public Rect At, HaloAt; }
         static BitmapSource whole; static readonly Layer[] lit = new Layer[5]; static readonly BitmapSource[] wheels = new BitmapSource[Frames], wheelsLit = new BitmapSource[Frames]; static BitmapSource wheelHalo; static Rect wheelHaloAt; static string made;
 
@@ -137,7 +137,7 @@ namespace Khub
         /// Cuts the bright picture into one coloured layer for each button; done once, when the page is first opened
         static void Make()
         {
-            if (made == Theme.Accent) return; Color a = Ink.Accent; whole = Load("mouse-base.png"); BitmapSource l = Load("mouse-lit.png"), st = Load("mouse-wheel.png"); int w = l.PixelWidth, h = l.PixelHeight; byte[] p = new byte[w * h * 4], g = new byte[w * h * 4]; l.CopyPixels(p, w * 4, 0); whole.CopyPixels(g, w * 4, 0); for (int k = 0; k < p.Length; k += 4) p[k + 2] = (byte)Math.Min(255, p[k + 2] * (0.62 + 1.25 * g[k] / 255.0)); // the light on the body gives the lit buttons their depth
+            if (made == Theme.Accent) return; Color a = Ink.Accent; whole = Load("mouse-base.png"); BitmapSource l = Load("mouse-lit.png"), st = Load("mouse-wheel.png"); int w = l.PixelWidth, h = l.PixelHeight; byte[] p = new byte[w * h * 4]; l.CopyPixels(p, w * 4, 0);
             foreach (int b in new[] { 0, 1, 3, 4 }) // red: brightness, green: part * 40, blue: how much of the pixel it covers
             {
                 int id = (b < 2 ? b + 1 : b + 1) * 40, x0 = w, y0 = h, x1 = 0, y1 = 0; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (p[(y * w + x) * 4 + 1] == id && p[(y * w + x) * 4] > 0) { x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y); }
@@ -147,7 +147,7 @@ namespace Khub
             int fw = st.PixelWidth / Frames, fh = st.PixelHeight / 2; for (int i = 0; i < Frames; i++)
             {
                 byte[] q = new byte[fw * fh * 4]; st.CopyPixels(new Int32Rect(i * fw, 0, fw, fh), q, fw * 4, 0); wheels[i] = Picture(q, fw, fh); q = new byte[fw * fh * 4]; st.CopyPixels(new Int32Rect(i * fw, fh, fw, fh), q, fw * 4, 0); for (int k = 0; k < q.Length; k += 4) Tint(q, k, q[k], q[k + 3] / 255.0, a); wheelsLit[i] = Picture(q, fw, fh);
-                if (i == 0) wheelHalo = Halo((x, y) => q[((y - 285) * fw + x - 215) * 4 + 3] / 255.0, 215, 285, fw, fh, a, out wheelHaloAt);
+                if (i == 0) wheelHalo = Halo((x, y) => q[((y - 356) * fw + x - 232) * 4 + 3] / 255.0, 232, 356, fw, fh, a, out wheelHaloAt);
             }
             made = Theme.Accent;
         }
@@ -166,8 +166,8 @@ namespace Khub
         {
             using (DrawingContext c = hint.RenderOpen())
             {
-                if (turning < 0.02 || way == 0) return; Matrix m = new Matrix(); m.Rotate(232); m.Translate(159, 192); c.PushTransform(new MatrixTransform(m)); double s = -way; Pen p = Ink.Line(Ink.Fade(Ink.Mix(Ink.Accent, Colors.White, 0.35), turning), 3.6);
-                for (int i = 0; i < 2; i++) { double y = s * (78 + i * 11 + 8 * (1 - turning)); c.DrawLine(p, new Point(-9, y - s * 8), new Point(0, y)); c.DrawLine(p, new Point(0, y), new Point(9, y - s * 8)); } c.Pop();
+                if (turning < 0.02 || way == 0) return; Matrix m = new Matrix(); m.Rotate(225); m.Translate(152, 214); c.PushTransform(new MatrixTransform(m)); double s = -way; Pen p = Ink.Line(Ink.Fade(Ink.Mix(Ink.Accent, Colors.White, 0.35), turning), 3.6);
+                for (int i = 0; i < 2; i++) { double y = s * (60 + i * 11 + 8 * (1 - turning)); c.DrawLine(p, new Point(-9, y - s * 8), new Point(0, y)); c.DrawLine(p, new Point(0, y), new Point(9, y - s * 8)); } c.Pop();
             }
         }
     }

@@ -1,5 +1,11 @@
 # Third-party software
 
+## Mouse picture
+
+The mouse in the input test is based on ["White Logitech G305"](https://sketchfab.com/3d-models/white-logitech-g305-be26b2d7187f49459cfeef60c7c3272e) by [lengko](https://sketchfab.com/lengko), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Changed: the logo is removed, the model is laid flat and the wheel has notches. Khub is not connected with Logitech.
+
+## CPU temperature
+
 Khub.exe contains these files, unchanged. They are used only if you turn on the CPU temperature.
 
 | File | Version | License | Source code |
