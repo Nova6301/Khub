@@ -359,6 +359,16 @@ age_m|{0} ay|{0} months
 age_y|{0} yıl|{0} years
 n_speed|Hızlandırıcı|Speed up
 sp_sub|Gereksiz programları kapatıp işlemciyi, belleği ve ekran kartını rahatlat. Windows'un ihtiyaç duyduğu işlemler listede yer almaz.|Close programs you do not need to free the CPU, memory and graphics card. Processes Windows needs are not listed.
+rl_go|Rahatlat|Free up
+rl_t|Belleği ve işlemciyi rahatlat|Free up memory and CPU
+rl_sub|Açık programlarını kapatmaz. Bekleyenlerin kullanmadığı belleği boşaltır, penceresi olmayanları tasarruf moduna alır.|Does not close your open programs. Frees memory that waiting programs are not using and puts the ones without a window in saving mode.
+rl_auto|Bellek dolunca kendisi yapsın|Do it by itself when memory is full
+rl_work|Bekleyen programlara bakılıyor…|Looking at the waiting programs…
+rl_done|Bellek {0} iken {1} oldu ({2} → {3}).|Memory went from {0} to {1} ({2} → {3}).
+rl_none|Şu an boşaltılacak kayda değer bir şey yok.|There is nothing worth freeing right now.
+rl_kept|Hiçbir program kapanmadı.|No program was closed.
+rl_closed|Kapanan yardımcılar: {0}.|Closed helpers: {0}.
+rl_calm|{0} arka plan işlemi tasarruf modunda.|{0} background processes are in saving mode.
 sp_run|Şu an çalışanlar|Running now
 sp_start|Bilgisayarla başlayanlar|Starts with the PC
 sp_pick|Önerilenleri seç|Select suggested

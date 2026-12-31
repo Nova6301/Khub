@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.4.0
+
+### New
+- **Free up:** one button in Speed up and on the memory tile of the Overview. It frees memory without closing your open programs: the ones that wait give back what they are not using
+- Background programs without a window go into the saving mode of Windows and run normally again when you open them. Small helpers such as Widgets are closed and start again when needed
+- The program in use, games, recorders and programs that play sound are left alone
+- If you like, it works by itself when three quarters of the memory are full. This is off at first
+
 ## 7.3.1
 
 ### Changed

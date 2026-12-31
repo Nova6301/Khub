@@ -55,6 +55,10 @@ namespace Khub
                 else if (mode == "multi") MultiTest();
                 else if (mode == "load") LoadTests(tmp);
                 else if (mode == "mousepage") MousePage(args[1], args.Length > 2);
+                else if (mode == "hold") { byte[] b = new byte[int.Parse(args[1]) << 20]; for (int i = 0; i < b.Length; i += 4096) b[i] = (byte)i; Console.WriteLine("ready"); Console.WriteLine("ready"); Console.Out.Flush(); Thread.Sleep(60000); GC.KeepAlive(b); }
+                else if (mode == "relief") ReliefTests(tmp);
+                else if (mode == "reliefreal") ReliefReal(int.Parse(args[1]));
+                else if (mode == "reliefpage") ReliefPage(args[1]);
                 else if (mode == "full") FullTests(args.Length > 1 ? args[1] : null);
                 else if (mode == "freeze") Freeze(args.Length > 1 ? int.Parse(args[1]) : 20);
                 else if (mode == "fullreal") FullReal(int.Parse(args[1]), args.Length > 2);

@@ -1,5 +1,13 @@
 # Güncelleme notları
 
+## 7.4.0
+
+### Yeni
+- **Rahatlat:** Hızlandırıcı'da ve Genel bakış'taki bellek kutusunda tek düğme. Açık programlarını kapatmadan belleği boşaltır: bekleyen programlar kullanmadıkları belleği geri verir
+- Penceresi olmayan arka plan programları Windows'un tasarruf moduna geçer, açtığında normale döner. Araç takımları gibi küçük yardımcılar kapanır, gerekince yeniden açılır
+- Kullandığın programa, oyunlara, kayıt programlarına ve ses çalan programlara dokunulmaz
+- İstersen belleğin dörtte üçü dolunca kendisi çalışır. Kapalı gelir
+
 ## 7.3.1
 
 ### Değişen
